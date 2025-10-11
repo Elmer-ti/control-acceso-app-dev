@@ -7,7 +7,8 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key';
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '24h';
+// 🔧 Fix: Limpiar JWT_EXPIRES_IN de espacios y validar formato
+const JWT_EXPIRES_IN = (process.env.JWT_EXPIRES_IN || '24h').trim();
 
 // =====================================================
 // FUNCIONES DE HASH DE CONTRASEÑAS
@@ -47,9 +48,23 @@ export interface JWTPayload {
  * Genera un token JWT para un usuario
  */
 export function generateToken(payload: JWTPayload): string {
-  return jwt.sign(payload, JWT_SECRET as jwt.Secret, {
-    expiresIn: JWT_EXPIRES_IN as string,
-  } as jwt.SignOptions);
+  try {
+    // 🔧 Fix: Validar y limpiar expiresIn
+    const expiresIn = JWT_EXPIRES_IN.trim();
+    
+    // Validar que sea un formato válido (número o string tipo "24h", "7d", etc.)
+    if (!expiresIn || expiresIn === '') {
+      console.warn('JWT_EXPIRES_IN vacío, usando 24h por defecto');
+      return jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });
+    }
+    
+    return jwt.sign(payload, JWT_SECRET, { expiresIn });
+  } catch (error) {
+    console.error('❌ Error generando token:', error);
+    // Fallback: usar 24h si hay error
+    console.log('⚠️ Usando expiresIn por defecto: 24h');
+    return jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });
+  }
 }
 
 /**
@@ -153,11 +168,21 @@ export function validateUsername(username: string): {
  * Genera un token de sesión único
  */
 export function generateSessionToken(): string {
-  return jwt.sign(
-    { sessionId: Math.random().toString(36).substring(7) },
-    JWT_SECRET as jwt.Secret,
-    { expiresIn: JWT_EXPIRES_IN as string } as jwt.SignOptions
-  );
+  try {
+    const expiresIn = JWT_EXPIRES_IN.trim() || '24h';
+    return jwt.sign(
+      { sessionId: Math.random().toString(36).substring(7) },
+      JWT_SECRET,
+      { expiresIn }
+    );
+  } catch (error) {
+    console.error('❌ Error generando session token:', error);
+    return jwt.sign(
+      { sessionId: Math.random().toString(36).substring(7) },
+      JWT_SECRET,
+      { expiresIn: '24h' }
+    );
+  }
 }
 
 /**
