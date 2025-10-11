@@ -55,15 +55,15 @@ export function generateToken(payload: JWTPayload): string {
     // Validar que sea un formato válido (número o string tipo "24h", "7d", etc.)
     if (!expiresIn || expiresIn === '') {
       console.warn('JWT_EXPIRES_IN vacío, usando 24h por defecto');
-      return jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });
+      return jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' }) as string;
     }
     
-    return jwt.sign(payload, JWT_SECRET, { expiresIn });
+    return jwt.sign(payload, JWT_SECRET, { expiresIn } as jwt.SignOptions) as string;
   } catch (error) {
     console.error('❌ Error generando token:', error);
     // Fallback: usar 24h si hay error
     console.log('⚠️ Usando expiresIn por defecto: 24h');
-    return jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });
+    return jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' }) as string;
   }
 }
 
@@ -173,15 +173,15 @@ export function generateSessionToken(): string {
     return jwt.sign(
       { sessionId: Math.random().toString(36).substring(7) },
       JWT_SECRET,
-      { expiresIn }
-    );
+      { expiresIn } as jwt.SignOptions
+    ) as string;
   } catch (error) {
     console.error('❌ Error generando session token:', error);
     return jwt.sign(
       { sessionId: Math.random().toString(36).substring(7) },
       JWT_SECRET,
       { expiresIn: '24h' }
-    );
+    ) as string;
   }
 }
 
