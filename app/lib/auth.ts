@@ -1,0 +1,179 @@
+/**
+ * Funciones de Autenticación
+ * Sistema personalizado con bcryptjs + JWT (migrado desde Express)
+ */
+
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+
+const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key';
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '24h';
+
+// =====================================================
+// FUNCIONES DE HASH DE CONTRASEÑAS
+// =====================================================
+
+/**
+ * Hashea una contraseña usando bcrypt
+ */
+export async function hashPassword(password: string): Promise<string> {
+  const saltRounds = 10;
+  return await bcrypt.hash(password, saltRounds);
+}
+
+/**
+ * Compara una contraseña en texto plano con su hash
+ */
+export async function comparePasswords(
+  plainPassword: string,
+  hashedPassword: string
+): Promise<boolean> {
+  return await bcrypt.compare(plainPassword, hashedPassword);
+}
+
+// =====================================================
+// FUNCIONES DE JWT
+// =====================================================
+
+export interface JWTPayload {
+  userId: number;
+  username: string;
+  email: string;
+  rol_id: number;
+  perfil_id: number;
+}
+
+/**
+ * Genera un token JWT para un usuario
+ */
+export function generateToken(payload: JWTPayload): string {
+  return jwt.sign(payload, JWT_SECRET as jwt.Secret, {
+    expiresIn: JWT_EXPIRES_IN as string,
+  } as jwt.SignOptions);
+}
+
+/**
+ * Verifica y decodifica un token JWT
+ */
+export function verifyToken(token: string): JWTPayload | null {
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET as jwt.Secret) as JWTPayload;
+    return decoded;
+  } catch (error) {
+    console.error('Error verificando token:', error);
+    return null;
+  }
+}
+
+/**
+ * Extrae el token del header Authorization
+ */
+export function extractTokenFromHeader(authHeader: string | null): string | null {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return null;
+  }
+  return authHeader.substring(7); // Remover "Bearer "
+}
+
+// =====================================================
+// VALIDACIONES
+// =====================================================
+
+/**
+ * Valida formato de email
+ */
+export function validateEmail(email: string): boolean {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+}
+
+/**
+ * Valida fortaleza de contraseña
+ * Requisitos: mínimo 8 caracteres, al menos una mayúscula, una minúscula y un número
+ */
+export function validatePassword(password: string): {
+  isValid: boolean;
+  errors: string[];
+} {
+  const errors: string[] = [];
+
+  if (password.length < 8) {
+    errors.push('La contraseña debe tener al menos 8 caracteres');
+  }
+
+  if (!/[A-Z]/.test(password)) {
+    errors.push('La contraseña debe tener al menos una letra mayúscula');
+  }
+
+  if (!/[a-z]/.test(password)) {
+    errors.push('La contraseña debe tener al menos una letra minúscula');
+  }
+
+  if (!/[0-9]/.test(password)) {
+    errors.push('La contraseña debe tener al menos un número');
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors,
+  };
+}
+
+/**
+ * Valida username
+ * Requisitos: 3-50 caracteres, solo alfanuméricos y guiones bajos
+ */
+export function validateUsername(username: string): {
+  isValid: boolean;
+  error: string | null;
+} {
+  if (username.length < 3) {
+    return { isValid: false, error: 'El username debe tener al menos 3 caracteres' };
+  }
+
+  if (username.length > 50) {
+    return { isValid: false, error: 'El username no puede tener más de 50 caracteres' };
+  }
+
+  if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+    return {
+      isValid: false,
+      error: 'El username solo puede contener letras, números y guiones bajos',
+    };
+  }
+
+  return { isValid: true, error: null };
+}
+
+// =====================================================
+// UTILIDADES DE SESIÓN
+// =====================================================
+
+/**
+ * Genera un token de sesión único
+ */
+export function generateSessionToken(): string {
+  return jwt.sign(
+    { sessionId: Math.random().toString(36).substring(7) },
+    JWT_SECRET as jwt.Secret,
+    { expiresIn: JWT_EXPIRES_IN as string } as jwt.SignOptions
+  );
+}
+
+/**
+ * Calcula la fecha de expiración de una sesión
+ */
+export function getSessionExpiration(hoursFromNow: number = 24): Date {
+  const now = new Date();
+  now.setHours(now.getHours() + hoursFromNow);
+  return now;
+}
+
+/**
+ * Verifica si una sesión está expirada
+ */
+export function isSessionExpired(expiresAt: string | Date): boolean {
+  const expirationDate = typeof expiresAt === 'string' ? new Date(expiresAt) : expiresAt;
+  return expirationDate < new Date();
+}
+

@@ -1,0 +1,15 @@
+# Reglas para el proyecto ControlAcceso V2
+
+## TypeScript
+- Usar `as any` temporalmente para queries de Supabase hasta que se generen los tipos
+- Todos los params de dynamic routes son Promises en Next.js 15
+- Siempre await params antes de usarlos
+
+## Supabase
+- Usar `supabaseAdmin()` para operaciones del servidor
+- Castear a `any` las operaciones de insert/update si hay errores de tipos
+
+## Next.js 15
+- Los params en route handlers son Promises
+- No existe `request.ip`, usar headers `x-forwarded-for` o `x-real-ip`
+

@@ -1,403 +1,371 @@
-# 🚪 ControlAcceso - Sistema de Control de Acceso
+# 🚀 Control de Acceso V2
 
-Sistema moderno y escalable para gestión de accesos, usuarios y permisos con arquitectura de microservicios.
+Sistema de control de acceso migrado a Next.js 15 con Supabase, diseñado para gestionar usuarios, residentes, visitas y accesos con autenticación JWT personalizada.
 
-## 🏗️ Arquitectura del Sistema
+## ✨ Características
 
-### **Frontend (React 18)**
-- **Tecnologías**: React 18, Material-UI, React Router, Axios
-- **Características**: Diseño responsive, componentes reutilizables, navegación SPA
-- **Puerto**: 3000
+- 🔐 **Autenticación JWT** personalizada con bcrypt
+- 👥 **Gestión de Usuarios** con roles y perfiles
+- 🏠 **Control de Residentes** y unidades
+- 📅 **Sistema de Visitas** programadas y externas
+- 📊 **Dashboard** con estadísticas en tiempo real
+- 🔍 **Bitácora y Auditoría** completa
+- 🎨 **Diseño Glassmorphism** moderno y elegante
+- 📱 **Responsive** para todos los dispositivos
 
-### **Backend (Node.js + Express)**
-- **Tecnologías**: Node.js, Express, Sequelize ORM, JWT, bcryptjs
-- **Características**: API RESTful, validación de datos, autenticación JWT
-- **Puerto**: 3001
+## 🛠️ Stack Tecnológico
 
-### **Base de Datos (PostgreSQL)**
-- **Tecnologías**: PostgreSQL 15, Sequelize ORM
-- **Características**: Esquema normalizado, triggers de auditoría, funciones PL/pgSQL
-- **Puerto**: 5432
+- **Framework**: Next.js 15.5.4 (App Router)
+- **Frontend**: React 19 + TypeScript
+- **Estilos**: Tailwind CSS 4.x
+- **Backend**: Next.js API Routes
+- **Base de Datos**: Supabase (PostgreSQL)
+- **Autenticación**: JWT + bcryptjs
+- **Deployment**: Vercel
 
-## 📋 Prerrequisitos
+## 📋 Requisitos Previos
 
-- **Node.js**: v18 o superior
-- **npm**: v8 o superior
-- **PostgreSQL**: v15 o superior
-- **Git**: Para clonar el repositorio
+- Node.js 18+ instalado
+- Cuenta en Supabase
+- npm o yarn
 
-## 🚀 Instalación y Configuración
+## 🚀 Instalación
 
-### 1. Clonar el Repositorio
+### 1. Clonar el repositorio
+
 ```bash
-git clone https://github.com/tu-usuario/ControlAcceso.git
-cd ControlAcceso
+git clone <tu-repositorio>
+cd controlacceso-v2
 ```
 
-### 🐳 Despliegue con Docker (Recomendado)
+### 2. Instalar dependencias
 
-#### Opción A: Desarrollo Local
 ```bash
-# Construir y ejecutar todos los servicios
-docker-compose up -d
-
-# Verificar que todo esté funcionando
-docker-compose ps
-```
-
-#### Opción B: Producción
-```bash
-# Usar configuración de producción
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-
-# O usar imágenes pre-construidas de Docker Hub
-docker-compose -f docker-compose.production.yml up -d
-```
-
-#### Gestión de Versiones Docker
-```bash
-# Ver versiones actuales
-./scripts/version-manager.sh show
-
-# Actualizar versión de un componente
-./scripts/version-manager.sh update backend 1.1.0
-
-# Construir imágenes con versiones específicas
-./scripts/version-manager.sh build production
-```
-
-### 2. Configuración Manual (Sin Docker)
-
-#### Configurar Base de Datos PostgreSQL
-```bash
-# Instalar PostgreSQL desde https://www.postgresql.org/download/
-# Crear usuario y base de datos
-sudo -u postgres psql
-CREATE USER admin WITH PASSWORD 'password123';
-CREATE DATABASE control_acc_DB OWNER admin;
-GRANT ALL PRIVILEGES ON DATABASE control_acc_DB TO admin;
-\q
-```
-
-#### Inicializar Base de Datos
-```bash
-cd database
-npm install
-node init-db.js
-```
-
-#### Configurar Backend
-```bash
-cd backend
 npm install
 ```
 
-**Configurar variables de entorno** (`.env`):
+### 3. Configurar Supabase
+
+1. Crear un proyecto en [Supabase](https://supabase.com)
+2. Ir a **SQL Editor**
+3. Ejecutar el archivo `database-migration.sql`
+4. Obtener credenciales en **Project Settings → API**
+
+### 4. Configurar variables de entorno
+
+Crear archivo `.env.local` en la raíz:
+
 ```env
-NODE_ENV=development
-PORT=3001
-DB_NAME=control_acc_DB
-DB_USER=admin
-DB_PASSWORD=password123
-DB_HOST=localhost
-DB_PORT=5432
-DB_SSL=false
-FRONTEND_URL=http://localhost:3000
-JWT_SECRET=tu_jwt_secret_super_seguro_aqui
+# Supabase
+NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=tu_anon_key_aqui
+SUPABASE_SERVICE_ROLE_KEY=tu_service_role_key_aqui
+
+# JWT
+JWT_SECRET=genera_un_secreto_aleatorio_seguro_aqui
 JWT_EXPIRES_IN=24h
+
+# App
+NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-#### Configurar Frontend
+### 5. Ejecutar en desarrollo
+
 ```bash
-cd frontend
-npm install
+npm run dev
 ```
 
-**Configurar variables de entorno** (`.env`):
-```env
-REACT_APP_API_URL=http://localhost:3001/api
+Abrir [http://localhost:3000](http://localhost:3000)
+
+### 6. Credenciales por defecto
+
+- **Usuario**: `admin`
+- **Contraseña**: `Admin123!`
+
+## 📁 Estructura del Proyecto
+
+```
+controlacceso-v2/
+├── app/
+│   ├── (auth)/                    # Rutas protegidas
+│   │   ├── dashboard/             # Dashboard principal
+│   │   ├── usuarios/              # Gestión de usuarios
+│   │   ├── residentes/            # Gestión de residentes
+│   │   ├── visitas/               # Gestión de visitas
+│   │   ├── bitacora/              # Logs del sistema
+│   │   ├── enrolamiento/          # Registro biométrico
+│   │   └── layout.tsx             # Layout autenticado
+│   │
+│   ├── (public)/                  # Rutas públicas
+│   │   └── login/                 # Página de login
+│   │
+│   ├── api/                       # API Routes
+│   │   ├── auth/                  # Autenticación
+│   │   ├── users/                 # CRUD usuarios
+│   │   ├── residentes/            # CRUD residentes
+│   │   ├── visitas/               # CRUD visitas
+│   │   ├── visitas-externas/      # Visitas no programadas
+│   │   ├── bitacora/              # Logs y eventos
+│   │   ├── enrolamiento/          # Biométricos
+│   │   ├── access/                # Control de accesos
+│   │   ├── roles/                 # Catálogo roles
+│   │   └── perfiles/              # Catálogo perfiles
+│   │
+│   ├── components/                # Componentes React
+│   │   └── layout/
+│   │       ├── Navbar.tsx         # Barra superior
+│   │       └── Sidebar.tsx        # Menú lateral
+│   │
+│   ├── lib/                       # Utilidades
+│   │   ├── supabase.ts            # Cliente Supabase
+│   │   ├── auth.ts                # Funciones JWT/bcrypt
+│   │   ├── api-client.ts          # Cliente API
+│   │   ├── utils.ts               # Utilidades generales
+│   │   └── db.ts                  # Database helpers
+│   │
+│   ├── types/                     # Tipos TypeScript
+│   │   ├── database.ts            # Tipos de BD
+│   │   └── user.ts                # Tipos de usuario
+│   │
+│   ├── middleware.ts              # Middleware autenticación
+│   └── globals.css                # Estilos globales
+│
+├── database-migration.sql         # Schema de la BD
+├── package.json
+├── tsconfig.json
+├── tailwind.config.ts
+├── next.config.ts
+└── vercel.json                    # Config deployment
 ```
 
-## 🏃‍♂️ Ejecutar la Aplicación
+## 🔌 API Endpoints
 
-### 🐳 Con Docker (Recomendado)
+### Autenticación
+- `POST /api/auth/login` - Iniciar sesión
+- `POST /api/auth/logout` - Cerrar sesión
+- `GET /api/auth/verify` - Verificar token
+
+### Usuarios
+- `GET /api/users` - Listar usuarios (con filtros y paginación)
+- `POST /api/users` - Crear usuario
+- `GET /api/users/[id]` - Obtener usuario
+- `PUT /api/users/[id]` - Actualizar usuario
+- `DELETE /api/users/[id]` - Eliminar usuario (soft delete)
+- `PATCH /api/users/[id]/status` - Cambiar estado
+
+### Catálogos
+- `GET /api/roles` - Listar roles
+- `GET /api/perfiles` - Listar perfiles
+
+### Residentes
+- `GET /api/residentes` - Listar residentes
+- `POST /api/residentes` - Crear residente
+- `GET /api/residentes/[id]` - Obtener residente
+- `PUT /api/residentes/[id]` - Actualizar residente
+- `DELETE /api/residentes/[id]` - Eliminar residente
+
+### Visitas
+- `GET /api/visitas` - Listar visitas programadas
+- `POST /api/visitas` - Crear visita
+- `GET /api/visitas/[id]` - Obtener visita
+- `PUT /api/visitas/[id]` - Actualizar visita
+- `DELETE /api/visitas/[id]` - Cancelar visita
+
+### Visitas Externas
+- `GET /api/visitas-externas` - Listar visitas no programadas
+- `POST /api/visitas-externas` - Registrar visita externa
+- `GET /api/visitas-externas/[id]` - Obtener visita
+- `PUT /api/visitas-externas/[id]` - Actualizar visita
+
+### Sistema
+- `GET /api/bitacora` - Obtener logs del sistema
+- `GET /api/bitacora?type=estadisticas` - Obtener estadísticas
+- `GET /api/enrolamiento` - Listar enrolamientos
+- `POST /api/enrolamiento` - Crear enrolamiento
+- `GET /api/access` - Listar accesos
+- `POST /api/access` - Registrar acceso
+
+## 🏗️ Scripts Disponibles
 
 ```bash
 # Desarrollo
-docker-compose up -d
+npm run dev          # Servidor de desarrollo
 
 # Producción
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+npm run build        # Build de producción
+npm start            # Ejecutar build
 
-# Verificar estado
-docker-compose ps
-curl http://localhost:3001/health
-curl http://localhost:3000/health
+# Utilidades
+npm run lint         # Linter
+npm run type-check   # Verificar tipos TypeScript
 ```
 
-### 📱 Sin Docker
+## 🚀 Deployment en Vercel
 
-#### 1. Iniciar Backend
+### Opción 1: Deploy desde Git
+
+1. Push del código a GitHub/GitLab/Bitbucket
+2. Importar proyecto en [Vercel](https://vercel.com)
+3. Configurar variables de entorno
+4. Deploy automático
+
+### Opción 2: Deploy con CLI
+
 ```bash
-cd backend
-npm start
+# Instalar Vercel CLI
+npm install -g vercel
+
+# Login
+vercel login
+
+# Deploy
+vercel --prod
 ```
 
-**Verificar funcionamiento**:
+### Variables de Entorno en Vercel
+
+Configurar en **Project Settings → Environment Variables**:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `JWT_SECRET`
+- `JWT_EXPIRES_IN`
+
+## 🗄️ Base de Datos
+
+### Tablas Principales
+
+- **usuarios** - Usuarios del sistema
+- **roles** - Roles de usuario (Admin, Usuario, Guardia)
+- **perfiles** - Perfiles de acceso
+- **residentes** - Residentes del complejo
+- **visitas** - Visitas programadas
+- **visitas_externas** - Visitas no programadas
+- **logs_acceso** - Registro de accesos
+- **bitacora** - Eventos del sistema
+- **auditoria** - Auditoría completa
+- **enrolamientos** - Datos biométricos
+
+### Funciones Útiles
+
+- `get_user_permissions(user_id)` - Obtener permisos de usuario
+- `check_user_access(user_id, area_id)` - Verificar acceso
+- `get_users_by_role_stats()` - Estadísticas de usuarios
+
+## 🎨 Diseño Glassmorphism
+
+El diseño utiliza el efecto glassmorphism con Tailwind:
+
+```tsx
+// Ejemplo de uso
+<div className="glass-card">
+  <h2>Contenido</h2>
+</div>
+```
+
+Clases disponibles:
+- `.glass` - Efecto base
+- `.glass-card` - Card con padding
+- `.glass-button` - Botón glassmorphism
+
+## 🔒 Seguridad
+
+- ✅ Contraseñas hasheadas con bcrypt (10 rounds)
+- ✅ Tokens JWT con expiración
+- ✅ Middleware de autenticación
+- ✅ Validación de inputs
+- ✅ Soft delete para datos sensibles
+- ✅ Auditoría completa de acciones
+- ⚠️ TODO: Implementar rate limiting
+- ⚠️ TODO: Configurar RLS en Supabase
+
+## 📝 Notas de Desarrollo
+
+### TypeScript Configuration
+
+Actualmente el proyecto usa `strict: false` para facilitar desarrollo. Para producción se recomienda:
+
+```json
+{
+  "compilerOptions": {
+    "strict": true,
+    "strictNullChecks": true
+  }
+}
+```
+
+### Tipos de Supabase
+
+Generar tipos automáticamente:
+
 ```bash
-curl http://localhost:3001/health
+npx supabase gen types typescript \
+  --project-id "tu-proyecto-id" \
+  --schema public > app/types/supabase.ts
 ```
 
-#### 2. Iniciar Frontend
+## 🐛 Troubleshooting
+
+### Error: "supabaseUrl is required"
+**Solución**: Verificar que `.env.local` exista y tenga las credenciales correctas.
+
+### Error de autenticación
+**Solución**: Verificar que `JWT_SECRET` esté configurado y sea el mismo en todos los ambientes.
+
+### Error de build
+**Solución**: Eliminar `.next` y `node_modules`, reinstalar:
 ```bash
-cd frontend
-npm start
-```
-
-**Acceder a la aplicación**: http://localhost:3000
-
-## 📊 Estructura de la Base de Datos
-
-### **Tablas Principales**
-- **`usuarios`**: Gestión de usuarios del sistema
-- **`roles`**: Roles de usuario (admin, supervisor, usuario, etc.)
-- **`perfiles`**: Perfiles con permisos específicos
-- **`areas`**: Áreas/zones de acceso
-- **`dispositivos`**: Dispositivos de control de acceso
-- **`permisos_acceso`**: Permisos de usuarios por área
-- **`logs_acceso`**: Registro de accesos y eventos
-- **`sesiones`**: Gestión de sesiones de usuario
-- **`auditoria`**: Log de cambios en el sistema
-
-### **Características de Seguridad**
-- **Encriptación**: Contraseñas hasheadas con bcrypt
-- **Auditoría**: Triggers automáticos para tracking de cambios
-- **Validación**: Constraints y validaciones a nivel de base de datos
-- **Índices**: Optimización de consultas frecuentes
-
-## 🔐 Funcionalidades del Sistema
-
-### **Gestión de Usuarios**
-- ✅ Crear, editar, eliminar usuarios
-- ✅ Asignar roles y perfiles
-- ✅ Gestión de estados (activo, inactivo, bloqueado)
-- ✅ Búsqueda y filtrado avanzado
-- ✅ Paginación de resultados
-
-### **Control de Acceso**
-- ✅ Definir áreas y dispositivos
-- ✅ Configurar permisos por usuario/área
-- ✅ Control de horarios y días de acceso
-- ✅ Registro de eventos de acceso
-- ✅ Monitoreo en tiempo real
-
-### **Seguridad y Auditoría**
-- ✅ Autenticación JWT
-- ✅ Logs de auditoría automáticos
-- ✅ Validación de datos
-- ✅ Manejo seguro de contraseñas
-
-## 🚀 GitHub y CI/CD
-
-### Configuración para GitHub
-
-Este proyecto está configurado para trabajar con GitHub Actions y Docker Hub:
-
-#### 🔧 Configuración Inicial
-```bash
-# 1. Crear repositorio en GitHub
-# 2. Configurar secrets en GitHub Settings > Secrets and variables > Actions:
-#    - DOCKERHUB_USERNAME
-#    - DOCKERHUB_TOKEN
-#    - SLACK_WEBHOOK_URL (opcional)
-
-# 3. Subir código
-git init
-git add .
-git commit -m "Initial commit: ControlAcceso system"
-git branch -M main
-git remote add origin https://github.com/tu-usuario/ControlAcceso.git
-git push -u origin main
-```
-
-#### 🔄 Flujo de CI/CD
-- **Push a `main`**: Build automático y push a Docker Hub
-- **Push a `develop`**: Despliegue a staging
-- **Tag `v*`**: Release automático y despliegue a producción
-
-#### 📦 Imágenes Docker Disponibles
-```bash
-# GitHub Container Registry
-ghcr.io/tu-usuario/controlacceso-backend:latest
-ghcr.io/tu-usuario/controlacceso-frontend:latest
-ghcr.io/tu-usuario/controlacceso-database:latest
-
-# Docker Hub
-tu-usuario/controlacceso-backend:latest
-tu-usuario/controlacceso-frontend:latest
-tu-usuario/controlacceso-database:latest
-```
-
-#### 📋 Gestión de Versiones
-```bash
-# Ver versiones actuales
-./scripts/version-manager.sh show
-
-# Actualizar versión
-./scripts/version-manager.sh update backend 1.1.0
-
-# Crear release
-git tag v1.1.0
-git push origin v1.1.0
-```
-
-📖 **Ver documentación completa**: [GITHUB_SETUP.md](./GITHUB_SETUP.md)
-
-## 🛠️ Desarrollo
-
-### **Scripts Disponibles**
-```bash
-# Backend
-npm start          # Iniciar servidor
-npm run dev        # Modo desarrollo con nodemon
-npm test           # Ejecutar tests
-
-# Frontend
-npm start          # Iniciar aplicación React
-npm run build      # Build de producción
-npm test           # Ejecutar tests
-npm run eject      # Eject de Create React App
-
-# Base de Datos
-node init-db.js    # Inicializar base de datos
-```
-
-### **Estructura de Archivos**
-```
-ControlAcceso/
-├── frontend/          # Aplicación React
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── Layout.js
-│   │   │   ├── Dashboard.js
-│   │   │   ├── Login.js
-│   │   │   └── usuarios/
-│   │   │       └── Usuarios.js
-│   │   ├── App.js
-│   │   └── index.js
-│   └── package.json
-├── backend/           # API Node.js
-│   ├── src/
-│   │   ├── controllers/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   ├── config/
-│   │   └── index.js
-│   └── package.json
-├── database/          # Scripts de base de datos
-│   ├── schema.sql
-│   ├── init-db.js
-│   └── package.json
-└── docs/             # Documentación
-```
-
-## 🔧 Configuración Avanzada
-
-### **Variables de Entorno Adicionales**
-```env
-# Base de Datos
-DB_SSL=true                    # Para conexiones SSL
-DB_POOL_MAX=10                # Máximo de conexiones en pool
-DB_POOL_MIN=2                 # Mínimo de conexiones en pool
-
-# JWT
-JWT_REFRESH_SECRET=refresh_secret_aqui
-JWT_REFRESH_EXPIRES_IN=7d
-
-# Logging
-LOG_LEVEL=info                # debug, info, warn, error
-LOG_FILE=logs/app.log         # Archivo de logs
-
-# CORS
-CORS_ORIGINS=http://localhost:3000,https://tu-dominio.com
-```
-
-### **Optimización de Base de Datos**
-```sql
--- Crear índices adicionales según necesidades
-CREATE INDEX CONCURRENTLY idx_usuarios_busqueda 
-ON usuarios USING gin(to_tsvector('spanish', nombre || ' ' || apellido || ' ' || email));
-
--- Configurar particionado para logs grandes
-CREATE TABLE logs_acceso_2024 PARTITION OF logs_acceso
-FOR VALUES FROM ('2024-01-01') TO ('2025-01-01');
-```
-
-## 🚨 Solución de Problemas
-
-### **Error de Conexión a Base de Datos**
-```bash
-# Verificar que PostgreSQL esté corriendo
-sudo systemctl status postgresql
-
-# Verificar credenciales
-psql -h localhost -U admin -d control_acc_DB
-
-# Verificar puerto
-netstat -an | grep 5432
-```
-
-### **Error de Dependencias**
-```bash
-# Limpiar cache de npm
-npm cache clean --force
-
-# Eliminar node_modules y reinstalar
-rm -rf node_modules package-lock.json
+rm -rf .next node_modules
 npm install
+npm run build
 ```
 
-### **Error de CORS**
-```bash
-# Verificar configuración en backend/src/index.js
-# Verificar FRONTEND_URL en .env
-# Verificar que el frontend esté corriendo en el puerto correcto
-```
+## 📚 Documentación Adicional
 
-## 📈 Monitoreo y Logs
+- [`MIGRATION_LOG.md`](./MIGRATION_LOG.md) - Log detallado de migración
+- [`BUILD_SUCCESS.md`](./BUILD_SUCCESS.md) - Información del build
+- [`DEPLOYMENT_GUIDE.md`](./DEPLOYMENT_GUIDE.md) - Guía de deployment
+- [`database-migration.sql`](./database-migration.sql) - Schema con comentarios
 
-### **Health Check**
-```bash
-curl http://localhost:3001/health
-```
+## 🤝 Contribuir
 
-### **Logs del Sistema**
-```bash
-# Backend logs
-tail -f backend/logs/app.log
-
-# Base de datos logs (PostgreSQL)
-tail -f /var/log/postgresql/postgresql-15-main.log
-```
-
-## 🤝 Contribución
-
-1. Fork el proyecto
-2. Crear una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
+1. Fork del proyecto
+2. Crear rama de feature (`git checkout -b feature/AmazingFeature`)
+3. Commit cambios (`git commit -m 'Add some AmazingFeature'`)
 4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abrir un Pull Request
+5. Abrir Pull Request
 
 ## 📄 Licencia
 
-Este proyecto está bajo la Licencia MIT. Ver el archivo `LICENSE` para más detalles.
+Este proyecto es privado y confidencial.
 
-## 📞 Soporte
+## 👥 Equipo
 
-- **Issues**: Crear un issue en GitHub
-- **Documentación**: Revisar la carpeta `docs/`
-- **Email**: [tu-email@dominio.com]
+- **Desarrollo Original**: Control de Acceso V1 (React + Express)
+- **Migración V2**: Sistema migrado a Next.js 15
+- **Fecha**: Octubre 2025
 
 ---
 
-**Desarrollado con ❤️ para sistemas de control de acceso modernos y seguros**
+## ⚡ Quick Start
+
+```bash
+# 1. Instalar
+npm install
+
+# 2. Configurar .env.local con credenciales de Supabase
+
+# 3. Ejecutar migration SQL en Supabase
+
+# 4. Iniciar
+npm run dev
+
+# 5. Login
+Usuario: admin
+Password: Admin123!
+```
+
+---
+
+**¿Preguntas?** Revisa la documentación en `/docs` o contacta al equipo de desarrollo.
