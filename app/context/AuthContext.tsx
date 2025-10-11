@@ -1,0 +1,160 @@
+'use client';
+
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { apiClient } from '@/app/lib/api-client';
+
+interface User {
+  id: number;
+  username: string;
+  nombre: string;
+  apellido: string;
+  email: string;
+  rol_id: number;
+  perfil_id: number;
+  rol?: {
+    nombre: string;
+  };
+  perfil?: {
+    nombre: string;
+  };
+}
+
+interface AuthContextType {
+  user: User | null;
+  token: string | null;
+  loading: boolean;
+  login: (username: string, password: string) => Promise<{ success: boolean; message?: string }>;
+  logout: () => Promise<void>;
+  isAuthenticated: boolean;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+
+  // Verificar autenticación al cargar
+  useEffect(() => {
+    const verifyAuth = async () => {
+      const storedToken = localStorage.getItem('token');
+      
+      if (!storedToken) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const response = await apiClient.get('/api/auth/verify', storedToken);
+        
+        if (response.success && response.data?.user) {
+          setUser(response.data.user);
+          setToken(storedToken);
+        } else {
+          // Token inválido, limpiar
+          localStorage.removeItem('token');
+          setToken(null);
+          setUser(null);
+        }
+      } catch (error) {
+        console.error('Error al verificar autenticación:', error);
+        localStorage.removeItem('token');
+        setToken(null);
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    verifyAuth();
+  }, []);
+
+  const login = async (username: string, password: string) => {
+    try {
+      const response = await apiClient.post('/api/auth/login', { username, password });
+      
+      if (response.success && response.data?.token && response.data?.user) {
+        const { token: newToken, user: userData } = response.data;
+        
+        // Guardar en localStorage
+        localStorage.setItem('token', newToken);
+        
+        // Actualizar estado
+        setToken(newToken);
+        setUser(userData);
+        
+        return { success: true };
+      } else {
+        return {
+          success: false,
+          message: response.error || 'Error al iniciar sesión',
+        };
+      }
+    } catch (error) {
+      console.error('Error en login:', error);
+      return {
+        success: false,
+        message: 'Error de conexión con el servidor',
+      };
+    }
+  };
+
+  const logout = async () => {
+    try {
+      // 🚀 Limpiar estado INMEDIATAMENTE antes de hacer la llamada
+      setToken(null);
+      setUser(null);
+      localStorage.removeItem('token');
+      
+      // Intentar notificar al servidor (opcional, no bloquear si falla)
+      if (token) {
+        await apiClient.post('/api/auth/logout', {}, token).catch(() => {
+          // Ignorar errores de logout en el servidor
+        });
+      }
+    } catch (error) {
+      console.error('Error en logout:', error);
+    } finally {
+      // Asegurar que todo esté limpio
+      localStorage.removeItem('token');
+      setToken(null);
+      setUser(null);
+      
+      // Redirigir después de un pequeño delay para asegurar que el estado se actualizó
+      setTimeout(() => {
+        router.push('/login');
+      }, 100);
+    }
+  };
+
+  // Memoizar el valor del contexto para evitar re-renders innecesarios
+  const value = React.useMemo(
+    () => ({
+      user,
+      token,
+      loading,
+      login,
+      logout,
+      isAuthenticated: !!user && !!token,
+    }),
+    [user, token, loading]
+  );
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth debe ser usado dentro de un AuthProvider');
+  }
+  return context;
+}
+

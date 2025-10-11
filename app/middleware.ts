@@ -27,6 +27,14 @@ const protectedPaths = [
 ];
 
 export function middleware(request: NextRequest) {
+  // 🚀 LOGS DE IDENTIFICACIÓN DEL MIDDLEWARE ACTUAL
+  console.log('🚀 ===========================================');
+  console.log('🚀 MIDDLEWARE - CONTROLACCESO V2');
+  console.log('🚀 ===========================================');
+  console.log('🚀 Ruta: ' + request.nextUrl.pathname);
+  console.log('🚀 Fecha: ' + new Date().toLocaleString());
+  console.log('🚀 ===========================================');
+
   const { pathname } = request.nextUrl;
 
   // Si es una ruta pública, permitir acceso

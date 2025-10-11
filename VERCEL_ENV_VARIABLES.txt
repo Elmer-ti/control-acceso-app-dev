@@ -1,0 +1,59 @@
+===========================================
+VARIABLES DE ENTORNO PARA VERCEL
+===========================================
+
+IMPORTANTE: 
+- Agregar UNA POR UNA manualmente
+- NO usar "Import .env"
+- Seleccionar los 3 ambientes para CADA variable
+- NO crear como "Secret", usar valor directo
+
+===========================================
+
+Variable 1:
+-----------
+Key: NEXT_PUBLIC_SUPABASE_URL
+Value: https://dokosvvtuzfggidilycs.supabase.co
+Environments: Production, Preview, Development (los 3)
+
+Variable 2:
+-----------
+Key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+Value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRva29zdnZ0dXpmZ2dpZGlseWNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjAxOTUzMDUsImV4cCI6MjA3NTc3MTMwNX0.ELoAjui0o1duXMLki4MpC4b774Em8vJMPFdx-zStMik
+Environments: Production, Preview, Development (los 3)
+
+Variable 3:
+-----------
+Key: SUPABASE_SERVICE_ROLE_KEY
+Value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRva29zdnZ0dXpmZ2dpZGlseWNzIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDE5NTMwNSwiZXhwIjoyMDc1NzcxMzA1fQ.85N_D_0NV4H794gv0mBPIdgM9nixR4FHtdk2MvsPR_s
+Environments: Production, Preview, Development (los 3)
+
+Variable 4:
+-----------
+Key: JWT_SECRET
+Value: cXxb1F+4Ws7fa7ZoOBCv4iw8Fo5L71MLXzWHylJUBQNBTtcS/kOw46WfHg55GFkKXOWrWjHCIQMXYvw/Jgy5YQ==
+Environments: Production, Preview, Development (los 3)
+
+Variable 5:
+-----------
+Key: JWT_EXPIRES_IN
+Value: 24h
+Environments: Production, Preview, Development (los 3)
+
+===========================================
+
+PASOS:
+
+1. Click en "Add More"
+2. Pegar el Key
+3. Pegar el Value COMPLETO (sin espacios extras)
+4. Seleccionar los 3 checkboxes
+5. Click "Add"
+6. Repetir para cada variable
+
+IMPORTANTE: NO agregar NEXT_PUBLIC_APP_URL
+
+Una vez agregadas las 5 variables, click en "Deploy"
+
+===========================================
+

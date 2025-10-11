@@ -1,50 +1,238 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import apiClient from '@/app/lib/api-client';
+import { useState } from 'react';
+import {
+  AppBar,
+  Box,
+  Toolbar,
+  IconButton,
+  Typography,
+  InputBase,
+  Avatar,
+  Menu,
+  MenuItem,
+  alpha,
+  Button,
+  Divider,
+  ListItemIcon,
+} from '@mui/material';
+import {
+  Search as SearchIcon,
+  Notifications as NotificationsIcon,
+  KeyboardArrowDown as KeyboardArrowDownIcon,
+  AccountCircle,
+  Settings,
+  Logout,
+  Language as LanguageIcon,
+} from '@mui/icons-material';
+import { useAuth } from '@/app/context/AuthContext';
+
+const drawerWidth = 280;
 
 export default function Navbar() {
-  const router = useRouter();
+  const { user, logout } = useAuth(); // 🚀 Importar logout del AuthContext
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [langAnchorEl, setLangAnchorEl] = useState<null | HTMLElement>(null);
+
+  const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleLangMenu = (event: React.MouseEvent<HTMLElement>) => {
+    setLangAnchorEl(event.currentTarget);
+  };
+
+  const handleLangClose = () => {
+    setLangAnchorEl(null);
+  };
 
   const handleLogout = async () => {
-    await apiClient.post('/api/auth/logout', {});
-    router.push('/login');
+    handleClose();
+    // 🚀 Usar el logout del AuthContext que maneja todo correctamente
+    await logout();
+  };
+
+  // Obtener iniciales del usuario
+  const getUserInitials = () => {
+    if (!user?.nombre) return 'U';
+    const names = user.nombre.split(' ');
+    if (names.length >= 2) {
+      return `${names[0][0]}${names[1][0]}`.toUpperCase();
+    }
+    return user.nombre[0].toUpperCase();
   };
 
   return (
-    <nav className="glass border-b border-white/20 sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <div className="flex items-center">
-            <div className="w-10 h-10 glass rounded-xl flex items-center justify-center mr-3">
-              <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-            </div>
-            <span className="text-xl font-bold text-gradient">ControlAcceso</span>
-          </div>
+    <AppBar 
+      position="fixed" 
+      elevation={1}
+      sx={{ 
+        width: `calc(100% - ${drawerWidth}px)`, 
+        ml: `${drawerWidth}px`,
+        bgcolor: 'background.paper',
+        color: 'text.primary',
+        zIndex: 2,
+      }}
+    >
+      <Toolbar>
+        {/* Barra de búsqueda */}
+        <Box
+          sx={{
+            position: 'relative',
+            borderRadius: 1,
+            bgcolor: (theme) => alpha(theme.palette.grey[500], 0.10),
+            '&:hover': {
+              bgcolor: (theme) => alpha(theme.palette.grey[500], 0.15),
+            },
+            mr: 2,
+            ml: 0,
+            width: '100%',
+            maxWidth: 400,
+          }}
+        >
+          <Box
+            sx={{
+              padding: (theme) => theme.spacing(0, 2),
+              height: '100%',
+              position: 'absolute',
+              pointerEvents: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <SearchIcon sx={{ color: 'grey.500' }} />
+          </Box>
+          <InputBase
+            placeholder="Buscar..."
+            sx={{
+              color: 'inherit',
+              width: '100%',
+              '& .MuiInputBase-input': {
+                padding: (theme) => theme.spacing(1, 1, 1, 0),
+                paddingLeft: (theme) => `calc(1em + ${theme.spacing(4)})`,
+                transition: (theme) => theme.transitions.create('width'),
+                width: '100%',
+              },
+            }}
+          />
+        </Box>
 
-          {/* User Menu */}
-          <div className="flex items-center gap-4">
-            <button className="glass px-4 py-2 rounded-xl hover:bg-white/40 transition-all">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-              </svg>
-            </button>
-            <button 
-              onClick={handleLogout}
-              className="glass px-4 py-2 rounded-xl hover:bg-red-500/20 hover:text-red-600 transition-all flex items-center gap-2"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-              Salir
-            </button>
-          </div>
-        </div>
-      </div>
-    </nav>
+        <Box sx={{ flexGrow: 1 }} />
+
+        {/* Selector de idioma */}
+        <Button
+          onClick={handleLangMenu}
+          startIcon={<LanguageIcon />}
+          endIcon={<KeyboardArrowDownIcon />}
+          sx={{ 
+            color: 'text.primary',
+            textTransform: 'none',
+            mr: 2,
+          }}
+        >
+          Español
+        </Button>
+        <Menu
+          anchorEl={langAnchorEl}
+          open={Boolean(langAnchorEl)}
+          onClose={handleLangClose}
+          transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+          anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+        >
+          <MenuItem onClick={handleLangClose}>
+            <Typography>Español</Typography>
+          </MenuItem>
+          <MenuItem onClick={handleLangClose}>
+            <Typography>English</Typography>
+          </MenuItem>
+        </Menu>
+
+        {/* Notificaciones */}
+        <IconButton
+          size="large"
+          color="inherit"
+          sx={{ mr: 1 }}
+        >
+          <NotificationsIcon />
+        </IconButton>
+
+        {/* Perfil de usuario */}
+        <Box
+          onClick={handleMenu}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            cursor: 'pointer',
+            p: 1,
+            borderRadius: 2,
+            '&:hover': {
+              bgcolor: 'action.hover',
+            },
+          }}
+        >
+          <Avatar
+            sx={{
+              width: 40,
+              height: 40,
+              bgcolor: 'primary.main',
+              fontSize: '1rem',
+              fontWeight: 'bold',
+            }}
+          >
+            {getUserInitials()}
+          </Avatar>
+          <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
+              {user?.nombre || 'Usuario'}
+            </Typography>
+            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+              {user?.perfil?.nombre || 'Usuario'}
+            </Typography>
+          </Box>
+          <KeyboardArrowDownIcon sx={{ color: 'text.secondary' }} />
+        </Box>
+
+        {/* Menú desplegable */}
+        <Menu
+          anchorEl={anchorEl}
+          open={Boolean(anchorEl)}
+          onClose={handleClose}
+          transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+          anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+          PaperProps={{
+            sx: {
+              mt: 1.5,
+              minWidth: 200,
+            },
+          }}
+        >
+          <MenuItem onClick={handleClose}>
+            <ListItemIcon>
+              <AccountCircle fontSize="small" />
+            </ListItemIcon>
+            Mi Perfil
+          </MenuItem>
+          <MenuItem onClick={handleClose}>
+            <ListItemIcon>
+              <Settings fontSize="small" />
+            </ListItemIcon>
+            Configuración
+          </MenuItem>
+          <Divider />
+          <MenuItem onClick={handleLogout}>
+            <ListItemIcon>
+              <Logout fontSize="small" />
+            </ListItemIcon>
+            Cerrar Sesión
+          </MenuItem>
+        </Menu>
+      </Toolbar>
+    </AppBar>
   );
 }
-

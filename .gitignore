@@ -61,3 +61,5 @@ Thumbs.db
 version-anterior/
 *.bak
 *.tmp
+
+.vercel
