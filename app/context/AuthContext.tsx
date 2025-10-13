@@ -95,9 +95,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       console.error('Error en login:', error);
+      console.error('Error details:', error);
       return {
         success: false,
-        message: 'Error de conexión con el servidor',
+        message: 'Error de conexión con el servidor. Verifica tu conexión a internet.',
       };
     }
   };

@@ -33,9 +33,26 @@ export function middleware(request: NextRequest) {
   console.log('🚀 ===========================================');
   console.log('🚀 Ruta: ' + request.nextUrl.pathname);
   console.log('🚀 Fecha: ' + new Date().toLocaleString());
+  console.log('🚀 User-Agent: ' + request.headers.get('user-agent'));
   console.log('🚀 ===========================================');
 
   const { pathname } = request.nextUrl;
+
+  // Manejar CORS para requests de API
+  if (pathname.startsWith('/api/')) {
+    const response = NextResponse.next();
+    response.headers.set('Access-Control-Allow-Origin', '*');
+    response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+    response.headers.set('Access-Control-Allow-Credentials', 'true');
+    
+    // Manejar preflight requests
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 200, headers: response.headers });
+    }
+    
+    return response;
+  }
 
   // Si es una ruta pública, permitir acceso
   if (publicPaths.some((path) => pathname.startsWith(path))) {

@@ -1,16 +1,20 @@
 /**
- * API Route: Verificar Token y Obtener Usuario Actual
- * Migrado desde backend/src/controllers/authController.js (getCurrentUser)
+ * API Route: Verificar Token de Autenticación
+ * Endpoint para verificar si un token JWT es válido
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/app/lib/supabase';
 import { verifyToken } from '@/app/lib/auth';
-import type { UserProfile } from '@/app/types/user';
+import { supabaseAdmin } from '@/app/lib/supabase';
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get('token')?.value;
+    // Obtener token del header Authorization o de la cookie
+    const authHeader = request.headers.get('authorization');
+    const tokenFromHeader = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
+    const tokenFromCookie = request.cookies.get('token')?.value;
+    
+    const token = tokenFromHeader || tokenFromCookie;
 
     if (!token) {
       return NextResponse.json(
@@ -24,7 +28,6 @@ export async function GET(request: NextRequest) {
 
     // Verificar token
     const decoded = verifyToken(token);
-
     if (!decoded) {
       return NextResponse.json(
         {
@@ -35,52 +38,45 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Buscar usuario en la base de datos para obtener datos actualizados
     const supabase = supabaseAdmin();
-
-    // Buscar usuario
     const { data: user, error: userError } = await supabase
       .from('usuarios')
-      .select('*')
+      .select(`
+        id,
+        uuid,
+        nombre,
+        apellido,
+        email,
+        username,
+        telefono,
+        foto_perfil,
+        estado,
+        ultimo_acceso,
+        rol_id,
+        perfil_id,
+        roles!inner(nombre, nivel_acceso, color, icono),
+        perfiles!inner(nombre, permisos, nivel_seguridad, modulos_acceso, color, icono)
+      `)
       .eq('id', decoded.userId)
       .eq('is_active', true)
+      .eq('estado', 'activo')
       .single();
 
     if (userError || !user) {
       return NextResponse.json(
         {
           success: false,
-          message: 'Usuario no encontrado',
+          message: 'Usuario no encontrado o inactivo',
         },
-        { status: 404 }
+        { status: 401 }
       );
     }
 
     const userData = user as any;
 
-    // Buscar rol y perfil
-    const { data: role } = await supabase.from('roles').select('*').eq('id', userData.rol_id).single();
-
-    const { data: profile } = await supabase
-      .from('perfiles')
-      .select('*')
-      .eq('id', userData.perfil_id)
-      .single();
-
-    if (!role || !profile) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: 'Error al cargar datos del usuario',
-        },
-        { status: 500 }
-      );
-    }
-
-    const roleData = role as any;
-    const profileData = profile as any;
-
     // Construir respuesta del usuario
-    const userResponse: UserProfile = {
+    const userResponse = {
       id: userData.id,
       uuid: userData.uuid,
       nombre: userData.nombre,
@@ -91,20 +87,20 @@ export async function GET(request: NextRequest) {
       foto_perfil: userData.foto_perfil,
       estado: userData.estado,
       rol: {
-        id: roleData.id,
-        nombre: roleData.nombre,
-        nivel_acceso: roleData.nivel_acceso,
-        color: roleData.color,
-        icono: roleData.icono,
+        id: userData.rol_id,
+        nombre: userData.roles.nombre,
+        nivel_acceso: userData.roles.nivel_acceso,
+        color: userData.roles.color,
+        icono: userData.roles.icono,
       },
       perfil: {
-        id: profileData.id,
-        nombre: profileData.nombre,
-        permisos: profileData.permisos,
-        nivel_seguridad: profileData.nivel_seguridad,
-        modulos_acceso: profileData.modulos_acceso,
-        color: profileData.color,
-        icono: profileData.icono,
+        id: userData.perfil_id,
+        nombre: userData.perfiles.nombre,
+        permisos: userData.perfiles.permisos,
+        nivel_seguridad: userData.perfiles.nivel_seguridad,
+        modulos_acceso: userData.perfiles.modulos_acceso,
+        color: userData.perfiles.color,
+        icono: userData.perfiles.icono,
       },
       ultimo_acceso: userData.ultimo_acceso,
     };
@@ -112,19 +108,22 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        user: userResponse,
+        data: {
+          user: userResponse,
+          token: token,
+        },
       },
       { status: 200 }
     );
   } catch (error) {
-    console.error('❌ Error al verificar usuario:', error);
+    console.error('❌ Error verificando token:', error);
     return NextResponse.json(
       {
         success: false,
         message: 'Error interno del servidor',
+        error: process.env.NODE_ENV === 'development' ? String(error) : undefined,
       },
       { status: 500 }
     );
   }
 }
-
