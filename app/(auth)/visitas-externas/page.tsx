@@ -705,7 +705,6 @@ export default function VisitasExternasPage() {
           </Button>
         </DialogActions>
       </Dialog>
-      </Box>
     </Box>
   );
 }
