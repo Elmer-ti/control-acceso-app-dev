@@ -3,33 +3,8 @@
 import React, { useMemo, memo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { 
-  Box, 
-  Drawer, 
-  List, 
-  ListItem, 
-  ListItemButton, 
-  ListItemIcon, 
-  ListItemText,
-  Typography,
-  Tooltip,
-  IconButton,
-  useMediaQuery,
-  useTheme
-} from '@mui/material';
-import {
-  Dashboard as DashboardIcon,
-  People as PeopleIcon,
-  Home as HomeIcon,
-  Book as BookIcon,
-  Assessment as AssessmentIcon,
-  Security as SecurityIcon,
-  MeetingRoom as MeetingRoomIcon,
-  BarChart as BarChartIcon,
-  Settings as SettingsIcon,
-  Menu as MenuIcon,
-  Close as CloseIcon
-} from '@mui/icons-material';
+import { Box, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Typography, IconButton, useMediaQuery, useTheme } from '@mui/material';;
+import { Dashboard as DashboardIcon, Menu as MenuIcon } from '@mui/icons-material';;
 
 const drawerWidth = 280;
 const collapsedWidth = 80;

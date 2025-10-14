@@ -12,12 +12,7 @@ import {
   Divider,
   ListItemIcon,
 } from '@mui/material';
-import {
-  KeyboardArrowDown as KeyboardArrowDownIcon,
-  AccountCircle,
-  Settings,
-  Logout,
-} from '@mui/icons-material';
+import { AccountCircle, Settings, Logout,  } from '@mui/icons-material';;
 import { useAuth } from '@/app/context/AuthContext';
 
 const drawerWidth = 280;

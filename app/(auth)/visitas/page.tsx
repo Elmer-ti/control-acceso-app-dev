@@ -34,16 +34,7 @@ import {
   Checkbox,
   FormControlLabel,
 } from '@mui/material';
-import {
-  Book as BookIcon,
-  CheckCircle as CheckCircleIcon,
-  Cancel as CancelIcon,
-  Login as LoginIcon,
-  Search as SearchIcon,
-  Add as AddIcon,
-  Edit as EditIcon,
-  Delete as DeleteIcon,
-} from '@mui/icons-material';
+import { Search as SearchIcon,  } from '@mui/icons-material';;
 
 function VisitasPage() {
   const { token } = useAuth();

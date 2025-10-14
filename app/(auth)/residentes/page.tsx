@@ -34,15 +34,15 @@ import {
   MenuItem,
 } from '@mui/material';
 import {
+  Search as SearchIcon,
+  Email as EmailIcon,
   Home as HomeIcon,
   CheckCircle as CheckCircleIcon,
-  Search as SearchIcon,
+  Apartment as ApartmentIcon,
+  Phone as PhoneIcon,
   Add as AddIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
-  Phone as PhoneIcon,
-  Email as EmailIcon,
-  Apartment as ApartmentIcon,
 } from '@mui/icons-material';
 
 function ResidentesPage() {

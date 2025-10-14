@@ -31,16 +31,7 @@ import {
   DialogContent,
   DialogActions,
 } from '@mui/material';
-import {
-  CheckCircle as CheckCircleIcon,
-  Cancel as CancelIcon,
-  MeetingRoom as MeetingRoomIcon,
-  Search as SearchIcon,
-  Add as AddIcon,
-  Visibility as VisibilityIcon,
-  ExitToApp as ExitToAppIcon,
-  Login as LoginIcon,
-} from '@mui/icons-material';
+import { Search as SearchIcon,  } from '@mui/icons-material';;
 
 export default function VisitasExternasPage() {
   const { token } = useAuth();

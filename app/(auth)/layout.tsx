@@ -5,23 +5,18 @@ import Navbar from '@/app/components/layout/Navbar';
 import Sidebar from '@/app/components/layout/Sidebar';
 import ProtectedRoute from '@/app/components/auth/ProtectedRoute';
 import ErrorBoundary from '@/app/components/common/ErrorBoundary';
-import { Box, Toolbar, IconButton, Drawer, useMediaQuery, useTheme, Typography, Backdrop } from '@mui/material';
-import { Menu as MenuIcon, Close as CloseIcon } from '@mui/icons-material';
+import { Box, Toolbar, IconButton, Drawer, useMediaQuery, useTheme, Backdrop } from '@mui/material';
+import { Menu as MenuIcon } from '@mui/icons-material';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
-  const isTablet = useMediaQuery(theme.breakpoints.down('md'));
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
   };
 
-  const handleSidebarToggle = () => {
-    setSidebarCollapsed(!sidebarCollapsed);
-  };
 
   // Cerrar sidebar en mobile cuando se cambia de tamaño de pantalla
   useEffect(() => {
@@ -30,12 +25,6 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     }
   }, [isMobile, mobileOpen]);
 
-  // Auto-colapsar sidebar en tablet
-  useEffect(() => {
-    if (isTablet) {
-      setSidebarCollapsed(true);
-    }
-  }, [isTablet]);
 
   return (
     <ProtectedRoute>

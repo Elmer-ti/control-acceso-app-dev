@@ -35,16 +35,16 @@ import {
   MenuItem,
 } from '@mui/material';
 import {
+  Search as SearchIcon,
   People as PeopleIcon,
   CheckCircle as CheckCircleIcon,
   Cancel as CancelIcon,
   Block as BlockIcon,
-  Search as SearchIcon,
   Add as AddIcon,
   Edit as EditIcon,
-  Delete as DeleteIcon,
   ToggleOn as ToggleOnIcon,
   ToggleOff as ToggleOffIcon,
+  Delete as DeleteIcon,
 } from '@mui/icons-material';
 
 function UsuariosPage() {
