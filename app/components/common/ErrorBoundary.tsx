@@ -1,8 +1,8 @@
 'use client';
 
 import React, { Component, ReactNode, ErrorInfo } from 'react';
-import { Box, Button, Typography, Paper, Alert, AlertTitle } from '@mui/material';
-import { Error as ErrorIcon } from '@mui/icons-material';;
+import { Box, Button, Typography, Paper, Alert, AlertTitle } from '@mui/material';;
+import { Error as ErrorIcon, Refresh as RefreshIcon, Home as HomeIcon } from '@mui/icons-material';;;;
 
 interface ErrorBoundaryState {
   hasError: boolean;

@@ -1,18 +1,8 @@
 'use client';
 
 import React, { useState, memo, useCallback } from 'react';
-import {
-  AppBar,
-  Box,
-  Toolbar,
-  Typography,
-  Avatar,
-  Menu,
-  MenuItem,
-  Divider,
-  ListItemIcon,
-} from '@mui/material';
-import { AccountCircle, Settings, Logout,  } from '@mui/icons-material';;
+import { AppBar, Box, Toolbar, Typography, Avatar, Menu, MenuItem, Divider, ListItemIcon } from '@mui/material';;
+import { AccountCircle, Settings, Logout, KeyboardArrowDown as KeyboardArrowDownIcon } from '@mui/icons-material';;;;
 import { useAuth } from '@/app/context/AuthContext';
 
 const drawerWidth = 280;

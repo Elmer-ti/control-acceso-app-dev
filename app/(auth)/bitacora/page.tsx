@@ -2,35 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/app/context/AuthContext';
-import {
-  Box,
-  Button,
-  Card,
-  Chip,
-  CircularProgress,
-  IconButton,
-  InputAdornment,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TextField,
-  Typography,
-  Tooltip,
-} from '@mui/material';
-import {
-  Search as SearchIcon,
-  Event as EventIcon,
-  CheckCircle as CheckCircleIcon,
-  Security as SecurityIcon,
-  Warning as WarningIcon,
-  Add as AddIcon,
-  Edit as EditIcon,
-  Delete as DeleteIcon,
-} from '@mui/icons-material';
+import { Box, Button, Card, Chip, CircularProgress, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip } from '@mui/material';;
+import { Search as SearchIcon, Event as EventIcon, CheckCircle as CheckCircleIcon, Security as SecurityIcon, Warning as WarningIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';;;
 
 export default function BitacoraPage() {
   const { token } = useAuth();

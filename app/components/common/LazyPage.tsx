@@ -23,7 +23,7 @@ function LazyPage({ children, fallback }: LazyPageProps) {
         p: { xs: 2, sm: 3 }
       }}
     >
-      <CircularProgress size={{ xs: 32, sm: 40 }} />
+      <CircularProgress size={40} />
       <Typography 
         variant="body2" 
         color="text.secondary"

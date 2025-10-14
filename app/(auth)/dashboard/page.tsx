@@ -4,19 +4,8 @@ import { useState, useEffect, useMemo, memo } from 'react';
 import { useAuth } from '@/app/context/AuthContext';
 import { dashboardService } from '@/app/services/dashboard.service';
 import HeatMap from '@/app/components/dashboard/HeatMap';
-import {
-  Box,
-  Card,
-  Typography,
-  Paper,
-  Skeleton,
-} from '@mui/material';
-import {
-  People as PeopleIcon,
-  Home as HomeIcon,
-  Book as BookIcon,
-  MeetingRoom as MeetingRoomIcon,
-} from '@mui/icons-material';
+import { Box, Card, Typography, Paper, Skeleton } from '@mui/material';;
+import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon } from '@mui/icons-material';;;
 
 interface StatCardProps {
   title: string;
