@@ -31,6 +31,7 @@ import {
   DialogContent,
   DialogActions,
 } from '@mui/material';
+import { ResponsivePageContainer } from '@/app/components/common/ResponsivePageContainer';
 import {
   CheckCircle as CheckCircleIcon,
   Cancel as CancelIcon,
@@ -39,7 +40,6 @@ import {
   Add as AddIcon,
   Visibility as VisibilityIcon,
   ExitToApp as ExitToAppIcon,
-  Refresh as RefreshIcon,
   Login as LoginIcon,
 } from '@mui/icons-material';
 
@@ -51,18 +51,26 @@ export default function VisitasExternasPage() {
   const [showForm, setShowForm] = useState(false);
   const [selectedVisita, setSelectedVisita] = useState<VisitaExterna | null>(null);
   const [search, setSearch] = useState('');
-  const [estadoFilter, setEstadoFilter] = useState('');
   
   // Form fields
   const [formData, setFormData] = useState({
-    nombre_completo: '',
+    nombre: '',
+    apellido: '',
     tipo_documento: 'RUN',
     documento: '',
     empresa: '',
-    vehiculo_placa: '',
-    vehiculo_modelo: '',
+    ubicacion_destino: '',
+    email: '',
+    telefono: '',
+    placa: '',
     motivo_visita: '',
     observaciones: '',
+    requiere_autorizacion: false,
+    tipo_autorizacion: '',
+    nombre_autoriza: '',
+    ingreso_vehiculo: false,
+    tipo_visita: '',
+    requiere_equipamiento: false,
   });
   
   const [stats, setStats] = useState({
@@ -74,14 +82,14 @@ export default function VisitasExternasPage() {
 
   useEffect(() => {
     loadVisitas();
-  }, [token, search, estadoFilter]);
+  }, [token, search]);
 
   const loadVisitas = async () => {
     if (!token) return;
 
     try {
       setLoading(true);
-      const response = await visitasExternasService.getAll(token, 1, 100, search, estadoFilter);
+      const response = await visitasExternasService.getAll(token, 1, 100, search);
       
       if (response.success && response.data?.data) {
         setVisitas(response.data.data);
@@ -103,14 +111,23 @@ export default function VisitasExternasPage() {
   const handleCreate = () => {
     setSelectedVisita(null);
     setFormData({
-      nombre_completo: '',
+      nombre: '',
+      apellido: '',
       tipo_documento: 'RUN',
       documento: '',
       empresa: '',
-      vehiculo_placa: '',
-      vehiculo_modelo: '',
+      ubicacion_destino: '',
+      email: '',
+      telefono: '',
+      placa: '',
       motivo_visita: '',
       observaciones: '',
+      requiere_autorizacion: false,
+      tipo_autorizacion: '',
+      nombre_autoriza: '',
+      ingreso_vehiculo: false,
+      tipo_visita: '',
+      requiere_equipamiento: false,
     });
     setShowForm(true);
   };
@@ -118,14 +135,23 @@ export default function VisitasExternasPage() {
   const handleEdit = (visita: VisitaExterna) => {
     setSelectedVisita(visita);
     setFormData({
-      nombre_completo: visita.nombre_completo || '',
+      nombre: visita.nombre_completo?.split(' ')[0] || '',
+      apellido: visita.nombre_completo?.split(' ').slice(1).join(' ') || '',
       tipo_documento: visita.tipo_documento || 'RUN',
       documento: visita.documento || '',
       empresa: visita.empresa || '',
-      vehiculo_placa: visita.vehiculo_placa || '',
-      vehiculo_modelo: visita.vehiculo_modelo || '',
+      ubicacion_destino: '',
+      email: '',
+      telefono: '',
+      placa: visita.vehiculo_placa || '',
       motivo_visita: visita.motivo_visita || '',
       observaciones: visita.observaciones || '',
+      requiere_autorizacion: false,
+      tipo_autorizacion: '',
+      nombre_autoriza: '',
+      ingreso_vehiculo: false,
+      tipo_visita: '',
+      requiere_equipamiento: false,
     });
     setShowForm(true);
   };
@@ -134,11 +160,31 @@ export default function VisitasExternasPage() {
     if (!token) return;
 
     try {
+      // Preparar datos para envío
+      const visitaData = {
+        nombre_completo: `${formData.nombre} ${formData.apellido}`.trim(),
+        tipo_documento: formData.tipo_documento,
+        documento: formData.documento,
+        empresa: formData.empresa,
+        ubicacion_destino: formData.ubicacion_destino,
+        email: formData.email,
+        telefono: formData.telefono,
+        vehiculo_placa: formData.placa,
+        motivo_visita: formData.motivo_visita,
+        observaciones: formData.observaciones,
+        requiere_autorizacion: formData.requiere_autorizacion,
+        tipo_autorizacion: formData.tipo_autorizacion,
+        nombre_autoriza: formData.nombre_autoriza,
+        ingreso_vehiculo: formData.ingreso_vehiculo,
+        tipo_visita: formData.tipo_visita,
+        requiere_equipamiento: formData.requiere_equipamiento,
+      };
+
       let response;
       if (selectedVisita?.id) {
-        response = await visitasExternasService.update(selectedVisita.id, formData as VisitaExterna, token);
+        response = await visitasExternasService.update(selectedVisita.id, visitaData as any, token);
       } else {
-        response = await visitasExternasService.create(formData as VisitaExterna, token);
+        response = await visitasExternasService.create(visitaData as any, token);
       }
 
       if (response.success) {
@@ -176,28 +222,49 @@ export default function VisitasExternasPage() {
   };
 
   return (
-    <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
-        <MeetingRoomIcon sx={{ fontSize: 40, color: 'primary.main', mr: 2 }} />
-        <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-          Visitas Externas
-        </Typography>
-      </Box>
+    <Box sx={{ px: { xs: 0, sm: 1 }, py: { xs: 0.5, sm: 1 } }}>
 
       {/* Stats Cards */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 3, mb: 4 }}>
-        <Card sx={{ p: 3 }}>
+      <Box sx={{ 
+        display: 'grid', 
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, 
+        gap: { xs: 1.5, sm: 2 }, 
+        mb: { xs: 2, sm: 2.5 } 
+      }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Total de Visitas Externas
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5 }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5,
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.total}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(25, 118, 210, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <MeetingRoomIcon sx={{ fontSize: 32, color: 'primary.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(25, 118, 210, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <MeetingRoomIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'primary.main' }} />
             </Box>
           </Box>
         </Card>
@@ -251,19 +318,26 @@ export default function VisitasExternasPage() {
         </Card>
       </Box>
 
-      {/* Filters */}
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h6" sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
-          <SearchIcon sx={{ mr: 1 }} /> Filtros y Búsqueda
-        </Typography>
-        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+      {/* Search and Actions */}
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: { xs: 1.5, sm: 2 } }}>
+        <Box sx={{ 
+          display: 'flex', 
+          gap: { xs: 1, sm: 2 }, 
+          flexWrap: 'wrap', 
+          alignItems: 'center',
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <TextField
             placeholder="Buscar por nombre, documento o empresa..."
             variant="outlined"
             size="small"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-            sx={{ flexGrow: 1, minWidth: 300 }}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            sx={{ 
+              flexGrow: 1, 
+              minWidth: { xs: '100%', sm: 300 },
+              width: { xs: '100%', sm: 'auto' }
+            }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -272,35 +346,31 @@ export default function VisitasExternasPage() {
               ),
             }}
           />
-          <FormControl size="small" sx={{ minWidth: 200 }}>
-            <InputLabel>Estado</InputLabel>
-            <Select
-            value={estadoFilter}
-            onChange={(e) => setEstadoFilter(e.target.value)}
-              label="Estado"
-            >
-              <MenuItem value="">Todos los Estados</MenuItem>
-              <MenuItem value="activa">Activas</MenuItem>
-              <MenuItem value="completada">Completadas</MenuItem>
-              <MenuItem value="cancelada">Canceladas</MenuItem>
-            </Select>
-          </FormControl>
           <Button
             variant="contained"
             startIcon={<AddIcon />}
             onClick={handleCreate}
-            sx={{ whiteSpace: 'nowrap' }}
+            sx={{ 
+              whiteSpace: 'nowrap',
+              width: { xs: '100%', sm: 'auto' },
+              minWidth: { xs: '100%', sm: 'auto' }
+            }}
           >
             NUEVA VISITA EXTERNA
           </Button>
-          <IconButton color="primary" onClick={loadVisitas}>
-            <RefreshIcon />
-          </IconButton>
         </Box>
       </Paper>
 
       {/* Table */}
-      <TableContainer component={Paper}>
+      <TableContainer 
+        component={Paper}
+        sx={{ 
+          overflowX: 'auto',
+          '& .MuiTable-root': {
+            minWidth: { xs: 800, sm: 'auto' }
+          }
+        }}
+      >
         <Table>
           <TableHead>
             <TableRow>
@@ -431,84 +501,211 @@ export default function VisitasExternasPage() {
       </Box>
 
       {/* Form Modal */}
-      <Dialog open={showForm} onClose={() => setShowForm(false)} maxWidth="md" fullWidth>
-        <DialogTitle>
+      <Dialog 
+        open={showForm} 
+        onClose={() => setShowForm(false)} 
+        maxWidth="lg" 
+        fullWidth
+        sx={{
+          '& .MuiDialog-paper': {
+            m: { xs: 1, sm: 2 }
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          bgcolor: 'primary.main', 
+          color: 'white', 
+          textAlign: 'center', 
+          py: { xs: 1.5, sm: 2 },
+          fontSize: { xs: '1rem', sm: '1.25rem' }
+        }}>
           {selectedVisita ? 'Detalles de Visita Externa' : 'Nueva Visita Externa'}
         </DialogTitle>
-        <DialogContent dividers>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2, pt: 2 }}>
-            <TextField
-              fullWidth
-              label="Nombre Completo"
-              value={formData.nombre_completo}
-              onChange={(e) => setFormData({ ...formData, nombre_completo: e.target.value })}
-              required
-            />
-            <FormControl fullWidth>
-              <InputLabel>Tipo de Documento</InputLabel>
-              <Select
-                value={formData.tipo_documento}
-                onChange={(e) => setFormData({ ...formData, tipo_documento: e.target.value })}
-                label="Tipo de Documento"
-              >
-                <MenuItem value="RUN">RUN</MenuItem>
-                <MenuItem value="DNI">DNI</MenuItem>
-                <MenuItem value="Pasaporte">Pasaporte</MenuItem>
-                <MenuItem value="Otro">Otro</MenuItem>
-              </Select>
-            </FormControl>
-            <TextField
-              fullWidth
-              label="Número de Documento"
-              value={formData.documento}
-              onChange={(e) => setFormData({ ...formData, documento: e.target.value })}
-              required
-            />
-            <TextField
-              fullWidth
-              label="Empresa"
-              value={formData.empresa}
-              onChange={(e) => setFormData({ ...formData, empresa: e.target.value })}
-            />
-            <TextField
-              fullWidth
-              label="Placa del Vehículo"
-              value={formData.vehiculo_placa}
-              onChange={(e) => setFormData({ ...formData, vehiculo_placa: e.target.value })}
-            />
-            <TextField
-              fullWidth
-              label="Modelo del Vehículo"
-              value={formData.vehiculo_modelo}
-              onChange={(e) => setFormData({ ...formData, vehiculo_modelo: e.target.value })}
-            />
-            <TextField
-              fullWidth
-              label="Motivo de la Visita"
-              value={formData.motivo_visita}
-              onChange={(e) => setFormData({ ...formData, motivo_visita: e.target.value })}
-              sx={{ gridColumn: 'span 2' }}
-              multiline
-              rows={2}
-            />
-            <TextField
-              fullWidth
-              label="Observaciones"
-              value={formData.observaciones}
-              onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })}
-              sx={{ gridColumn: 'span 2' }}
-              multiline
-              rows={3}
-            />
+        <DialogContent dividers sx={{ p: { xs: 2, sm: 3 } }}>
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, 
+            gap: { xs: 2, sm: 3 }, 
+            pt: { xs: 1, sm: 2 } 
+          }}>
+            {/* Columna Izquierda */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <TextField
+                fullWidth
+                label="Nombre *"
+                value={formData.nombre}
+                onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+                required
+              />
+              <FormControl fullWidth>
+                <InputLabel>Tipo de Documento *</InputLabel>
+                <Select
+                  value={formData.tipo_documento}
+                  onChange={(e) => setFormData({ ...formData, tipo_documento: e.target.value })}
+                  label="Tipo de Documento *"
+                >
+                  <MenuItem value="RUN">RUN</MenuItem>
+                  <MenuItem value="DNI">DNI</MenuItem>
+                  <MenuItem value="Pasaporte">Pasaporte</MenuItem>
+                  <MenuItem value="Otro">Otro</MenuItem>
+                </Select>
+              </FormControl>
+              <TextField
+                fullWidth
+                label="Empresa *"
+                value={formData.empresa}
+                onChange={(e) => setFormData({ ...formData, empresa: e.target.value })}
+                required
+              />
+              <TextField
+                fullWidth
+                label="Ubicación de Destino *"
+                value={formData.ubicacion_destino}
+                onChange={(e) => setFormData({ ...formData, ubicacion_destino: e.target.value })}
+                required
+              />
+              <TextField
+                fullWidth
+                label="Email"
+                type="email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              />
+              <TextField
+                fullWidth
+                label="Placa"
+                value={formData.placa}
+                onChange={(e) => setFormData({ ...formData, placa: e.target.value })}
+              />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <input
+                  type="checkbox"
+                  checked={formData.requiere_autorizacion}
+                  onChange={(e) => setFormData({ ...formData, requiere_autorizacion: e.target.checked })}
+                />
+                <Typography variant="body2">Requiere autorización</Typography>
+              </Box>
+              <FormControl fullWidth>
+                <InputLabel>Tipo de autorización</InputLabel>
+                <Select
+                  value={formData.tipo_autorizacion}
+                  onChange={(e) => setFormData({ ...formData, tipo_autorizacion: e.target.value })}
+                  label="Tipo de autorización"
+                  disabled={!formData.requiere_autorizacion}
+                >
+                  <MenuItem value="Escrita">Escrita</MenuItem>
+                  <MenuItem value="Verbal">Verbal</MenuItem>
+                  <MenuItem value="Digital">Digital</MenuItem>
+                </Select>
+              </FormControl>
+              <TextField
+                fullWidth
+                label="Observaciones"
+                value={formData.observaciones}
+                onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })}
+                multiline
+                rows={3}
+              />
+            </Box>
+
+            {/* Columna Derecha */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <TextField
+                fullWidth
+                label="Apellido *"
+                value={formData.apellido}
+                onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
+                required
+              />
+              <TextField
+                fullWidth
+                label="Documento de Identidad *"
+                value={formData.documento}
+                onChange={(e) => setFormData({ ...formData, documento: e.target.value })}
+                required
+              />
+              <TextField
+                fullWidth
+                label="Motivo de la Visita *"
+                value={formData.motivo_visita}
+                onChange={(e) => setFormData({ ...formData, motivo_visita: e.target.value })}
+                required
+              />
+              <TextField
+                fullWidth
+                label="Teléfono"
+                value={formData.telefono}
+                onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
+              />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <input
+                  type="checkbox"
+                  checked={formData.ingreso_vehiculo}
+                  onChange={(e) => setFormData({ ...formData, ingreso_vehiculo: e.target.checked })}
+                />
+                <Typography variant="body2">Ingreso con vehículo</Typography>
+              </Box>
+              <FormControl fullWidth>
+                <InputLabel>Tipo de Visita</InputLabel>
+                <Select
+                  value={formData.tipo_visita}
+                  onChange={(e) => setFormData({ ...formData, tipo_visita: e.target.value })}
+                  label="Tipo de Visita"
+                >
+                  <MenuItem value="Personal">Personal</MenuItem>
+                  <MenuItem value="Trabajo">Trabajo</MenuItem>
+                  <MenuItem value="Servicio">Servicio</MenuItem>
+                  <MenuItem value="Otro">Otro</MenuItem>
+                </Select>
+              </FormControl>
+              <TextField
+                fullWidth
+                label="Nombre de quien autoriza"
+                value={formData.nombre_autoriza}
+                onChange={(e) => setFormData({ ...formData, nombre_autoriza: e.target.value })}
+              />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <input
+                  type="checkbox"
+                  checked={formData.requiere_equipamiento}
+                  onChange={(e) => setFormData({ ...formData, requiere_equipamiento: e.target.checked })}
+                />
+                <Typography variant="body2">Requiere equipamiento</Typography>
+              </Box>
+            </Box>
           </Box>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setShowForm(false)}>Cancelar</Button>
-          <Button onClick={handleSubmit} variant="contained">
-            {selectedVisita ? 'Actualizar' : 'Registrar Visita'}
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
+          <Button 
+            onClick={() => setShowForm(false)} 
+            variant="outlined"
+            sx={{ 
+              minWidth: { xs: '100%', sm: 120 },
+              order: { xs: 2, sm: 1 }
+            }}
+          >
+            CANCELAR
+          </Button>
+          <Button 
+            onClick={handleSubmit} 
+            variant="contained"
+            disabled={!formData.nombre || !formData.apellido || !formData.documento || !formData.empresa || !formData.ubicacion_destino || !formData.motivo_visita}
+            sx={{ 
+              minWidth: { xs: '100%', sm: 200 }, 
+              bgcolor: 'grey.600', 
+              '&:hover': { bgcolor: 'grey.700' },
+              order: { xs: 1, sm: 2 }
+            }}
+          >
+            REGISTRAR VISITA EXTERNA
           </Button>
         </DialogActions>
       </Dialog>
+      </Box>
     </Box>
   );
 }

@@ -47,7 +47,8 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.2);
   padding: 0.75rem 1.5rem;
   border-radius: 0.75rem;
-  font-weight: 600;
+  font-weight: 400;
+  font-size: 0.875rem;
   transition: all 0.3s ease;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
 }
@@ -66,7 +67,8 @@ body {
   -webkit-backdrop-filter: blur(16px);
   padding: 0.75rem 1.5rem;
   border-radius: 0.75rem;
-  font-weight: 600;
+  font-weight: 400;
+  font-size: 0.875rem;
   background: linear-gradient(to right, #6366f1, #9333ea);
   color: white;
   border: 0;
@@ -242,4 +244,16 @@ body {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Botones HTML nativos */
+button {
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+
+/* Asegurar que todos los botones tengan el mismo estilo base */
+button:not([class*="btn-"]) {
+  font-weight: 400;
+  font-size: 0.875rem;
 }

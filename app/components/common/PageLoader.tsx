@@ -1,12 +1,13 @@
 'use client';
 
+import React, { memo } from 'react';
 import { Box, CircularProgress, Typography } from '@mui/material';
 
 interface PageLoaderProps {
   message?: string;
 }
 
-export default function PageLoader({ message = 'Cargando...' }: PageLoaderProps) {
+function PageLoader({ message = 'Cargando...' }: PageLoaderProps) {
   return (
     <Box
       sx={{
@@ -25,4 +26,7 @@ export default function PageLoader({ message = 'Cargando...' }: PageLoaderProps)
     </Box>
   );
 }
+
+// 🚀 OPTIMIZACIÓN: Memoizar componente para evitar re-renders innecesarios
+export default memo(PageLoader);
 

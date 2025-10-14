@@ -1,15 +1,16 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import { useAuth } from '@/app/context/AuthContext';
 import { useToast } from '@/app/components/common/Toast';
+import { useDebounce } from '@/app/lib/hooks/useDebounce';
 import { visitasService, Visita } from '@/app/services/visitas.service';
+import TableSkeleton from '@/app/components/common/TableSkeleton';
 import {
   Box,
   Button,
   Card,
   Chip,
-  CircularProgress,
   IconButton,
   InputAdornment,
   Paper,
@@ -30,6 +31,8 @@ import {
   InputLabel,
   Select,
   MenuItem,
+  Checkbox,
+  FormControlLabel,
 } from '@mui/material';
 import {
   Book as BookIcon,
@@ -40,69 +43,77 @@ import {
   Add as AddIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
-  Refresh as RefreshIcon,
 } from '@mui/icons-material';
 
-export default function VisitasPage() {
+function VisitasPage() {
   const { token } = useAuth();
   const { showToast } = useToast();
   const [visitas, setVisitas] = useState<Visita[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false); // 🚀 OPTIMIZACIÓN: Iniciar en false
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 500); // 🚀 Optimización: Debounce
   const [showForm, setShowForm] = useState(false);
   const [selectedVisita, setSelectedVisita] = useState<Visita | null>(null);
-  const [estadoFilter, setEstadoFilter] = useState('');
+  const [initialLoad, setInitialLoad] = useState(false); // 🚀 OPTIMIZACIÓN: Control de carga inicial
   
   // Form data
   const [formData, setFormData] = useState({
-    residente_id: 1,
-    nombre_visitante: '',
-    documento_visitante: '',
+    nombre: '',
+    apellidos: '',
+    documento_identidad: '',
     tipo_documento: 'RUN',
-    telefono_visitante: '',
-    vehiculo_placa: '',
-    vehiculo_modelo: '',
-    fecha_visita: new Date().toISOString().split('T')[0],
-    hora_entrada: '',
-    hora_salida: '',
+    departamento_visita: '',
+    ingreso_vehiculo: false,
     observaciones: '',
   });
 
+  // 🚀 OPTIMIZACIÓN: Lazy loading - solo cargar cuando se necesite
   useEffect(() => {
-    loadVisitas();
-  }, [token, search, estadoFilter]);
+    if (token && !initialLoad) {
+      setInitialLoad(true);
+      loadVisitas();
+    }
+  }, [token, initialLoad]);
 
-  const loadVisitas = async () => {
+  // 🚀 OPTIMIZACIÓN: Cargar solo cuando hay búsqueda
+  useEffect(() => {
+    if (initialLoad && debouncedSearch !== '') {
+      loadVisitas();
+    }
+  }, [debouncedSearch]);
+
+  // 🚀 OPTIMIZACIÓN: useCallback para evitar re-creación
+  const loadVisitas = useCallback(async () => {
     if (!token) return;
 
     try {
       setLoading(true);
-      const response = await visitasService.getAll(token, 1, 50, search, estadoFilter);
+      // 🚀 OPTIMIZACIÓN: Cargar solo 10 registros inicialmente
+      const response = await visitasService.getAll(token, 1, 10, debouncedSearch);
 
       if (response.success && response.data?.data) {
         setVisitas(response.data.data);
+      } else {
+        setVisitas([]); // 🚀 OPTIMIZACIÓN: Asegurar array vacío si no hay datos
       }
     } catch (error) {
       console.error('Error al cargar visitas:', error);
       showToast('Error al cargar visitas', 'error');
+      setVisitas([]); // 🚀 OPTIMIZACIÓN: Limpiar datos en caso de error
     } finally {
       setLoading(false);
     }
-  };
+  }, [token, debouncedSearch, showToast]);
 
   const handleCreate = () => {
     setSelectedVisita(null);
     setFormData({
-      residente_id: 1,
-      nombre_visitante: '',
-      documento_visitante: '',
+      nombre: '',
+      apellidos: '',
+      documento_identidad: '',
       tipo_documento: 'RUN',
-      telefono_visitante: '',
-      vehiculo_placa: '',
-      vehiculo_modelo: '',
-      fecha_visita: new Date().toISOString().split('T')[0],
-      hora_entrada: '',
-      hora_salida: '',
+      departamento_visita: '',
+      ingreso_vehiculo: false,
       observaciones: '',
     });
     setShowForm(true);
@@ -111,17 +122,13 @@ export default function VisitasPage() {
   const handleEdit = (visita: Visita) => {
     setSelectedVisita(visita);
     setFormData({
-      residente_id: visita.residente_id || 1,
-      nombre_visitante: visita.nombre_visitante || '',
-      documento_visitante: visita.documento_visitante || '',
+      nombre: (visita as any).nombre || '',
+      apellidos: (visita as any).apellidos || '',
+      documento_identidad: (visita as any).documento_identidad || '',
       tipo_documento: visita.tipo_documento || 'RUN',
-      telefono_visitante: visita.telefono_visitante || '',
-      vehiculo_placa: visita.vehiculo_placa || '',
-      vehiculo_modelo: visita.vehiculo_modelo || '',
-      fecha_visita: visita.fecha_visita || '',
-      hora_entrada: visita.hora_entrada || '',
-      hora_salida: visita.hora_salida || '',
-      observaciones: visita.observaciones || '',
+      departamento_visita: (visita as any).departamento_visita || '',
+      ingreso_vehiculo: (visita as any).ingreso_vehiculo || false,
+      observaciones: (visita as any).observaciones || '',
     });
     setShowForm(true);
   };
@@ -130,7 +137,7 @@ export default function VisitasPage() {
     if (!token) return;
 
     // Validaciones
-    if (!formData.nombre_visitante || !formData.documento_visitante) {
+    if (!formData.nombre || !formData.documento_identidad || !formData.departamento_visita) {
       showToast('Por favor completa todos los campos obligatorios', 'error');
       return;
     }
@@ -138,9 +145,9 @@ export default function VisitasPage() {
     try {
       let response;
       if (selectedVisita?.id) {
-        response = await visitasService.update(selectedVisita.id, formData as Visita, token);
+        response = await visitasService.update(selectedVisita.id, formData as any, token);
       } else {
-        response = await visitasService.create(formData as Visita, token);
+        response = await visitasService.create(formData as any, token);
       }
 
       if (response.success) {
@@ -177,102 +184,200 @@ export default function VisitasPage() {
     }
   };
 
-  const stats = {
+  // 🚀 Optimización: useMemo para stats
+  const stats = useMemo(() => ({
     total: visitas.length,
     activas: visitas.filter(v => v.estado === 'activa').length,
     completadas: visitas.filter(v => v.estado === 'completada').length,
     canceladas: visitas.filter(v => v.estado === 'cancelada').length,
-  };
+  }), [visitas]);
 
   return (
-    <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
-        <BookIcon sx={{ fontSize: 40, color: 'primary.main', mr: 2 }} />
-        <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-          Libro de Visitas
-        </Typography>
-      </Box>
+    <Box sx={{ px: { xs: 0, sm: 1 }, py: { xs: 0.5, sm: 1 } }}>
 
           {/* Stats Cards */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 3, mb: 4 }}>
-        <Card sx={{ p: 3 }}>
+      <Box sx={{ 
+        display: 'grid', 
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, 
+        gap: { xs: 1.5, sm: 2 }, 
+        mb: { xs: 2, sm: 2.5 } 
+      }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Total de Visitas
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5 }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5,
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.total}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(25, 118, 210, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <BookIcon sx={{ fontSize: 32, color: 'primary.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(25, 118, 210, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <BookIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'primary.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: 3 }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Visitas Activas
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5, color: 'success.main' }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5, 
+                  color: 'success.main',
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.activas}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(76, 175, 80, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <CheckCircleIcon sx={{ fontSize: 32, color: 'success.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(76, 175, 80, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <CheckCircleIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'success.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: 3 }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Visitas Completadas
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5, color: 'warning.main' }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5, 
+                  color: 'warning.main',
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.completadas}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(255, 152, 0, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <LoginIcon sx={{ fontSize: 32, color: 'warning.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(255, 152, 0, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <LoginIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'warning.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: 3 }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Visitas Canceladas
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5, color: 'error.main' }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5, 
+                  color: 'error.main',
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.canceladas}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(244, 67, 54, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <CancelIcon sx={{ fontSize: 32, color: 'error.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(244, 67, 54, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <CancelIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'error.main' }} />
             </Box>
           </Box>
         </Card>
       </Box>
 
-      {/* Filters */}
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h6" sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
-          <SearchIcon sx={{ mr: 1 }} /> Filtros y Búsqueda
-        </Typography>
-        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+      {/* Search and Actions */}
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: { xs: 1.5, sm: 2 } }}>
+        <Box sx={{ 
+          display: 'flex', 
+          gap: { xs: 1, sm: 2 }, 
+          flexWrap: 'wrap', 
+          alignItems: 'center',
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <TextField
             placeholder="Buscar por nombre, documento o departamento..."
             variant="outlined"
             size="small"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            sx={{ flexGrow: 1, minWidth: 300 }}
+            sx={{ 
+              flexGrow: 1, 
+              minWidth: { xs: '100%', sm: 300 },
+              width: { xs: '100%', sm: 'auto' }
+            }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -281,43 +386,35 @@ export default function VisitasPage() {
               ),
             }}
           />
-          <FormControl size="small" sx={{ minWidth: 200 }}>
-            <InputLabel>Estado</InputLabel>
-            <Select
-              value={estadoFilter}
-              onChange={(e) => setEstadoFilter(e.target.value)}
-              label="Estado"
-            >
-              <MenuItem value="">Todos los Estados</MenuItem>
-              <MenuItem value="programada">Programadas</MenuItem>
-              <MenuItem value="activa">Activas</MenuItem>
-              <MenuItem value="completada">Completadas</MenuItem>
-              <MenuItem value="cancelada">Canceladas</MenuItem>
-            </Select>
-          </FormControl>
-          <TextField
-            type="date"
-            size="small"
-            label="Fecha"
-            InputLabelProps={{ shrink: true }}
-            sx={{ minWidth: 180 }}
-          />
           <Button
             variant="contained"
             startIcon={<AddIcon />}
             onClick={handleCreate}
-            sx={{ whiteSpace: 'nowrap' }}
+            sx={{ 
+              whiteSpace: 'nowrap',
+              width: { xs: '100%', sm: 'auto' },
+              minWidth: { xs: '100%', sm: 'auto' }
+            }}
           >
             NUEVA VISITA
           </Button>
-          <IconButton color="primary" onClick={loadVisitas}>
-            <RefreshIcon />
-          </IconButton>
         </Box>
       </Paper>
 
       {/* Table */}
-      <TableContainer component={Paper}>
+      {/* 🚀 Optimización: TableSkeleton durante carga */}
+      {loading ? (
+        <TableSkeleton rows={8} columns={9} showHeader={true} />
+      ) : (
+      <TableContainer 
+        component={Paper}
+        sx={{ 
+          overflowX: 'auto',
+          '& .MuiTable-root': {
+            minWidth: { xs: 800, sm: 'auto' }
+          }
+        }}
+      >
         <Table>
           <TableHead>
             <TableRow>
@@ -333,13 +430,7 @@ export default function VisitasPage() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={9} align="center" sx={{ py: 8 }}>
-                  <CircularProgress />
-                </TableCell>
-              </TableRow>
-            ) : visitas.length === 0 ? (
+            {visitas.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={9} align="center" sx={{ py: 8 }}>
                   <Typography color="text.secondary" sx={{ mb: 1 }}>
@@ -355,7 +446,7 @@ export default function VisitasPage() {
                 <TableRow key={visita.id} hover>
                   <TableCell>
                     <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                      {visita.nombre_visitante}
+                      {(visita as any).nombre_visitante}
                     </Typography>
                   </TableCell>
                   <TableCell>
@@ -411,7 +502,7 @@ export default function VisitasPage() {
                   </TableCell>
                   <TableCell>
                     <Typography variant="caption" color="text.secondary">
-                      {visita.observaciones || '-'}
+                      {(visita as any).observaciones || '-'}
                     </Typography>
                   </TableCell>
                   <TableCell align="center">
@@ -436,6 +527,7 @@ export default function VisitasPage() {
           </TableBody>
         </Table>
       </TableContainer>
+      )}
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
         <Typography variant="body2" color="text.secondary">
@@ -445,108 +537,105 @@ export default function VisitasPage() {
 
       {/* Form Modal */}
       <Dialog open={showForm} onClose={() => setShowForm(false)} maxWidth="md" fullWidth>
-        <DialogTitle>
+        <DialogTitle sx={{ 
+          bgcolor: 'primary.main', 
+          color: 'white', 
+          fontWeight: 'bold',
+          fontSize: { xs: '1rem', sm: '1.2rem' },
+          p: { xs: 2, sm: 3 }
+        }}>
           {selectedVisita ? 'Editar Visita' : 'Nueva Visita'}
         </DialogTitle>
         <DialogContent dividers>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2, pt: 2 }}>
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, 
+            gap: { xs: 1.5, sm: 2 }, 
+            pt: 2 
+          }}>
+            {/* Columna izquierda */}
             <TextField
               fullWidth
-              label="Nombre del Visitante"
-              value={formData.nombre_visitante}
-              onChange={(e) => setFormData({ ...formData, nombre_visitante: e.target.value })}
+              label="Nombre *"
+              value={formData.nombre}
+              onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
               required
             />
+            <TextField
+              fullWidth
+              label="Apellidos"
+              value={formData.apellidos}
+              onChange={(e) => setFormData({ ...formData, apellidos: e.target.value })}
+            />
+            <TextField
+              fullWidth
+              label="Documento de Identidad *"
+              value={formData.documento_identidad}
+              onChange={(e) => setFormData({ ...formData, documento_identidad: e.target.value })}
+              required
+            />
+            
+            {/* Columna derecha */}
             <FormControl fullWidth>
-              <InputLabel>Tipo de Documento</InputLabel>
+              <InputLabel>Tipo de Documento *</InputLabel>
               <Select
                 value={formData.tipo_documento}
                 onChange={(e) => setFormData({ ...formData, tipo_documento: e.target.value })}
-                label="Tipo de Documento"
+                label="Tipo de Documento *"
+                required
               >
                 <MenuItem value="RUN">RUN</MenuItem>
                 <MenuItem value="DNI">DNI</MenuItem>
                 <MenuItem value="Pasaporte">Pasaporte</MenuItem>
+                <MenuItem value="Otro">Otro</MenuItem>
               </Select>
             </FormControl>
             <TextField
               fullWidth
-              label="Número de Documento"
-              value={formData.documento_visitante}
-              onChange={(e) => setFormData({ ...formData, documento_visitante: e.target.value })}
+              label="Departamento que visita *"
+              value={formData.departamento_visita}
+              onChange={(e) => setFormData({ ...formData, departamento_visita: e.target.value })}
               required
-            />
-            <TextField
-              fullWidth
-              label="Teléfono"
-              value={formData.telefono_visitante}
-              onChange={(e) => setFormData({ ...formData, telefono_visitante: e.target.value })}
-            />
-            <FormControl fullWidth required>
-              <InputLabel>Residente</InputLabel>
-              <Select
-                value={formData.residente_id}
-                onChange={(e) => setFormData({ ...formData, residente_id: Number(e.target.value) })}
-                label="Residente"
-              >
-                <MenuItem value={1}>Seleccionar residente...</MenuItem>
-              </Select>
-            </FormControl>
-            <TextField
-              fullWidth
-              label="Fecha de Visita"
-              type="date"
-              value={formData.fecha_visita}
-              onChange={(e) => setFormData({ ...formData, fecha_visita: e.target.value })}
-              InputLabelProps={{ shrink: true }}
-              required
-            />
-            <TextField
-              fullWidth
-              label="Hora Entrada"
-              type="time"
-              value={formData.hora_entrada}
-              onChange={(e) => setFormData({ ...formData, hora_entrada: e.target.value })}
-              InputLabelProps={{ shrink: true }}
-            />
-            <TextField
-              fullWidth
-              label="Hora Salida"
-              type="time"
-              value={formData.hora_salida}
-              onChange={(e) => setFormData({ ...formData, hora_salida: e.target.value })}
-              InputLabelProps={{ shrink: true }}
-            />
-            <TextField
-              fullWidth
-              label="Placa del Vehículo"
-              value={formData.vehiculo_placa}
-              onChange={(e) => setFormData({ ...formData, vehiculo_placa: e.target.value })}
-            />
-            <TextField
-              fullWidth
-              label="Modelo del Vehículo"
-              value={formData.vehiculo_modelo}
-              onChange={(e) => setFormData({ ...formData, vehiculo_modelo: e.target.value })}
-            />
-            <TextField
-              fullWidth
-              label="Observaciones"
-              value={formData.observaciones}
-              onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })}
-              sx={{ gridColumn: 'span 2' }}
-              multiline
-              rows={2}
             />
           </Box>
+
+          {/* Checkbox para vehículo */}
+          <Box sx={{ 
+            mt: { xs: 1.5, sm: 2 }, 
+            mb: { xs: 1.5, sm: 2 } 
+          }}>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={formData.ingreso_vehiculo}
+                  onChange={(e) => setFormData({ ...formData, ingreso_vehiculo: e.target.checked })}
+                />
+              }
+              label="Ingreso con vehículo"
+            />
+          </Box>
+
+          {/* Campo de observaciones */}
+          <TextField
+            fullWidth
+            label="Observaciones"
+            value={formData.observaciones}
+            onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })}
+            multiline
+            rows={4}
+            sx={{ mt: { xs: 1.5, sm: 2 } }}
+          />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setShowForm(false)}>Cancelar</Button>
+          <Button onClick={() => setShowForm(false)}>CANCELAR</Button>
           <Button onClick={handleSubmit} variant="contained">
-            {selectedVisita ? 'Actualizar' : 'Crear Visita'}
+            {selectedVisita ? 'ACTUALIZAR' : 'REGISTRAR VISITA'}
           </Button>
         </DialogActions>
       </Dialog>
     </Box>
   );
 }
+
+// 🚀 OPTIMIZACIÓN: Memoizar componente para evitar re-renders innecesarios
+export default memo(VisitasPage);

@@ -1,15 +1,16 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import { useAuth } from '@/app/context/AuthContext';
 import { useToast } from '@/app/components/common/Toast';
+import { useDebounce } from '@/app/lib/hooks/useDebounce';
 import { residentesService, Residente } from '@/app/services/residentes.service';
+import TableSkeleton from '@/app/components/common/TableSkeleton';
 import {
   Box,
   Button,
   Card,
   Chip,
-  CircularProgress,
   IconButton,
   InputAdornment,
   Paper,
@@ -39,66 +40,95 @@ import {
   Add as AddIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
-  Refresh as RefreshIcon,
   Phone as PhoneIcon,
   Email as EmailIcon,
   Apartment as ApartmentIcon,
 } from '@mui/icons-material';
 
-export default function ResidentesPage() {
+function ResidentesPage() {
   const { token } = useAuth();
   const { showToast } = useToast();
   const [residentes, setResidentes] = useState<Residente[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false); // 🚀 OPTIMIZACIÓN: Iniciar en false
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 500); // 🚀 Optimización: Debounce
   const [showForm, setShowForm] = useState(false);
   const [selectedResidente, setSelectedResidente] = useState<Residente | null>(null);
+  const [initialLoad, setInitialLoad] = useState(false); // 🚀 OPTIMIZACIÓN: Control de carga inicial
   
   // Form data
   const [formData, setFormData] = useState({
     nombre: '',
-    apellido: '',
+    apellidos: '',
     tipo_documento: 'RUN',
     documento: '',
+    fecha_nacimiento: '',
     telefono: '',
     email: '',
-    torre: '',
-    apartamento: '',
+    direccion_residencia: '',
+    numero_residencia: '',
+    tipo_residencia: 'Departamento',
+    tipo_residente: 'Propietario',
+    fecha_ingreso: '',
+    estado: 'Activo',
+    observaciones: '',
   });
 
+  // 🚀 OPTIMIZACIÓN: Lazy loading - solo cargar cuando se necesite
   useEffect(() => {
-    loadResidentes();
-  }, [token, search]);
+    if (token && !initialLoad) {
+      setInitialLoad(true);
+      loadResidentes();
+    }
+  }, [token, initialLoad]);
 
-  const loadResidentes = async () => {
+  // 🚀 OPTIMIZACIÓN: Cargar solo cuando hay búsqueda
+  useEffect(() => {
+    if (initialLoad && debouncedSearch !== '') {
+      loadResidentes();
+    }
+  }, [debouncedSearch]);
+
+  // 🚀 OPTIMIZACIÓN: useCallback para evitar re-creación
+  const loadResidentes = useCallback(async () => {
     if (!token) return;
 
     try {
       setLoading(true);
-      const response = await residentesService.getAll(token, 1, 50, search);
+      // 🚀 OPTIMIZACIÓN: Cargar solo 10 registros inicialmente
+      const response = await residentesService.getAll(token, 1, 10, debouncedSearch);
 
       if (response.success && response.data?.data) {
         setResidentes(response.data.data);
+      } else {
+        setResidentes([]); // 🚀 OPTIMIZACIÓN: Asegurar array vacío si no hay datos
       }
     } catch (error) {
       console.error('Error al cargar residentes:', error);
       showToast('Error al cargar residentes', 'error');
+      setResidentes([]); // 🚀 OPTIMIZACIÓN: Limpiar datos en caso de error
     } finally {
       setLoading(false);
     }
-  };
+  }, [token, debouncedSearch, showToast]);
 
   const handleCreate = () => {
     setSelectedResidente(null);
     setFormData({
       nombre: '',
-      apellido: '',
+      apellidos: '',
       tipo_documento: 'RUN',
       documento: '',
+      fecha_nacimiento: '',
       telefono: '',
       email: '',
-      torre: '',
-      apartamento: '',
+      direccion_residencia: '',
+      numero_residencia: '',
+      tipo_residencia: 'Departamento',
+      tipo_residente: 'Propietario',
+      fecha_ingreso: '',
+      estado: 'Activo',
+      observaciones: '',
     });
     setShowForm(true);
   };
@@ -107,13 +137,19 @@ export default function ResidentesPage() {
     setSelectedResidente(residente);
     setFormData({
       nombre: residente.nombre,
-      apellido: residente.apellido,
+      apellidos: residente.apellido || '',
       tipo_documento: residente.tipo_documento || 'RUN',
       documento: residente.documento,
-      telefono: residente.telefono || '',
-      email: residente.email || '',
-      torre: residente.torre || '',
-      apartamento: residente.apartamento,
+      fecha_nacimiento: (residente as any).fecha_nacimiento || '',
+      telefono: (residente as any).telefono || '',
+      email: (residente as any).email || '',
+      direccion_residencia: (residente as any).direccion_residencia || '',
+      numero_residencia: (residente as any).numero_residencia || '',
+      tipo_residencia: (residente as any).tipo_residencia || 'Departamento',
+      tipo_residente: (residente as any).tipo_residente || 'Propietario',
+      fecha_ingreso: (residente as any).fecha_ingreso || '',
+      estado: (residente as any).estado || 'Activo',
+      observaciones: (residente as any).observaciones || '',
     });
     setShowForm(true);
   };
@@ -122,7 +158,10 @@ export default function ResidentesPage() {
     if (!token) return;
 
     // Validaciones
-    if (!formData.nombre || !formData.apellido || !formData.documento || !formData.apartamento) {
+    if (!formData.nombre || !formData.apellidos || 
+        !formData.documento || !formData.fecha_nacimiento || !formData.telefono || 
+        !formData.email || !formData.direccion_residencia || !formData.numero_residencia || 
+        !formData.fecha_ingreso || !formData.observaciones) {
       showToast('Por favor completa todos los campos obligatorios', 'error');
       return;
     }
@@ -130,9 +169,9 @@ export default function ResidentesPage() {
     try {
       let response;
       if (selectedResidente?.id) {
-        response = await residentesService.update(selectedResidente.id, formData as Residente, token);
+        response = await residentesService.update(selectedResidente.id, formData as any, token);
       } else {
-        response = await residentesService.create(formData as Residente, token);
+        response = await residentesService.create(formData as any, token);
       }
 
       if (response.success) {
@@ -169,102 +208,200 @@ export default function ResidentesPage() {
     }
   };
 
-  const stats = {
+  // 🚀 Optimización: useMemo para stats
+  const stats = useMemo(() => ({
     total: residentes.length,
     activos: residentes.filter(r => r.activo).length,
     propietarios: 0, // TODO: agregar campo tipo en la base de datos
     arrendatarios: 0,
-  };
+  }), [residentes]);
 
   return (
-    <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
-        <HomeIcon sx={{ fontSize: 40, color: 'primary.main', mr: 2 }} />
-        <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-          Gestión de Residentes
-        </Typography>
-      </Box>
+    <Box sx={{ px: { xs: 0, sm: 1 }, py: { xs: 0.5, sm: 1 } }}>
 
           {/* Stats Cards */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 3, mb: 4 }}>
-        <Card sx={{ p: 3 }}>
+      <Box sx={{ 
+        display: 'grid', 
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, 
+        gap: { xs: 1.5, sm: 2 }, 
+        mb: { xs: 2, sm: 2.5 } 
+      }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Total de Residentes
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5 }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5,
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.total}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(25, 118, 210, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <HomeIcon sx={{ fontSize: 32, color: 'primary.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(25, 118, 210, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <HomeIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'primary.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: 3 }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Residentes Activos
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5, color: 'success.main' }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5, 
+                  color: 'success.main',
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.activos}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(76, 175, 80, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <CheckCircleIcon sx={{ fontSize: 32, color: 'success.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(76, 175, 80, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <CheckCircleIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'success.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: 3 }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Propietarios
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5, color: 'info.main' }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5, 
+                  color: 'info.main',
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.propietarios}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(33, 150, 243, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <HomeIcon sx={{ fontSize: 32, color: 'info.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(33, 150, 243, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <HomeIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'info.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: 3 }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Arrendatarios
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5, color: 'warning.main' }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5, 
+                  color: 'warning.main',
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.arrendatarios}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(255, 152, 0, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <ApartmentIcon sx={{ fontSize: 32, color: 'warning.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(255, 152, 0, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <ApartmentIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'warning.main' }} />
             </Box>
           </Box>
         </Card>
       </Box>
 
-      {/* Filters */}
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h6" sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
-          <SearchIcon sx={{ mr: 1 }} /> Filtros y Búsqueda
-        </Typography>
-        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+      {/* Search and Actions */}
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: { xs: 1.5, sm: 2 } }}>
+        <Box sx={{ 
+          display: 'flex', 
+          gap: { xs: 1, sm: 2 }, 
+          flexWrap: 'wrap', 
+          alignItems: 'center',
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <TextField
-                    placeholder="Buscar residentes..." 
+            placeholder="Buscar residentes..."
             variant="outlined"
             size="small"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            sx={{ flexGrow: 1, minWidth: 300 }}
+            sx={{ 
+              flexGrow: 1, 
+              minWidth: { xs: '100%', sm: 300 },
+              width: { xs: '100%', sm: 'auto' }
+            }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -273,30 +410,35 @@ export default function ResidentesPage() {
               ),
             }}
           />
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <InputLabel>Estado</InputLabel>
-            <Select defaultValue="" label="Estado">
-              <MenuItem value="">Todos</MenuItem>
-              <MenuItem value="activo">Activos</MenuItem>
-              <MenuItem value="inactivo">Inactivos</MenuItem>
-            </Select>
-          </FormControl>
           <Button
             variant="contained"
             startIcon={<AddIcon />}
             onClick={handleCreate}
-            sx={{ whiteSpace: 'nowrap' }}
+            sx={{ 
+              whiteSpace: 'nowrap',
+              width: { xs: '100%', sm: 'auto' },
+              minWidth: { xs: '100%', sm: 'auto' }
+            }}
           >
             NUEVO RESIDENTE
           </Button>
-          <IconButton color="primary" onClick={loadResidentes}>
-            <RefreshIcon />
-          </IconButton>
         </Box>
       </Paper>
 
       {/* Table */}
-      <TableContainer component={Paper}>
+      {/* 🚀 Optimización: TableSkeleton durante carga */}
+      {loading ? (
+        <TableSkeleton rows={8} columns={7} showHeader={true} />
+      ) : (
+      <TableContainer 
+        component={Paper}
+        sx={{ 
+          overflowX: 'auto',
+          '& .MuiTable-root': {
+            minWidth: { xs: 700, sm: 'auto' }
+          }
+        }}
+      >
         <Table>
           <TableHead>
             <TableRow>
@@ -310,13 +452,7 @@ export default function ResidentesPage() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={7} align="center" sx={{ py: 8 }}>
-                  <CircularProgress />
-                </TableCell>
-              </TableRow>
-            ) : residentes.length === 0 ? (
+            {residentes.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} align="center" sx={{ py: 8 }}>
                   <Typography color="text.secondary">
@@ -346,16 +482,16 @@ export default function ResidentesPage() {
                     </Typography>
                   </TableCell>
                   <TableCell>
-                    {residente.telefono && (
+                    {(residente as any).telefono && (
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
                         <PhoneIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
-                        <Typography variant="caption">{residente.telefono}</Typography>
+                        <Typography variant="caption">{(residente as any).telefono}</Typography>
                       </Box>
                     )}
-                    {residente.email && (
+                    {(residente as any).email && (
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <EmailIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
-                        <Typography variant="caption">{residente.email}</Typography>
+                        <Typography variant="caption">{(residente as any).email}</Typography>
                       </Box>
                     )}
                   </TableCell>
@@ -401,6 +537,7 @@ export default function ResidentesPage() {
           </TableBody>
         </Table>
       </TableContainer>
+      )}
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
         <Typography variant="body2" color="text.secondary">
@@ -409,32 +546,58 @@ export default function ResidentesPage() {
       </Box>
 
       {/* Form Modal */}
-      <Dialog open={showForm} onClose={() => setShowForm(false)} maxWidth="md" fullWidth>
+      <Dialog open={showForm} onClose={() => setShowForm(false)} maxWidth="lg" fullWidth>
         <DialogTitle>
           {selectedResidente ? 'Editar Residente' : 'Nuevo Residente'}
         </DialogTitle>
         <DialogContent dividers>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2, pt: 2 }}>
+          {/* Banner informativo */}
+          <Box sx={{ 
+            bgcolor: 'info.light', 
+            color: 'info.contrastText', 
+            p: { xs: 1.5, sm: 2 }, 
+            borderRadius: 1, 
+            mb: { xs: 2, sm: 3 },
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1
+          }}>
+            <Typography variant="body2">
+              Todos los campos son obligatorios y deben completarse antes de guardar.
+            </Typography>
+          </Box>
+
+          {/* Información Personal */}
+          <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
+            Información Personal
+          </Typography>
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, 
+            gap: { xs: 1.5, sm: 2 }, 
+            mb: { xs: 3, sm: 4 } 
+          }}>
             <TextField
               fullWidth
-              label="Nombre"
+              label="Nombre **"
               value={formData.nombre}
               onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
               required
             />
             <TextField
               fullWidth
-              label="Apellido"
-              value={formData.apellido}
-              onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
+              label="Apellidos **"
+              value={formData.apellidos}
+              onChange={(e) => setFormData({ ...formData, apellidos: e.target.value })}
               required
             />
             <FormControl fullWidth>
-              <InputLabel>Tipo de Documento</InputLabel>
+              <InputLabel>Tipo de Documento **</InputLabel>
               <Select
                 value={formData.tipo_documento}
                 onChange={(e) => setFormData({ ...formData, tipo_documento: e.target.value })}
-                label="Tipo de Documento"
+                label="Tipo de Documento **"
+                required
               >
                 <MenuItem value="RUN">RUN</MenuItem>
                 <MenuItem value="DNI">DNI</MenuItem>
@@ -444,47 +607,131 @@ export default function ResidentesPage() {
             </FormControl>
             <TextField
               fullWidth
-              label="Número de Documento"
+              label="Fecha de Nacimiento **"
+              type="date"
+              value={formData.fecha_nacimiento}
+              onChange={(e) => setFormData({ ...formData, fecha_nacimiento: e.target.value })}
+              InputLabelProps={{ shrink: true }}
+              required
+            />
+            <TextField
+              fullWidth
+              label="Número de Documento **"
               value={formData.documento}
               onChange={(e) => setFormData({ ...formData, documento: e.target.value })}
               required
             />
             <TextField
               fullWidth
-              label="Teléfono"
-              value={formData.telefono}
-              onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
-            />
-            <TextField
-              fullWidth
-              label="Email"
+              label="Email **"
               type="email"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              required
             />
             <TextField
               fullWidth
-              label="Torre"
-              value={formData.torre}
-              onChange={(e) => setFormData({ ...formData, torre: e.target.value })}
-              helperText="Opcional"
+              label="Teléfono **"
+              value={formData.telefono}
+              onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
+              required
+            />
+          </Box>
+
+          {/* Información de Residencia */}
+          <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
+            Información de Residencia
+          </Typography>
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, 
+            gap: { xs: 1.5, sm: 2 } 
+          }}>
+            <TextField
+              fullWidth
+              label="Dirección de Residencia **"
+              value={formData.direccion_residencia}
+              onChange={(e) => setFormData({ ...formData, direccion_residencia: e.target.value })}
+              required
             />
             <TextField
               fullWidth
-              label="Apartamento"
-              value={formData.apartamento}
-              onChange={(e) => setFormData({ ...formData, apartamento: e.target.value })}
+              label="Número de Residencia **"
+              value={formData.numero_residencia}
+              onChange={(e) => setFormData({ ...formData, numero_residencia: e.target.value })}
+              required
+            />
+            <FormControl fullWidth>
+              <InputLabel>Tipo de Residencia **</InputLabel>
+              <Select
+                value={formData.tipo_residencia}
+                onChange={(e) => setFormData({ ...formData, tipo_residencia: e.target.value })}
+                label="Tipo de Residencia **"
+                required
+              >
+                <MenuItem value="Departamento">Departamento</MenuItem>
+                <MenuItem value="Casa">Casa</MenuItem>
+                <MenuItem value="Oficina">Oficina</MenuItem>
+                <MenuItem value="Local">Local</MenuItem>
+              </Select>
+            </FormControl>
+            <TextField
+              fullWidth
+              label="Fecha de Ingreso **"
+              type="date"
+              value={formData.fecha_ingreso}
+              onChange={(e) => setFormData({ ...formData, fecha_ingreso: e.target.value })}
+              InputLabelProps={{ shrink: true }}
+              required
+            />
+            <FormControl fullWidth>
+              <InputLabel>Tipo de Residente **</InputLabel>
+              <Select
+                value={formData.tipo_residente}
+                onChange={(e) => setFormData({ ...formData, tipo_residente: e.target.value })}
+                label="Tipo de Residente **"
+                required
+              >
+                <MenuItem value="Propietario">Propietario</MenuItem>
+                <MenuItem value="Arrendatario">Arrendatario</MenuItem>
+                <MenuItem value="Inquilino">Inquilino</MenuItem>
+                <MenuItem value="Familiar">Familiar</MenuItem>
+              </Select>
+            </FormControl>
+            <FormControl fullWidth>
+              <InputLabel>Estado **</InputLabel>
+              <Select
+                value={formData.estado}
+                onChange={(e) => setFormData({ ...formData, estado: e.target.value })}
+                label="Estado **"
+                required
+              >
+                <MenuItem value="Activo">Activo</MenuItem>
+                <MenuItem value="Inactivo">Inactivo</MenuItem>
+                <MenuItem value="Suspendido">Suspendido</MenuItem>
+              </Select>
+            </FormControl>
+            <TextField
+              fullWidth
+              label="Observaciones **"
+              multiline
+              rows={3}
+              value={formData.observaciones}
+              onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })}
               required
             />
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setShowForm(false)}>Cancelar</Button>
+          <Button onClick={() => setShowForm(false)}>CANCELAR</Button>
           <Button onClick={handleSubmit} variant="contained">
-            {selectedResidente ? 'Actualizar' : 'Crear Residente'}
+            {selectedResidente ? 'ACTUALIZAR' : 'CREAR'}
           </Button>
         </DialogActions>
       </Dialog>
     </Box>
   );
 }
+
+// 🚀 OPTIMIZACIÓN: Memoizar componente para evitar re-renders innecesarios
+export default memo(ResidentesPage);

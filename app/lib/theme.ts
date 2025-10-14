@@ -114,8 +114,8 @@ const theme = createTheme({
         root: {
           textTransform: 'none',
           borderRadius: 8,
-          fontSize: '1rem',
-          fontWeight: 500,
+          fontSize: '0.875rem',
+          fontWeight: 400,
         },
         contained: {
           boxShadow: '0 4px 12px rgba(25, 118, 210, 0.3)',

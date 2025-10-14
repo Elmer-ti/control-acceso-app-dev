@@ -67,50 +67,98 @@ class SimpleCache {
 export const dataCache = new SimpleCache();
 
 /**
- * Hook para usar el cache con React
+ * 🚀 OPTIMIZACIÓN: Hook mejorado para usar el cache con React
  */
-// Para TypeScript
-import React from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 export function useCachedData<T>(
   key: string,
   fetcher: () => Promise<T>,
-  ttl?: number
+  options: {
+    ttl?: number;
+    retryOnError?: boolean;
+    retryCount?: number;
+  } = {}
 ): {
   data: T | null;
   loading: boolean;
   error: Error | null;
   refresh: () => Promise<void>;
+  invalidate: () => void;
 } {
-  const [data, setData] = React.useState<T | null>(dataCache.get<T>(key, ttl));
-  const [loading, setLoading] = React.useState(!data);
-  const [error, setError] = React.useState<Error | null>(null);
+  const { 
+    ttl = 5 * 60 * 1000, // 5 minutos por defecto
+    retryOnError = true,
+    retryCount = 3
+  } = options;
 
-  const fetchData = React.useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const result = await fetcher();
-      dataCache.set(key, result);
-      setData(result);
-    } catch (err) {
-      setError(err as Error);
-    } finally {
+  const [data, setData] = useState<T | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+  const [retryAttempts, setRetryAttempts] = useState(0);
+  
+  // 🚀 OPTIMIZACIÓN: Ref para evitar múltiples requests simultáneas
+  const requestInProgress = useRef(false);
+  const cacheRef = useRef(dataCache);
+
+  // 🚀 OPTIMIZACIÓN: Verificar caché al montar
+  useEffect(() => {
+    const cachedData = cacheRef.current.get<T>(key, ttl);
+    if (cachedData) {
+      setData(cachedData);
       setLoading(false);
-    }
-  }, [key, fetcher]);
-
-  React.useEffect(() => {
-    if (!data) {
+    } else {
       fetchData();
     }
-  }, [data, fetchData]);
+  }, [key, ttl]);
+
+  const fetchData = useCallback(async () => {
+    // 🚀 OPTIMIZACIÓN: Evitar requests duplicadas
+    if (requestInProgress.current) {
+      return;
+    }
+
+    try {
+      requestInProgress.current = true;
+      setLoading(true);
+      setError(null);
+      
+      const result = await fetcher();
+      
+      // 🚀 OPTIMIZACIÓN: Guardar en caché
+      cacheRef.current.set(key, result);
+      setData(result);
+      setRetryAttempts(0);
+    } catch (err) {
+      const error = err as Error;
+      setError(error);
+      
+      // 🚀 OPTIMIZACIÓN: Retry automático en caso de error
+      if (retryOnError && retryAttempts < retryCount) {
+        setRetryAttempts(prev => prev + 1);
+        setTimeout(() => {
+          fetchData();
+        }, 1000 * Math.pow(2, retryAttempts)); // Exponential backoff
+      }
+    } finally {
+      setLoading(false);
+      requestInProgress.current = false;
+    }
+  }, [key, fetcher, ttl, retryOnError, retryAttempts, retryCount]);
+
+  const invalidate = useCallback(() => {
+    cacheRef.current.delete(key);
+    setData(null);
+    setError(null);
+    setRetryAttempts(0);
+  }, [key]);
 
   return {
     data,
     loading,
     error,
     refresh: fetchData,
+    invalidate,
   };
 }
 

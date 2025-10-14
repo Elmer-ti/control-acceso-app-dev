@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/app/lib/api-client';
 
@@ -72,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     verifyAuth();
   }, []);
 
-  const login = async (username: string, password: string) => {
+  const login = useCallback(async (username: string, password: string) => {
     try {
       const response = await apiClient.post('/api/auth/login', { username, password });
       
@@ -101,9 +101,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         message: 'Error de conexión con el servidor. Verifica tu conexión a internet.',
       };
     }
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       // 🚀 Limpiar estado INMEDIATAMENTE antes de hacer la llamada
       setToken(null);
@@ -129,10 +129,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         router.push('/login');
       }, 100);
     }
-  };
+  }, [token, router]);
 
-  // Memoizar el valor del contexto para evitar re-renders innecesarios
-  const value = React.useMemo(
+  // 🚀 OPTIMIZACIÓN: Memoizar el valor del contexto para evitar re-renders innecesarios
+  const value = useMemo(
     () => ({
       user,
       token,
@@ -141,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       isAuthenticated: !!user && !!token,
     }),
-    [user, token, loading]
+    [user, token, loading, login, logout]
   );
 
   return (

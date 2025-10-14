@@ -20,11 +20,8 @@ import {
   TextField,
   Typography,
   Tooltip,
-  Select,
-  MenuItem,
-  FormControl,
-  InputLabel,
 } from '@mui/material';
+import { ResponsivePageContainer } from '@/app/components/common/ResponsivePageContainer';
 import {
   Event as EventIcon,
   CheckCircle as CheckCircleIcon,
@@ -34,8 +31,6 @@ import {
   Add as AddIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
-  Refresh as RefreshIcon,
-  CalendarToday as CalendarIcon,
 } from '@mui/icons-material';
 
 export default function BitacoraPage() {
@@ -43,8 +38,6 @@ export default function BitacoraPage() {
   const [eventos, setEventos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [tipoEvento, setTipoEvento] = useState('');
-  const [nivel, setNivel] = useState('');
 
   // Mock data - reemplaza con datos reales de tu API
   const mockEventos = [
@@ -81,28 +74,49 @@ export default function BitacoraPage() {
   };
 
   return (
-    <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
-        <CalendarIcon sx={{ fontSize: 40, color: 'primary.main', mr: 2 }} />
-        <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-          Bitácora de Eventos
-        </Typography>
-      </Box>
+    <Box sx={{ px: { xs: 0, sm: 1 }, py: { xs: 0.5, sm: 1 } }}>
 
       {/* Stats Cards */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 3, mb: 4 }}>
-        <Card sx={{ p: 3 }}>
+      <Box sx={{ 
+        display: 'grid', 
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, 
+        gap: { xs: 1.5, sm: 2 }, 
+        mb: { xs: 2, sm: 2.5 } 
+      }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Total de Eventos
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5 }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5,
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.total}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(25, 118, 210, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <EventIcon sx={{ fontSize: 32, color: 'primary.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(25, 118, 210, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <EventIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'primary.main' }} />
             </Box>
           </Box>
         </Card>
@@ -156,19 +170,26 @@ export default function BitacoraPage() {
         </Card>
       </Box>
 
-      {/* Filters */}
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h6" sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
-          <SearchIcon sx={{ mr: 1 }} /> Filtros y Búsqueda
-        </Typography>
-        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+      {/* Search and Actions */}
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: { xs: 1.5, sm: 2 } }}>
+        <Box sx={{ 
+          display: 'flex', 
+          gap: { xs: 1, sm: 2 }, 
+          flexWrap: 'wrap', 
+          alignItems: 'center',
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <TextField
             placeholder="Buscar eventos..."
             variant="outlined"
             size="small"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            sx={{ flexGrow: 1, minWidth: 300 }}
+            sx={{ 
+              flexGrow: 1, 
+              minWidth: { xs: '100%', sm: 300 },
+              width: { xs: '100%', sm: 'auto' }
+            }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -177,48 +198,30 @@ export default function BitacoraPage() {
               ),
             }}
           />
-          <FormControl size="small" sx={{ minWidth: 200 }}>
-            <InputLabel>Tipo de Evento</InputLabel>
-            <Select
-              value={tipoEvento}
-              onChange={(e) => setTipoEvento(e.target.value)}
-              label="Tipo de Evento"
-            >
-              <MenuItem value="">Todos</MenuItem>
-              <MenuItem value="login">Inicio de Sesión</MenuItem>
-              <MenuItem value="acceso">Acceso a Módulo</MenuItem>
-              <MenuItem value="update">Actualización</MenuItem>
-              <MenuItem value="error">Error</MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: 200 }}>
-            <InputLabel>Nivel</InputLabel>
-            <Select
-              value={nivel}
-              onChange={(e) => setNivel(e.target.value)}
-              label="Nivel"
-            >
-              <MenuItem value="">Todos</MenuItem>
-              <MenuItem value="info">Información</MenuItem>
-              <MenuItem value="warning">Advertencia</MenuItem>
-              <MenuItem value="error">Error</MenuItem>
-            </Select>
-          </FormControl>
           <Button
             variant="contained"
             startIcon={<AddIcon />}
-            sx={{ whiteSpace: 'nowrap' }}
+            sx={{ 
+              whiteSpace: 'nowrap',
+              width: { xs: '100%', sm: 'auto' },
+              minWidth: { xs: '100%', sm: 'auto' }
+            }}
           >
-            Nuevo Evento
+            NUEVO EVENTO
           </Button>
-          <IconButton color="primary" onClick={loadEventos}>
-            <RefreshIcon />
-          </IconButton>
         </Box>
       </Paper>
 
       {/* Table */}
-      <TableContainer component={Paper}>
+      <TableContainer 
+        component={Paper}
+        sx={{ 
+          overflowX: 'auto',
+          '& .MuiTable-root': {
+            minWidth: { xs: 600, sm: 'auto' }
+          }
+        }}
+      >
         <Table>
           <TableHead>
             <TableRow>
@@ -289,8 +292,17 @@ export default function BitacoraPage() {
         </Table>
       </TableContainer>
 
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
-        <Typography variant="body2" color="text.secondary">
+      <Box sx={{ 
+        display: 'flex', 
+        justifyContent: 'flex-end', 
+        mt: { xs: 1, sm: 2 },
+        px: { xs: 1, sm: 0 }
+      }}>
+        <Typography 
+          variant="body2" 
+          color="text.secondary"
+          sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+        >
           Mostrando {eventos.length} de {stats.total} eventos
         </Typography>
       </Box>

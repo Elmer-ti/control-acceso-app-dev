@@ -1,6 +1,7 @@
 /**
  * Servicio de Dashboard
  * Funciones para obtener estadísticas y datos del dashboard
+ * 🚀 OPTIMIZACIÓN: Sistema de caché para evitar requests duplicadas
  */
 
 import { apiClient } from '@/app/lib/api-client';
@@ -23,38 +24,69 @@ export interface ActividadReciente {
   hora: string;
 }
 
-export const dashboardService = {
+/**
+ * 🚀 OPTIMIZACIÓN: Clase con sistema de caché para evitar requests duplicadas
+ */
+class DashboardService {
+  private cache = new Map<string, { data: any; timestamp: number }>();
+  private requestCache = new Map<string, Promise<any>>();
+  private readonly CACHE_TIME = 5 * 60 * 1000; // 5 minutos
+
   /**
    * Obtener estadísticas generales del dashboard
    */
   async getStats(token: string) {
+    const cacheKey = 'stats';
+    
+    // 🚀 OPTIMIZACIÓN: Retornar si está en caché y es válido
+    if (this.cache.has(cacheKey)) {
+      const { data, timestamp } = this.cache.get(cacheKey)!;
+      if (Date.now() - timestamp < this.CACHE_TIME) {
+        return data;
+      }
+    }
+
+    // 🚀 OPTIMIZACIÓN: Deduplicación - si ya hay una request en progreso, esperarla
+    if (this.requestCache.has(cacheKey)) {
+      return this.requestCache.get(cacheKey);
+    }
+
+    // Hacer la request
+    const requestPromise = this._fetchStats(token)
+      .then(data => {
+        this.cache.set(cacheKey, { data, timestamp: Date.now() });
+        this.requestCache.delete(cacheKey);
+        return data;
+      })
+      .catch(err => {
+        this.requestCache.delete(cacheKey);
+        throw err;
+      });
+
+    this.requestCache.set(cacheKey, requestPromise);
+    return requestPromise;
+  }
+
+  private async _fetchStats(token: string) {
     try {
-      // Obtener datos de múltiples endpoints
-      const [usuarios, residentes, visitas, visitasExternas] = await Promise.all([
+      // 🚀 OPTIMIZACIÓN: Usar endpoints específicos para estadísticas
+      const [usuarios, residentes, visitasHoy, visitasActivas, visitasExternasHoy, visitasExternasActivas] = await Promise.all([
         apiClient.get('/api/users?limit=1', token),
         apiClient.get('/api/residentes?limit=1', token),
-        apiClient.get('/api/visitas?limit=100', token),
-        apiClient.get('/api/visitas-externas?limit=100', token),
+        apiClient.get('/api/visitas?fecha_hoy=true&limit=1', token),
+        apiClient.get('/api/visitas?estado=activa&limit=1', token),
+        apiClient.get('/api/visitas-externas?fecha_hoy=true&limit=1', token),
+        apiClient.get('/api/visitas-externas?estado=activa&limit=1', token),
       ]);
 
-      const today = new Date().toISOString().split('T')[0];
-
-      // Calcular estadísticas
+      // 🚀 OPTIMIZACIÓN: Usar totales de la respuesta en lugar de filtrar
       const stats: DashboardStats = {
         totalUsuarios: usuarios.data?.total || 0,
         totalResidentes: residentes.data?.total || 0,
-        visitasHoy: visitas.data?.data?.filter((v: any) => 
-          v.fecha_visita?.startsWith(today)
-        ).length || 0,
-        visitasActivas: visitas.data?.data?.filter((v: any) => 
-          v.estado === 'activa'
-        ).length || 0,
-        visitasExternasHoy: visitasExternas.data?.data?.filter((v: any) => 
-          v.fecha_entrada?.startsWith(today)
-        ).length || 0,
-        visitasExternasActivas: visitasExternas.data?.data?.filter((v: any) => 
-          v.estado === 'activa'
-        ).length || 0,
+        visitasHoy: visitasHoy.data?.total || 0,
+        visitasActivas: visitasActivas.data?.total || 0,
+        visitasExternasHoy: visitasExternasHoy.data?.total || 0,
+        visitasExternasActivas: visitasExternasActivas.data?.total || 0,
       };
 
       return {
@@ -68,12 +100,43 @@ export const dashboardService = {
         error: 'Error al cargar estadísticas',
       };
     }
-  },
+  }
 
   /**
    * Obtener actividad reciente
    */
   async getActividad(token: string, limit = 10) {
+    const cacheKey = `actividad_${limit}`;
+    
+    // 🚀 OPTIMIZACIÓN: Retornar si está en caché y es válido
+    if (this.cache.has(cacheKey)) {
+      const { data, timestamp } = this.cache.get(cacheKey)!;
+      if (Date.now() - timestamp < this.CACHE_TIME) {
+        return data;
+      }
+    }
+
+    // 🚀 OPTIMIZACIÓN: Deduplicación
+    if (this.requestCache.has(cacheKey)) {
+      return this.requestCache.get(cacheKey);
+    }
+
+    const requestPromise = this._fetchActividad(token, limit)
+      .then(data => {
+        this.cache.set(cacheKey, { data, timestamp: Date.now() });
+        this.requestCache.delete(cacheKey);
+        return data;
+      })
+      .catch(err => {
+        this.requestCache.delete(cacheKey);
+        throw err;
+      });
+
+    this.requestCache.set(cacheKey, requestPromise);
+    return requestPromise;
+  }
+
+  private async _fetchActividad(token: string, limit: number) {
     try {
       const response = await apiClient.get(`/api/bitacora?limit=${limit}`, token);
       
@@ -107,6 +170,20 @@ export const dashboardService = {
         data: [],
       };
     }
-  },
-};
+  }
+
+  /**
+   * 🚀 OPTIMIZACIÓN: Invalidar caché cuando sea necesario
+   */
+  invalidateCache(key?: string) {
+    if (key) {
+      this.cache.delete(key);
+    } else {
+      this.cache.clear();
+    }
+  }
+}
+
+// 🚀 OPTIMIZACIÓN: Exportar instancia singleton
+export const dashboardService = new DashboardService();
 

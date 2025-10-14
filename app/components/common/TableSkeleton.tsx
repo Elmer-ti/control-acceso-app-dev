@@ -1,5 +1,6 @@
 'use client';
 
+import React, { memo } from 'react';
 import {
   Table,
   TableBody,
@@ -17,7 +18,7 @@ interface TableSkeletonProps {
   showHeader?: boolean;
 }
 
-export default function TableSkeleton({ 
+function TableSkeleton({ 
   rows = 5, 
   columns = 5,
   showHeader = true 
@@ -51,4 +52,7 @@ export default function TableSkeleton({
     </TableContainer>
   );
 }
+
+// 🚀 OPTIMIZACIÓN: Memoizar componente para evitar re-renders innecesarios
+export default memo(TableSkeleton);
 

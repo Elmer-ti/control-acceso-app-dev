@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import { useAuth } from '@/app/context/AuthContext';
 import { useToast } from '@/app/components/common/Toast';
 import { useDebounce } from '@/app/lib/hooks/useDebounce';
 import { usuariosService, Usuario } from '@/app/services/usuarios.service';
 import TableSkeleton from '@/app/components/common/TableSkeleton';
+import LoadDataButton from '@/app/components/common/LoadDataButton';
 import {
   Box,
   Button,
@@ -42,20 +43,20 @@ import {
   Add as AddIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
-  Refresh as RefreshIcon,
   ToggleOn as ToggleOnIcon,
   ToggleOff as ToggleOffIcon,
 } from '@mui/icons-material';
 
-export default function UsuariosPage() {
+function UsuariosPage() {
   const { token } = useAuth();
   const { showToast } = useToast();
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false); // 🚀 OPTIMIZACIÓN: Iniciar en false
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 500); // 🚀 Optimización: Debounce
   const [showForm, setShowForm] = useState(false);
   const [selectedUsuario, setSelectedUsuario] = useState<Usuario | null>(null);
+  const [initialLoad, setInitialLoad] = useState(false); // 🚀 OPTIMIZACIÓN: Control de carga inicial
   
   // Form data
   const [formData, setFormData] = useState({
@@ -64,29 +65,46 @@ export default function UsuariosPage() {
     email: '',
     username: '',
     password: '',
+    confirmPassword: '',
     rol_id: 2,
     perfil_id: 2,
+    telefono: '',
+    direccion: '',
   });
 
-  // 🚀 Optimización: Usar debouncedSearch en lugar de search
+  // 🚀 OPTIMIZACIÓN: Lazy loading - solo cargar cuando se necesite
   useEffect(() => {
-    loadUsuarios();
-  }, [token, debouncedSearch]);
+    if (token && !initialLoad) {
+      setInitialLoad(true);
+      loadUsuarios();
+    }
+  }, [token, initialLoad]);
 
-  // 🚀 Optimización: useCallback para evitar re-creación
+  // 🚀 OPTIMIZACIÓN: Cargar solo cuando hay búsqueda
+  useEffect(() => {
+    if (initialLoad && debouncedSearch !== '') {
+      loadUsuarios();
+    }
+  }, [debouncedSearch]);
+
+  // 🚀 OPTIMIZACIÓN: useCallback para evitar re-creación
   const loadUsuarios = useCallback(async () => {
     if (!token) return;
 
     try {
       setLoading(true);
-      const response = await usuariosService.getAll(token, 1, 50, debouncedSearch);
+      // 🚀 OPTIMIZACIÓN: Cargar solo 10 registros inicialmente
+      const response = await usuariosService.getAll(token, 1, 10, debouncedSearch);
 
       if (response.success && response.data?.data) {
         setUsuarios(response.data.data);
+      } else {
+        setUsuarios([]); // 🚀 OPTIMIZACIÓN: Asegurar array vacío si no hay datos
       }
     } catch (error) {
       console.error('Error al cargar usuarios:', error);
       showToast('Error al cargar usuarios', 'error');
+      setUsuarios([]); // 🚀 OPTIMIZACIÓN: Limpiar datos en caso de error
     } finally {
       setLoading(false);
     }
@@ -100,8 +118,11 @@ export default function UsuariosPage() {
       email: '',
       username: '',
       password: '',
+      confirmPassword: '',
       rol_id: 2,
       perfil_id: 2,
+      telefono: '',
+      direccion: '',
     });
     setShowForm(true);
   };
@@ -114,8 +135,11 @@ export default function UsuariosPage() {
       email: usuario.email,
       username: usuario.username,
       password: '',
+      confirmPassword: '',
       rol_id: usuario.rol_id,
       perfil_id: usuario.perfil_id,
+      telefono: (usuario as any).telefono || '',
+      direccion: (usuario as any).direccion || '',
     });
     setShowForm(true);
   };
@@ -134,6 +158,11 @@ export default function UsuariosPage() {
       return;
     }
 
+    if (!selectedUsuario && formData.password !== formData.confirmPassword) {
+      showToast('Las contraseñas no coinciden', 'error');
+      return;
+    }
+
     try {
       let response;
       if (selectedUsuario?.id) {
@@ -144,7 +173,7 @@ export default function UsuariosPage() {
         response = await usuariosService.update(selectedUsuario.id, dataToSend, token);
       } else {
         // Crear
-        response = await usuariosService.create(formData as Usuario, token);
+        response = await usuariosService.create(formData as any, token);
       }
 
       if (response.success) {
@@ -199,102 +228,200 @@ export default function UsuariosPage() {
     }
   };
 
-  const stats = {
+  // 🚀 OPTIMIZACIÓN: Memoizar stats para evitar recálculos
+  const stats = useMemo(() => ({
     total: usuarios.length,
     activos: usuarios.filter(u => u.activo).length,
     inactivos: usuarios.filter(u => !u.activo).length,
     bloqueados: 0, // TODO: implementar lógica de bloqueados
-  };
+  }), [usuarios]);
 
   return (
-    <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
-        <PeopleIcon sx={{ fontSize: 40, color: 'primary.main', mr: 2 }} />
-        <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-          Gestión de Usuarios
-        </Typography>
-      </Box>
+    <Box sx={{ px: { xs: 0, sm: 1 }, py: { xs: 0.5, sm: 1 } }}>
 
       {/* Stats Cards */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 3, mb: 4 }}>
-        <Card sx={{ p: 3 }}>
+      <Box sx={{ 
+        display: 'grid', 
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, 
+        gap: { xs: 1.5, sm: 2 }, 
+        mb: { xs: 2, sm: 2.5 } 
+      }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Total de Usuarios
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5 }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5,
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.total}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(25, 118, 210, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <PeopleIcon sx={{ fontSize: 32, color: 'primary.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(25, 118, 210, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <PeopleIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'primary.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: 3 }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Usuarios Activos
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5, color: 'success.main' }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5, 
+                  color: 'success.main',
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.activos}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(76, 175, 80, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <CheckCircleIcon sx={{ fontSize: 32, color: 'success.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(76, 175, 80, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <CheckCircleIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'success.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: 3 }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Usuarios Inactivos
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5, color: 'warning.main' }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5, 
+                  color: 'warning.main',
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.inactivos}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(255, 152, 0, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <CancelIcon sx={{ fontSize: 32, color: 'warning.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(255, 152, 0, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <CancelIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'warning.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: 3 }}>
+        <Card sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Usuarios Bloqueados
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5, color: 'error.main' }}>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5, 
+                  color: 'error.main',
+                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                }}
+              >
                 {stats.bloqueados}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(244, 67, 54, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <BlockIcon sx={{ fontSize: 32, color: 'error.main' }} />
+            <Box sx={{ 
+              width: { xs: 48, sm: 56 }, 
+              height: { xs: 48, sm: 56 }, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(244, 67, 54, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center' 
+            }}>
+              <BlockIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'error.main' }} />
             </Box>
           </Box>
         </Card>
       </Box>
 
-      {/* Filters */}
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h6" sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
-          <SearchIcon sx={{ mr: 1 }} /> Filtros y Búsqueda
-        </Typography>
-        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+      {/* Search and Actions */}
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: { xs: 1.5, sm: 2 } }}>
+        <Box sx={{ 
+          display: 'flex', 
+          gap: { xs: 1, sm: 2 }, 
+          flexWrap: 'wrap', 
+          alignItems: 'center',
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <TextField
-                placeholder="Buscar usuarios..."
+            placeholder="Buscar usuarios..."
             variant="outlined"
             size="small"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-            sx={{ flexGrow: 1, minWidth: 300 }}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            sx={{ 
+              flexGrow: 1, 
+              minWidth: { xs: '100%', sm: 300 },
+              width: { xs: '100%', sm: 'auto' }
+            }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -303,44 +430,43 @@ export default function UsuariosPage() {
               ),
             }}
           />
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <InputLabel>Rol</InputLabel>
-            <Select defaultValue="" label="Rol">
-              <MenuItem value="">Todos</MenuItem>
-              <MenuItem value="1">Super Admin</MenuItem>
-              <MenuItem value="2">Administrador</MenuItem>
-              <MenuItem value="3">Usuario</MenuItem>
-              <MenuItem value="4">Guardia</MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <InputLabel>Estado</InputLabel>
-            <Select defaultValue="" label="Estado">
-              <MenuItem value="">Todos</MenuItem>
-              <MenuItem value="activo">Activos</MenuItem>
-              <MenuItem value="inactivo">Inactivos</MenuItem>
-            </Select>
-          </FormControl>
           <Button
             variant="contained"
             startIcon={<AddIcon />}
             onClick={handleCreate}
-            sx={{ whiteSpace: 'nowrap' }}
+            sx={{ 
+              whiteSpace: 'nowrap',
+              width: { xs: '100%', sm: 'auto' },
+              minWidth: { xs: '100%', sm: 'auto' }
+            }}
           >
             NUEVO USUARIO
           </Button>
-          <IconButton color="primary" onClick={loadUsuarios}>
-            <RefreshIcon />
-          </IconButton>
         </Box>
       </Paper>
 
       {/* Table */}
-      {/* 🚀 Optimización: TableSkeleton durante carga */}
-      {loading ? (
+      {/* 🚀 OPTIMIZACIÓN: Mostrar botón de carga si no hay datos iniciales */}
+      {!initialLoad ? (
+        <LoadDataButton
+          onLoad={loadUsuarios}
+          loading={loading}
+          hasData={usuarios.length > 0}
+          dataCount={usuarios.length}
+          title="Cargar Usuarios"
+        />
+      ) : loading ? (
         <TableSkeleton rows={8} columns={6} showHeader={true} />
       ) : (
-      <TableContainer component={Paper}>
+      <TableContainer 
+        component={Paper}
+        sx={{ 
+          overflowX: 'auto',
+          '& .MuiTable-root': {
+            minWidth: { xs: 600, sm: 'auto' }
+          }
+        }}
+      >
         <Table>
           <TableHead>
             <TableRow>
@@ -447,51 +573,35 @@ export default function UsuariosPage() {
           {selectedUsuario ? 'Editar Usuario' : 'Nuevo Usuario'}
         </DialogTitle>
         <DialogContent dividers>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2, pt: 2 }}>
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, 
+            gap: { xs: 1.5, sm: 2 }, 
+            pt: 2 
+          }}>
+            {/* Columna izquierda */}
             <TextField
               fullWidth
-              label="Nombre"
+              label="Nombre *"
               value={formData.nombre}
               onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
               required
             />
             <TextField
               fullWidth
-              label="Apellido"
-              value={formData.apellido}
-              onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
-              required
-            />
-            <TextField
-              fullWidth
-              label="Email"
+              label="Email *"
               type="email"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               required
             />
-            <TextField
-              fullWidth
-              label="Usuario"
-              value={formData.username}
-              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-              required
-            />
-            <TextField
-              fullWidth
-              label={selectedUsuario ? 'Nueva Contraseña (opcional)' : 'Contraseña'}
-              type="password"
-              value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              required={!selectedUsuario}
-              helperText={selectedUsuario ? 'Dejar en blanco para mantener la actual' : ''}
-            />
             <FormControl fullWidth>
-              <InputLabel>Rol</InputLabel>
+              <InputLabel>Rol *</InputLabel>
               <Select
                 value={formData.rol_id}
                 onChange={(e) => setFormData({ ...formData, rol_id: Number(e.target.value) })}
-                label="Rol"
+                label="Rol *"
+                required
               >
                 <MenuItem value={1}>Super Admin</MenuItem>
                 <MenuItem value={2}>Administrador</MenuItem>
@@ -499,12 +609,44 @@ export default function UsuariosPage() {
                 <MenuItem value={4}>Guardia</MenuItem>
               </Select>
             </FormControl>
+            <TextField
+              fullWidth
+              label={selectedUsuario ? 'Nueva Contraseña (opcional)' : 'Contraseña *'}
+              type="password"
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              required={!selectedUsuario}
+              helperText={selectedUsuario ? 'Dejar en blanco para mantener la actual' : ''}
+            />
+            <TextField
+              fullWidth
+              label="Teléfono"
+              value={formData.telefono}
+              onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
+            />
+            
+            {/* Columna derecha */}
+            <TextField
+              fullWidth
+              label="Apellidos *"
+              value={formData.apellido}
+              onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
+              required
+            />
+            <TextField
+              fullWidth
+              label="Nombre de usuario *"
+              value={formData.username}
+              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+              required
+            />
             <FormControl fullWidth>
-              <InputLabel>Perfil</InputLabel>
+              <InputLabel>Perfil *</InputLabel>
               <Select
                 value={formData.perfil_id}
                 onChange={(e) => setFormData({ ...formData, perfil_id: Number(e.target.value) })}
-                label="Perfil"
+                label="Perfil *"
+                required
               >
                 <MenuItem value={1}>Root</MenuItem>
                 <MenuItem value={2}>Admin</MenuItem>
@@ -512,15 +654,34 @@ export default function UsuariosPage() {
                 <MenuItem value={4}>Guardia</MenuItem>
               </Select>
             </FormControl>
+            {!selectedUsuario && (
+              <TextField
+                fullWidth
+                label="Confirmar contraseña *"
+                type="password"
+                value={formData.confirmPassword}
+                onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                required
+              />
+            )}
+            <TextField
+              fullWidth
+              label="Dirección"
+              value={formData.direccion}
+              onChange={(e) => setFormData({ ...formData, direccion: e.target.value })}
+            />
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setShowForm(false)}>Cancelar</Button>
+          <Button onClick={() => setShowForm(false)}>CANCELAR</Button>
           <Button onClick={handleSubmit} variant="contained">
-            {selectedUsuario ? 'Actualizar' : 'Crear Usuario'}
+            {selectedUsuario ? 'ACTUALIZAR' : 'CREAR'}
           </Button>
         </DialogActions>
       </Dialog>
     </Box>
   );
 }
+
+// 🚀 OPTIMIZACIÓN: Memoizar componente para evitar re-renders innecesarios
+export default memo(UsuariosPage);

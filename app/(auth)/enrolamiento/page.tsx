@@ -30,6 +30,7 @@ import {
   DialogContent,
   DialogActions,
 } from '@mui/material';
+import { ResponsivePageContainer } from '@/app/components/common/ResponsivePageContainer';
 import {
   Person as PersonIcon,
   CheckCircle as CheckCircleIcon,
@@ -39,19 +40,32 @@ import {
   Add as AddIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
-  Refresh as RefreshIcon,
-  Fingerprint as FingerprintIcon,
 } from '@mui/icons-material';
 
 export default function EnrolamientoPage() {
+  // Agregar estilos CSS para la animación
+  useEffect(() => {
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.5; }
+        100% { opacity: 1; }
+      }
+    `;
+    document.head.appendChild(style);
+    return () => {
+      document.head.removeChild(style);
+    };
+  }, []);
   const { token } = useAuth();
   const [personas, setPersonas] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [tipoDocumento, setTipoDocumento] = useState('');
-  const [estado, setEstado] = useState('');
   const [showForm, setShowForm] = useState(false);
-  const [selectedPersona, setSelectedPersona] = useState<any | null>(null);
+  const [searchMode, setSearchMode] = useState('cedula'); // 'cedula' o 'manual'
+  const [foto, setFoto] = useState<string | null>(null);
+  const [lectorActivo, setLectorActivo] = useState(false);
   
   // Form data
   const [formData, setFormData] = useState({
@@ -89,7 +103,6 @@ export default function EnrolamientoPage() {
   };
 
   const handleCreate = () => {
-    setSelectedPersona(null);
     setFormData({
       nombre: '',
       apellido: '',
@@ -99,11 +112,32 @@ export default function EnrolamientoPage() {
       telefono: '',
       estado: 'activo',
     });
+    setFoto(null);
+    setLectorActivo(false);
+    setSearchMode('cedula');
     setShowForm(true);
   };
 
+  const handleFotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) { // 5MB
+        alert('El archivo es demasiado grande. Máximo 5MB.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setFoto(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const toggleLector = () => {
+    setLectorActivo(!lectorActivo);
+  };
+
   const handleEdit = (persona: any) => {
-    setSelectedPersona(persona);
     setFormData({
       nombre: persona.nombre || '',
       apellido: persona.apellido || '',
@@ -126,7 +160,6 @@ export default function EnrolamientoPage() {
       // Aquí integrarás con tu API
       console.log('Guardando persona:', formData);
       setShowForm(false);
-      setSelectedPersona(null);
       loadPersonas();
     } catch (error) {
       console.error('Error al guardar persona:', error);
@@ -146,16 +179,11 @@ export default function EnrolamientoPage() {
   };
 
   return (
-    <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
-        <FingerprintIcon sx={{ fontSize: 40, color: 'primary.main', mr: 2 }} />
-        <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-          Enrolamiento de Personas - V2.0
-        </Typography>
-      </Box>
+    <Box sx={{ width: '100%', p: { xs: 1, sm: 1.5 } }}>
+      <Box>
 
       {/* Stats Cards */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 3, mb: 4 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: { xs: 1.5, sm: 2 }, mb: { xs: 2, sm: 2.5 } }}>
         <Card sx={{ p: 3 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <Box>
@@ -221,11 +249,8 @@ export default function EnrolamientoPage() {
         </Card>
       </Box>
 
-      {/* Filters */}
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h6" sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
-          <SearchIcon sx={{ mr: 1 }} /> Filtros y Búsqueda
-        </Typography>
+      {/* Search and Actions */}
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: { xs: 1.5, sm: 2 } }}>
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
           <TextField
             placeholder="Buscar personas..."
@@ -242,32 +267,6 @@ export default function EnrolamientoPage() {
               ),
             }}
           />
-          <FormControl size="small" sx={{ minWidth: 200 }}>
-            <InputLabel>Tipo Documento</InputLabel>
-            <Select
-              value={tipoDocumento}
-              onChange={(e) => setTipoDocumento(e.target.value)}
-              label="Tipo Documento"
-            >
-              <MenuItem value="">Todos</MenuItem>
-              <MenuItem value="RUN">RUN</MenuItem>
-              <MenuItem value="DNI">DNI</MenuItem>
-              <MenuItem value="Pasaporte">Pasaporte</MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: 200 }}>
-            <InputLabel>Estado</InputLabel>
-            <Select
-              value={estado}
-              onChange={(e) => setEstado(e.target.value)}
-              label="Estado"
-            >
-              <MenuItem value="">Todos</MenuItem>
-              <MenuItem value="activo">Activo</MenuItem>
-              <MenuItem value="inactivo">Inactivo</MenuItem>
-              <MenuItem value="suspendido">Suspendido</MenuItem>
-            </Select>
-          </FormControl>
           <Button
             variant="contained"
             startIcon={<AddIcon />}
@@ -276,9 +275,6 @@ export default function EnrolamientoPage() {
           >
             NUEVA PERSONA
           </Button>
-          <IconButton color="primary" onClick={loadPersonas}>
-            <RefreshIcon />
-          </IconButton>
         </Box>
       </Paper>
 
@@ -367,80 +363,168 @@ export default function EnrolamientoPage() {
       </Box>
 
       {/* Form Modal */}
-      <Dialog open={showForm} onClose={() => setShowForm(false)} maxWidth="md" fullWidth>
-        <DialogTitle>
-          {selectedPersona ? 'Editar Persona' : 'Nueva Persona'}
+      <Dialog open={showForm} onClose={() => setShowForm(false)} maxWidth="lg" fullWidth>
+        <DialogTitle sx={{ bgcolor: 'primary.main', color: 'white', textAlign: 'center', py: 2 }}>
+          Nueva Persona
         </DialogTitle>
-        <DialogContent dividers>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2, pt: 2 }}>
-            <TextField
-              fullWidth
-              label="Nombre"
-              value={formData.nombre}
-              onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-              required
-            />
-            <TextField
-              fullWidth
-              label="Apellido"
-              value={formData.apellido}
-              onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
-              required
-            />
-            <FormControl fullWidth>
-              <InputLabel>Tipo de Documento</InputLabel>
-              <Select
-                value={formData.tipo_documento}
-                onChange={(e) => setFormData({ ...formData, tipo_documento: e.target.value })}
-                label="Tipo de Documento"
+        <DialogContent dividers sx={{ p: 3 }}>
+          {/* Instrucciones */}
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3, textAlign: 'center' }}>
+            Complete los campos requeridos para registrar la persona
+          </Typography>
+
+          {/* Botones de modo */}
+          <Box sx={{ display: 'flex', gap: 2, mb: 3, justifyContent: 'center' }}>
+            <Button
+              variant={searchMode === 'cedula' ? 'contained' : 'outlined'}
+              startIcon={<SearchIcon />}
+              onClick={() => setSearchMode('cedula')}
+              sx={{ minWidth: 200 }}
+            >
+              BÚSQUEDA POR CÉDULA
+            </Button>
+            <Button
+              variant={searchMode === 'manual' ? 'contained' : 'outlined'}
+              startIcon={<EditIcon />}
+              onClick={() => setSearchMode('manual')}
+              sx={{ minWidth: 200 }}
+            >
+              INGRESO MANUAL
+            </Button>
+          </Box>
+
+          {/* Barra de lector activo */}
+          {searchMode === 'cedula' && (
+            <Box sx={{ 
+              bgcolor: lectorActivo ? 'primary.main' : 'grey.200', 
+              color: lectorActivo ? 'white' : 'text.secondary',
+              p: 2, 
+              borderRadius: 1, 
+              mb: 3,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              cursor: 'pointer'
+            }} onClick={toggleLector}>
+              <Box sx={{ 
+                width: 8, 
+                height: 8, 
+                borderRadius: '50%', 
+                bgcolor: lectorActivo ? 'white' : 'grey.400',
+                animation: lectorActivo ? 'pulse 2s infinite' : 'none'
+              }} />
+              <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
+                Lector activo - Escanee documento para llenar automáticamente nombre y apellido
+              </Typography>
+            </Box>
+          )}
+
+          {/* Contenido principal */}
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 2fr' }, gap: 4 }}>
+            {/* Columna izquierda - Foto */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <Box sx={{ 
+                width: 200, 
+                height: 200, 
+                borderRadius: '50%', 
+                bgcolor: 'grey.200', 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'center',
+                mb: 2,
+                overflow: 'hidden'
+              }}>
+                {foto ? (
+                  <img 
+                    src={foto} 
+                    alt="Foto de perfil" 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                ) : (
+                  <PersonIcon sx={{ fontSize: 80, color: 'grey.400' }} />
+                )}
+              </Box>
+              <input
+                type="file"
+                id="foto-input"
+                accept="image/jpeg,image/png,image/gif"
+                onChange={handleFotoChange}
+                style={{ display: 'none' }}
+              />
+              <Button
+                variant="outlined"
+                startIcon={<AddIcon />}
+                onClick={() => document.getElementById('foto-input')?.click()}
+                sx={{ mb: 1 }}
               >
-                <MenuItem value="RUN">RUN</MenuItem>
-                <MenuItem value="DNI">DNI</MenuItem>
-                <MenuItem value="Pasaporte">Pasaporte</MenuItem>
-                <MenuItem value="Otro">Otro</MenuItem>
-              </Select>
-            </FormControl>
-            <TextField
-              fullWidth
-              label="Número de Documento"
-              value={formData.documento}
-              onChange={(e) => setFormData({ ...formData, documento: e.target.value })}
-              required
-            />
-            <TextField
-              fullWidth
-              label="Email"
-              type="email"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-            />
-            <TextField
-              fullWidth
-              label="Teléfono"
-              value={formData.telefono}
-              onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
-            />
-            <FormControl fullWidth>
-              <InputLabel>Estado</InputLabel>
-              <Select
-                value={formData.estado}
-                onChange={(e) => setFormData({ ...formData, estado: e.target.value })}
-                label="Estado"
-              >
-                <MenuItem value="activo">Activo</MenuItem>
-                <MenuItem value="inactivo">Inactivo</MenuItem>
-                <MenuItem value="suspendido">Suspendido</MenuItem>
-              </Select>
-            </FormControl>
+                TOMAR FOTO
+              </Button>
+              <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+                Formatos soportados: JPG, PNG, GIF. Máximo 5MB.
+              </Typography>
+            </Box>
+
+            {/* Columna derecha - Formulario */}
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 2 }}>
+              <TextField
+                fullWidth
+                label="Nombre *"
+                value={formData.nombre}
+                onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+                required
+                helperText={searchMode === 'cedula' ? "Se llena automáticamente con el lector" : ""}
+              />
+              <TextField
+                fullWidth
+                label="Apellido *"
+                value={formData.apellido}
+                onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
+                required
+                helperText={searchMode === 'cedula' ? "Se llena automáticamente con el lector" : ""}
+              />
+              <FormControl fullWidth>
+                <InputLabel>Tipo de Documento *</InputLabel>
+                <Select
+                  value={formData.tipo_documento}
+                  onChange={(e) => setFormData({ ...formData, tipo_documento: e.target.value })}
+                  label="Tipo de Documento *"
+                >
+                  <MenuItem value="RUN">RUN</MenuItem>
+                  <MenuItem value="DNI">DNI</MenuItem>
+                  <MenuItem value="Pasaporte">Pasaporte</MenuItem>
+                  <MenuItem value="Otro">Otro</MenuItem>
+                </Select>
+              </FormControl>
+              <TextField
+                fullWidth
+                label="Número de Documento *"
+                value={formData.documento}
+                onChange={(e) => setFormData({ ...formData, documento: e.target.value })}
+                required
+                helperText={searchMode === 'cedula' ? "Se llena automáticamente con el lector" : ""}
+              />
+            </Box>
           </Box>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setShowForm(false)}>Cancelar</Button>
-          <Button onClick={handleSubmit} variant="contained">
-            {selectedPersona ? 'Actualizar' : 'Registrar Persona'}
+        <DialogActions sx={{ p: 3, gap: 2 }}>
+          <Button 
+            onClick={() => setShowForm(false)} 
+            variant="outlined"
+            sx={{ minWidth: 120 }}
+          >
+            CANCELAR
+          </Button>
+          <Button 
+            onClick={handleSubmit} 
+            variant="contained"
+            disabled={!formData.nombre || !formData.apellido || !formData.documento}
+            sx={{ minWidth: 120 }}
+          >
+            REGISTRAR
           </Button>
         </DialogActions>
       </Dialog>
+      </Box>
     </Box>
   );
 }
