@@ -21,7 +21,6 @@ import {
   Typography,
   Tooltip,
 } from '@mui/material';
-import { ResponsivePageContainer } from '@/app/components/common/ResponsivePageContainer';
 import {
   Event as EventIcon,
   CheckCircle as CheckCircleIcon,

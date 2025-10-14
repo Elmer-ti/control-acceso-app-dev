@@ -30,7 +30,6 @@ import {
   DialogContent,
   DialogActions,
 } from '@mui/material';
-import { ResponsivePageContainer } from '@/app/components/common/ResponsivePageContainer';
 import {
   Person as PersonIcon,
   CheckCircle as CheckCircleIcon,
