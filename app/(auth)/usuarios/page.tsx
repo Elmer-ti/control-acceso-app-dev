@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useState, useCallback, memo } from 'react';
+import { Box, Alert } from '@mui/material';
 import { useAuth } from '@/app/context/AuthContext';
 import { useToast } from '@/app/components/common/Toast';
 import { supabaseUsersService, SupabaseUser } from '@/app/services/supabase-users.service';
 import UsuariosTable from '@/app/components/usuarios/UsuariosTable';
 import UsuarioForm from '@/app/components/usuarios/UsuarioForm';
-import { Box, Alert } from '@mui/material';
 
 function UsuariosPage() {
   const { token, user } = useAuth();
@@ -16,7 +16,7 @@ function UsuariosPage() {
   const [showForm, setShowForm] = useState(false);
   const [selectedUser, setSelectedUser] = useState<SupabaseUser | null>(null);
   const [formMode, setFormMode] = useState<'create' | 'edit'>('create');
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
+  // const [refreshTrigger, setRefreshTrigger] = useState(0); // Comentado: variable no utilizada
 
   // Handlers para la tabla
   const handleCreateUser = useCallback(() => {
@@ -43,7 +43,7 @@ function UsuariosPage() {
         
         if (response.success) {
           showToast('Usuario eliminado exitosamente', 'success');
-          setRefreshTrigger(prev => prev + 1); // Trigger refresh
+          // setRefreshTrigger(prev => prev + 1); // Trigger refresh - comentado
         } else {
           showToast(response.error || 'Error al eliminar usuario', 'error');
         }
@@ -69,7 +69,7 @@ function UsuariosPage() {
       
       if (response.success) {
         showToast(`Usuario ${status} exitosamente`, 'success');
-        setRefreshTrigger(prev => prev + 1); // Trigger refresh
+        // setRefreshTrigger(prev => prev + 1); // Trigger refresh - comentado
       } else {
         showToast(response.error || 'Error al cambiar estado', 'error');
       }
@@ -82,7 +82,7 @@ function UsuariosPage() {
   const handleFormSave = useCallback(() => {
     setShowForm(false);
     setSelectedUser(null);
-    setRefreshTrigger(prev => prev + 1); // Trigger refresh
+    // setRefreshTrigger(prev => prev + 1); // Trigger refresh - comentado
   }, []);
 
   const handleFormClose = useCallback(() => {
