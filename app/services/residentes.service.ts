@@ -18,6 +18,8 @@ export interface Residente {
   foto_url?: string;
   huella_digital?: any;
   activo?: boolean;
+  hora_entrada?: string;
+  hora_salida?: string;
   created_at?: string;
   updated_at?: string;
 }

@@ -6,8 +6,9 @@ import { useToast } from '@/app/components/common/Toast';
 import { useDebounce } from '@/app/lib/hooks/useDebounce';
 import { residentesService, Residente } from '@/app/services/residentes.service';
 import TableSkeleton from '@/app/components/common/TableSkeleton';
+import LoadDataButton from '@/app/components/common/LoadDataButton';
 import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Avatar, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem } from '@mui/material';;
-import { Search as SearchIcon, Email as EmailIcon, Home as HomeIcon, CheckCircle as CheckCircleIcon, Apartment as ApartmentIcon, Phone as PhoneIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';;;
+import { Search as SearchIcon, Email as EmailIcon, Home as HomeIcon, CheckCircle as CheckCircleIcon, Apartment as ApartmentIcon, Phone as PhoneIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Login as LoginIcon, Logout as LogoutIcon } from '@mui/icons-material';;;
 
 function ResidentesPage() {
   const { token } = useAuth();
@@ -36,19 +37,20 @@ function ResidentesPage() {
     fecha_ingreso: '',
     estado: 'Activo',
     observaciones: '',
+    hora_entrada: '',
+    hora_salida: '',
   });
 
-  // 🚀 OPTIMIZACIÓN: Lazy loading - solo cargar cuando se necesite
+  // 🚀 OPTIMIZACIÓN: Lazy loading – no cargar automáticamente; ofrecer botón explícito
   useEffect(() => {
-    if (token && !initialLoad) {
-      setInitialLoad(true);
+    if (token && initialLoad) {
       loadResidentes();
     }
   }, [token, initialLoad]);
 
-  // 🚀 OPTIMIZACIÓN: Cargar solo cuando hay búsqueda
+  // 🚀 OPTIMIZACIÓN: Cargar bajo demanda cuando hay búsqueda y ya se inició explícitamente
   useEffect(() => {
-    if (initialLoad && debouncedSearch !== '') {
+    if (initialLoad) {
       loadResidentes();
     }
   }, [debouncedSearch]);
@@ -93,6 +95,8 @@ function ResidentesPage() {
       fecha_ingreso: '',
       estado: 'Activo',
       observaciones: '',
+      hora_entrada: '',
+      hora_salida: '',
     });
     setShowForm(true);
   };
@@ -114,6 +118,8 @@ function ResidentesPage() {
       fecha_ingreso: (residente as any).fecha_ingreso || '',
       estado: (residente as any).estado || 'Activo',
       observaciones: (residente as any).observaciones || '',
+      hora_entrada: residente.hora_entrada || '',
+      hora_salida: residente.hora_salida || '',
     });
     setShowForm(true);
   };
@@ -390,16 +396,24 @@ function ResidentesPage() {
       </Paper>
 
       {/* Table */}
-      {/* 🚀 Optimización: TableSkeleton durante carga */}
-      {loading ? (
-        <TableSkeleton rows={8} columns={7} showHeader={true} />
+      {/* 🚀 Optimización: Gateo de carga inicial con LoadDataButton */}
+      {!initialLoad ? (
+        <LoadDataButton
+          onLoad={() => setInitialLoad(true)}
+          loading={loading}
+          hasData={residentes.length > 0}
+          dataCount={residentes.length}
+          title="Cargar Residentes"
+        />
+      ) : loading ? (
+        <TableSkeleton rows={8} columns={9} showHeader={true} />
       ) : (
       <TableContainer 
         component={Paper}
         sx={{ 
           overflowX: 'auto',
           '& .MuiTable-root': {
-            minWidth: { xs: 700, sm: 'auto' }
+            minWidth: { xs: 900, sm: 'auto' }
           }
         }}
       >
@@ -412,13 +426,15 @@ function ResidentesPage() {
               <TableCell>Residencia</TableCell>
               <TableCell>Tipo</TableCell>
               <TableCell>Estado</TableCell>
+              <TableCell>Hora Entrada</TableCell>
+              <TableCell>Hora Salida</TableCell>
               <TableCell align="center">Acciones</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {residentes.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} align="center" sx={{ py: 8 }}>
+                <TableCell colSpan={9} align="center" sx={{ py: 8 }}>
                   <Typography color="text.secondary">
                     No se encontraron residentes
                   </Typography>
@@ -478,6 +494,34 @@ function ResidentesPage() {
                       size="small"
                       color={residente.activo ? 'success' : 'default'}
                     />
+                  </TableCell>
+                  <TableCell>
+                    {residente.hora_entrada ? (
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <LoginIcon sx={{ fontSize: 14, color: 'success.main' }} />
+                        <Typography variant="body2" color="success.main">
+                          {residente.hora_entrada}
+                        </Typography>
+                      </Box>
+                    ) : (
+                      <Typography variant="body2" color="text.secondary">
+                        Sin registro
+                      </Typography>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {residente.hora_salida ? (
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <LogoutIcon sx={{ fontSize: 14, color: 'warning.main' }} />
+                        <Typography variant="body2" color="warning.main">
+                          {residente.hora_salida}
+                        </Typography>
+                      </Box>
+                    ) : (
+                      <Typography variant="body2" color="text.secondary">
+                        Sin registro
+                      </Typography>
+                    )}
                   </TableCell>
                   <TableCell align="center">
                     <Tooltip title="Editar">
@@ -683,6 +727,33 @@ function ResidentesPage() {
               value={formData.observaciones}
               onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })}
               required
+            />
+          </Box>
+
+          {/* Horarios de Acceso */}
+          <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold', mt: 3 }}>
+            Horarios de Acceso
+          </Typography>
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, 
+            gap: { xs: 1.5, sm: 2 } 
+          }}>
+            <TextField
+              fullWidth
+              label="Hora de Entrada"
+              type="time"
+              value={formData.hora_entrada}
+              onChange={(e) => setFormData({ ...formData, hora_entrada: e.target.value })}
+              InputLabelProps={{ shrink: true }}
+            />
+            <TextField
+              fullWidth
+              label="Hora de Salida"
+              type="time"
+              value={formData.hora_salida}
+              onChange={(e) => setFormData({ ...formData, hora_salida: e.target.value })}
+              InputLabelProps={{ shrink: true }}
             />
           </Box>
         </DialogContent>

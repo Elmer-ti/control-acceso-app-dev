@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "./context/AuthContext";
 import { ToastProvider } from "./components/common/Toast";
+import SupabaseErrorBoundary from "./components/common/SupabaseErrorBoundary";
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -23,11 +24,13 @@ export default function RootLayout({
         <AppRouterCacheProvider>
           <ThemeProvider theme={theme}>
             <CssBaseline />
-            <ToastProvider>
-              <AuthProvider>
-                {children}
-              </AuthProvider>
-            </ToastProvider>
+            <SupabaseErrorBoundary>
+              <ToastProvider>
+                <AuthProvider>
+                  {children}
+                </AuthProvider>
+              </ToastProvider>
+            </SupabaseErrorBoundary>
           </ThemeProvider>
         </AppRouterCacheProvider>
       </body>

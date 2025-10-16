@@ -6,6 +6,7 @@ import { useToast } from '@/app/components/common/Toast';
 import { useDebounce } from '@/app/lib/hooks/useDebounce';
 import { visitasService, Visita } from '@/app/services/visitas.service';
 import TableSkeleton from '@/app/components/common/TableSkeleton';
+import LoadDataButton from '@/app/components/common/LoadDataButton';
 import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem, Checkbox, FormControlLabel } from '@mui/material';;
 import { Search as SearchIcon, Book as BookIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';;;;
 
@@ -31,17 +32,16 @@ function VisitasPage() {
     observaciones: '',
   });
 
-  // 🚀 OPTIMIZACIÓN: Lazy loading - solo cargar cuando se necesite
+  // 🚀 OPTIMIZACIÓN: Lazy loading – no cargar automáticamente; ofrecer botón explícito
   useEffect(() => {
-    if (token && !initialLoad) {
-      setInitialLoad(true);
+    if (token && initialLoad) {
       loadVisitas();
     }
   }, [token, initialLoad]);
 
-  // 🚀 OPTIMIZACIÓN: Cargar solo cuando hay búsqueda
+  // 🚀 OPTIMIZACIÓN: Cargar bajo demanda cuando hay búsqueda y ya se inició explícitamente
   useEffect(() => {
-    if (initialLoad && debouncedSearch !== '') {
+    if (initialLoad) {
       loadVisitas();
     }
   }, [debouncedSearch]);
@@ -366,8 +366,16 @@ function VisitasPage() {
       </Paper>
 
       {/* Table */}
-      {/* 🚀 Optimización: TableSkeleton durante carga */}
-      {loading ? (
+      {/* 🚀 Optimización: Gateo de carga inicial con LoadDataButton */}
+      {!initialLoad ? (
+        <LoadDataButton
+          onLoad={() => setInitialLoad(true)}
+          loading={loading}
+          hasData={visitas.length > 0}
+          dataCount={visitas.length}
+          title="Cargar Visitas"
+        />
+      ) : loading ? (
         <TableSkeleton rows={8} columns={9} showHeader={true} />
       ) : (
       <TableContainer 
