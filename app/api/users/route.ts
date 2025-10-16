@@ -3,9 +3,9 @@
  * Migrado desde backend/src/controllers/userController.js
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/app/lib/supabase';
-import { hashPassword } from '@/app/lib/auth';
+// import { NextRequest, NextResponse } from 'next/server'; // Comentado: imports no utilizados
+// import { supabaseAdmin } from '@/app/lib/supabase'; // Comentado: imports no utilizados
+// import { hashPassword } from '@/app/lib/auth'; // Comentado: imports no utilizados
 
 // GET /api/users - Obtener todos los usuarios con paginación y filtros
 export async function GET(request: NextRequest) {

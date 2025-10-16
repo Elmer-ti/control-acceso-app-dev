@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+// import { useState, useMemo, useCallback } from 'react'; // Comentado: imports no utilizados
 
 interface UseOptimizedPaginationProps {
   totalItems: number;

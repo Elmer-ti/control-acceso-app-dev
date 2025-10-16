@@ -60,3 +60,4 @@ try {
   console.log('2. Copia el contenido del archivo env.example');
   console.log('3. Reinicia el servidor de desarrollo');
 }
+

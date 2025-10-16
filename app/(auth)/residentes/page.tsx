@@ -1,14 +1,14 @@
 'use client';
+import { Search as SearchIcon, Email as EmailIcon, Home as HomeIcon, CheckCircle as CheckCircleIcon, Apartment as ApartmentIcon, Phone as PhoneIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Login as LoginIcon, Logout as LogoutIcon, SearchIcon, HomeIcon } from '@mui/icons-material';
+import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Avatar, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
+import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 
-import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
-import { useAuth } from '@/app/context/AuthContext';
-import { useToast } from '@/app/components/common/Toast';
-import { useDebounce } from '@/app/lib/hooks/useDebounce';
-import { residentesService, Residente } from '@/app/services/residentes.service';
+// import { useAuth } from '@/app/context/AuthContext'; // Comentado: imports no utilizados
+// import { useToast } from '@/app/components/common/Toast'; // Comentado: imports no utilizados
+// import { useDebounce } from '@/app/lib/hooks/useDebounce'; // Comentado: imports no utilizados
+// import { residentesService, Residente } from '@/app/services/residentes.service'; // Comentado: imports no utilizados
 import TableSkeleton from '@/app/components/common/TableSkeleton';
 import LoadDataButton from '@/app/components/common/LoadDataButton';
-import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Avatar, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem } from '@mui/material';;
-import { Search as SearchIcon, Email as EmailIcon, Home as HomeIcon, CheckCircle as CheckCircleIcon, Apartment as ApartmentIcon, Phone as PhoneIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Login as LoginIcon, Logout as LogoutIcon } from '@mui/icons-material';;;
 
 function ResidentesPage() {
   const { token } = useAuth();

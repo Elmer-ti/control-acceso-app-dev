@@ -1,7 +1,7 @@
 'use client';
-
-import React, { Suspense, ReactNode, memo } from 'react';
 import { Box, CircularProgress, Typography } from '@mui/material';
+import { Suspense, ReactNode, memo } from 'react';
+
 
 interface LazyPageProps {
   children: ReactNode;

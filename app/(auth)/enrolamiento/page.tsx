@@ -1,9 +1,9 @@
 'use client';
+import { Search as SearchIcon, Person as PersonIcon, CheckCircle as CheckCircleIcon, PersonOff as PersonOffIcon, Cancel as CancelIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, SearchIcon } from '@mui/icons-material';
+import { Box, Button, Card, Chip, CircularProgress, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Avatar, Tooltip, Select, MenuItem, FormControl, InputLabel, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
+import { useEffect, useState } from 'react';
 
-import { useState, useEffect } from 'react';
-import { useAuth } from '@/app/context/AuthContext';
-import { Box, Button, Card, Chip, CircularProgress, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Avatar, Tooltip, Select, MenuItem, FormControl, InputLabel, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';;
-import { Search as SearchIcon, Person as PersonIcon, CheckCircle as CheckCircleIcon, PersonOff as PersonOffIcon, Cancel as CancelIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';;;
+// import { useAuth } from '@/app/context/AuthContext'; // Comentado: imports no utilizados
 
 export default function EnrolamientoPage() {
   // Agregar estilos CSS para la animación

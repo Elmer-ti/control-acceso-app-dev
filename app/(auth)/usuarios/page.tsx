@@ -16,7 +16,7 @@ function UsuariosPage() {
   const [showForm, setShowForm] = useState(false);
   const [selectedUser, setSelectedUser] = useState<SupabaseUser | null>(null);
   const [formMode, setFormMode] = useState<'create' | 'edit'>('create');
-  // const [refreshTrigger, setRefreshTrigger] = useState(0); // Comentado: variable no utilizada
+  // // const [refreshTrigger, setRefreshTrigger] = useState(0); // Comentado: variable no utilizada // Comentado: variable no utilizada
 
   // Handlers para la tabla
   const handleCreateUser = useCallback(() => {

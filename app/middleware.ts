@@ -3,8 +3,8 @@
  * Protección de rutas y autenticación
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { verifyToken } from '@/app/lib/auth';
+// import { NextRequest, NextResponse } from 'next/server'; // Comentado: imports no utilizados
+// import { verifyToken } from '@/app/lib/auth'; // Comentado: imports no utilizados
 
 // Rutas que no requieren autenticación
 const publicPaths = ['/login', '/api/auth/login', '/api/auth/register'];

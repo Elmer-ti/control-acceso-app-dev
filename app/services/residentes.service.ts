@@ -3,7 +3,7 @@
  * Funciones para interactuar con el API de residentes
  */
 
-import { apiClient } from '@/app/lib/api-client';
+// import { apiClient } from '@/app/lib/api-client'; // Comentado: imports no utilizados
 
 export interface Residente {
   id?: number;

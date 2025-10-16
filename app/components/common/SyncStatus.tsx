@@ -1,22 +1,11 @@
 'use client';
+import { Box, Typography, Button, Alert, IconButton, Tooltip, Chip, Collapse } from '@mui/material';
+import { RefreshIcon, ErrorIcon } from '@mui/icons-material';;
+;
+import { memo } from 'react';
 
-import React, { memo } from 'react';
-import { 
-  Box, 
-  Chip, 
-  Typography, 
-  Tooltip,
-  IconButton,
-  Alert,
-  Collapse
-} from '@mui/material';
-import {
-  Sync as SyncIcon,
-  SyncProblem as SyncProblemIcon,
-  CheckCircle as CheckCircleIcon,
-  Error as ErrorIcon,
-  Refresh as RefreshIcon
-} from '@mui/icons-material';
+;
+import { SyncProblem as SyncProblemIcon, CheckCircle as CheckCircleIcon, Error as ErrorIcon, Refresh as RefreshIcon } from '@mui/icons-material';;
 
 interface SyncStatusProps {
   connected: boolean;
@@ -112,3 +101,4 @@ function SyncStatus({
 }
 
 export default memo(SyncStatus);
+

@@ -3,8 +3,9 @@
  * Sincronización bidireccional y tiempo real
  */
 
-import { supabaseAdmin, supabase } from '@/app/lib/supabase';
-import { Usuario } from '@/app/types/database';
+import { supabaseAdmin } from '@/app/lib/supabase';
+// import { supabaseAdmin, supabase } from '@/app/lib/supabase'; // Comentado: imports no utilizados
+// import { Usuario } from '@/app/types/database'; // Comentado: imports no utilizados
 
 export interface SupabaseUser {
   id: number;
@@ -720,3 +721,4 @@ class SupabaseUsersService {
 // Exportar instancia singleton
 export const supabaseUsersService = new SupabaseUsersService();
 export default supabaseUsersService;
+

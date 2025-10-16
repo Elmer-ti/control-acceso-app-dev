@@ -1,6 +1,7 @@
 'use client';
+import { Box, Typography, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { memo, useMemo } from 'react';
 
-import React, { memo, useMemo } from 'react';
 import {
   Table,
   TableBody,

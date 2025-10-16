@@ -1,12 +1,12 @@
 'use client';
+import { Menu as MenuIcon } from '@mui/icons-material';
+import { Box, Toolbar, IconButton, Drawer, useMediaQuery, useTheme, Backdrop, Button } from '@mui/material';
+import { useState, useEffect } from 'react';
 
-import React, { useState, useEffect } from 'react';
 import Navbar from '@/app/components/layout/Navbar';
 import Sidebar from '@/app/components/layout/Sidebar';
 import ProtectedRoute from '@/app/components/auth/ProtectedRoute';
 import ErrorBoundary from '@/app/components/common/ErrorBoundary';
-import { Box, Toolbar, IconButton, Drawer, useMediaQuery, useTheme, Backdrop } from '@mui/material';
-import { Menu as MenuIcon } from '@mui/icons-material';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);

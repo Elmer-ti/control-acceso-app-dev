@@ -3,8 +3,9 @@
  * Proporciona funciones para manejar diferentes tipos de errores
  */
 
-import { useCallback, useState } from 'react';
-import { useToast } from '@/app/components/common/Toast';
+import { useErrorHandler } from '@/app/lib/hooks/useErrorHandler';
+// import { useCallback, useState } from 'react'; // Comentado: imports no utilizados
+// import { useToast } from '@/app/components/common/Toast'; // Comentado: imports no utilizados
 
 export interface ErrorInfo {
   message: string;
@@ -134,3 +135,4 @@ export function useErrorHandler() {
     getLastError
   };
 }
+

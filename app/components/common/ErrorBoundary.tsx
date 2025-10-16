@@ -1,8 +1,9 @@
 'use client';
+import { useErrorHandler } from '@/app/lib/hooks/useErrorHandler';
+import { Error as ErrorIcon, Refresh as RefreshIcon, Home as HomeIcon, RefreshIcon, HomeIcon, ErrorIcon } from '@mui/icons-material';
+import { Box, Button, Typography, Paper, Alert, AlertTitle, Stack } from '@mui/material';
+import { Component, ReactNode, ErrorInfo } from 'react';
 
-import React, { Component, ReactNode, ErrorInfo } from 'react';
-import { Box, Button, Typography, Paper, Alert, AlertTitle } from '@mui/material';;
-import { Error as ErrorIcon, Refresh as RefreshIcon, Home as HomeIcon } from '@mui/icons-material';;;;
 
 interface ErrorBoundaryState {
   hasError: boolean;

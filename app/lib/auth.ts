@@ -3,6 +3,7 @@
  * Sistema personalizado con bcryptjs + JWT (migrado desde Express)
  */
 
+import { verifyToken } from '@/app/lib/auth';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 

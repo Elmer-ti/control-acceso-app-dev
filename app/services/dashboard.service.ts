@@ -4,7 +4,7 @@
  * 🚀 OPTIMIZACIÓN: Sistema de caché para evitar requests duplicadas
  */
 
-import { apiClient } from '@/app/lib/api-client';
+// import { apiClient } from '@/app/lib/api-client'; // Comentado: imports no utilizados
 
 export interface DashboardStats {
   totalUsuarios: number;

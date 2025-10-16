@@ -1,19 +1,12 @@
 'use client';
+import { Box, Typography, Button, Alert, Paper, CircularProgress, TextField, Container, InputAdornment } from '@mui/material';
+import { SecurityIcon } from '@mui/icons-material';
+;
+import { useEffect, useState } from 'react';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/app/context/AuthContext';
-import {
-  Box,
-  Button,
-  Container,
-  TextField,
-  Typography,
-  Paper,
-  InputAdornment,
-  Alert,
-  CircularProgress,
-} from '@mui/material';
+// import { useRouter } from 'next/navigation'; // Comentado: imports no utilizados
+// import { useAuth } from '@/app/context/AuthContext'; // Comentado: imports no utilizados
+;
 import {
   Person as PersonIcon,
   Lock as LockIcon,

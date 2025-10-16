@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+// import { useState, useMemo } from 'react'; // Comentado: imports no utilizados
 
 interface UsePaginationProps<T> {
   items: T[];

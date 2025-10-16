@@ -1,6 +1,7 @@
 'use client';
+import { Box, Table } from '@mui/material';
 
-import { VisitaExterna } from '@/app/services/visitas-externas.service';
+import { VisitaExterna } from '@/app/services/visitas-externas.service'; // Comentado: imports no utilizados
 
 interface VisitasExternasTableProps {
   visitas: VisitaExterna[];

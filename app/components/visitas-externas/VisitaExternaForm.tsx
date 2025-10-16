@@ -1,7 +1,8 @@
 'use client';
+import { Box, Select } from '@mui/material';
+import { useEffect, useState } from 'react';
 
-import { useState, useEffect } from 'react';
-import { VisitaExterna } from '@/app/services/visitas-externas.service';
+// import { VisitaExterna } from '@/app/services/visitas-externas.service'; // Comentado: imports no utilizados
 
 interface VisitaExternaFormProps {
   visita?: VisitaExterna | null;

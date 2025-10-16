@@ -1,11 +1,11 @@
 'use client';
+import { Search as SearchIcon, MeetingRoom as MeetingRoomIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, Visibility as VisibilityIcon, ExitToApp as ExitToAppIcon, SearchIcon } from '@mui/icons-material';
+import { Box, Button, Card, Chip, CircularProgress, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Select, MenuItem, FormControl, InputLabel, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
+import { useEffect, useState } from 'react';
 
-import { useState, useEffect } from 'react';
-import { useAuth } from '@/app/context/AuthContext';
-import { useToast } from '@/app/components/common/Toast';
-import { visitasExternasService, VisitaExterna } from '@/app/services/visitas-externas.service';
-import { Box, Button, Card, Chip, CircularProgress, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Select, MenuItem, FormControl, InputLabel, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';;
-import { Search as SearchIcon, MeetingRoom as MeetingRoomIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, Visibility as VisibilityIcon, ExitToApp as ExitToAppIcon } from '@mui/icons-material';;;
+// import { useAuth } from '@/app/context/AuthContext'; // Comentado: imports no utilizados
+// import { useToast } from '@/app/components/common/Toast'; // Comentado: imports no utilizados
+// import { visitasExternasService, VisitaExterna } from '@/app/services/visitas-externas.service'; // Comentado: imports no utilizados
 
 export default function VisitasExternasPage() {
   const { token } = useAuth();

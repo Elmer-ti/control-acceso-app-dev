@@ -3,8 +3,9 @@
  * Maneja suscripciones, reconexión automática y limpieza
  */
 
-import { useEffect, useRef, useState, useCallback } from 'react';
-import { supabaseUsersService } from '@/app/services/supabase-users.service';
+import { useRealtimeSync } from '@/app/lib/hooks/useRealtimeSync';
+// import { useEffect, useRef, useState, useCallback } from 'react'; // Comentado: imports no utilizados
+// import { supabaseUsersService } from '@/app/services/supabase-users.service'; // Comentado: imports no utilizados
 
 interface RealtimeSyncOptions {
   enabled?: boolean;
@@ -137,3 +138,4 @@ export function useRealtimeSync(options: RealtimeSyncOptions = {}) {
     reconnect
   };
 }
+

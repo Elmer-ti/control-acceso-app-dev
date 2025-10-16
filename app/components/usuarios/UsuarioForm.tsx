@@ -1,27 +1,12 @@
 'use client';
+;
+import { Box, Typography, Button, Alert, CircularProgress, Dialog, DialogTitle, DialogContent, DialogActions, Grid, TextField, Select, MenuItem, FormControl, InputLabel, Chip } from '@mui/material';
+import { useState, useEffect, useCallback, memo } from 'react';
 
-import React, { useState, useEffect, useCallback, memo } from 'react';
-import { useAuth } from '@/app/context/AuthContext';
-import { useToast } from '@/app/components/common/Toast';
-import { supabaseUsersService, SupabaseUser, CreateUserData, UpdateUserData } from '@/app/services/supabase-users.service';
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  TextField,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  Box,
-  Typography,
-  Alert,
-  CircularProgress,
-  Grid,
-  Chip
-} from '@mui/material';
+// import { useAuth } from '@/app/context/AuthContext'; // Comentado: imports no utilizados
+// import { useToast } from '@/app/components/common/Toast'; // Comentado: imports no utilizados
+// import { supabaseUsersService, SupabaseUser, CreateUserData, UpdateUserData } from '@/app/services/supabase-users.service'; // Comentado: imports no utilizados
+;
 import {
   Save as SaveIcon,
   Cancel as CancelIcon,
@@ -529,3 +514,4 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
 }
 
 export default memo(UsuarioForm);
+

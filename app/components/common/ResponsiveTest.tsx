@@ -1,7 +1,7 @@
 'use client';
+import { Box, Card, Typography, useTheme, useMediaQuery, Grid, Table } from '@mui/material';
+import { useState, useEffect } from 'react';
 
-import React, { useState, useEffect } from 'react';
-import { Box, Card, Typography, useTheme, useMediaQuery } from '@mui/material';
 
 export function ResponsiveTest() {
   const [screenWidth, setScreenWidth] = useState(0);

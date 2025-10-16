@@ -1,10 +1,10 @@
 'use client';
+import { Dashboard as DashboardIcon, Menu as MenuIcon, People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon, Assessment as AssessmentIcon, Security as SecurityIcon, Settings as SettingsIcon, Close as CloseIcon, BarChart as BarChartIcon, SecurityIcon, HomeIcon, SettingsIcon } from '@mui/icons-material';
+import { Box, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Typography, IconButton, useMediaQuery, useTheme, Button } from '@mui/material';
+import { useMemo, memo } from 'react';
 
-import React, { useMemo, memo } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Box, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Typography, IconButton, useMediaQuery, useTheme } from '@mui/material';;;
-import { Dashboard as DashboardIcon, Menu as MenuIcon, People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon, Assessment as AssessmentIcon, Security as SecurityIcon, Settings as SettingsIcon, Close as CloseIcon, BarChart as BarChartIcon } from '@mui/icons-material';;;;
+// import { usePathname } from 'next/navigation'; // Comentado: imports no utilizados
 
 const drawerWidth = 280;
 

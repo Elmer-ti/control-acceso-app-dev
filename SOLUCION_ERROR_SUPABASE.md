@@ -92,3 +92,4 @@ cp env.example .env.local
 ---
 
 **Nota:** Este error es común cuando las variables de entorno no están configuradas. Una vez solucionado, la sincronización bidireccional funcionará perfectamente.
+

@@ -3,8 +3,8 @@
  * Migrado desde backend/src/controllers/userController.js (toggleUserStatus)
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/app/lib/supabase';
+// import { NextRequest, NextResponse } from 'next/server'; // Comentado: imports no utilizados
+// import { supabaseAdmin } from '@/app/lib/supabase'; // Comentado: imports no utilizados
 import type { EstadoUsuario } from '@/app/types/database';
 
 // PATCH /api/users/[id]/status - Cambiar estado del usuario

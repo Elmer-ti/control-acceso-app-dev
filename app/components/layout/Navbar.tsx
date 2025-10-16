@@ -1,9 +1,9 @@
 'use client';
+import { AccountCircle, Settings, Logout, KeyboardArrowDown as KeyboardArrowDownIcon } from '@mui/icons-material';
+import { AppBar, Box, Toolbar, Typography, Avatar, Menu, MenuItem, Divider, ListItemIcon, Paper } from '@mui/material';
+import { useState, memo, useCallback } from 'react';
 
-import React, { useState, memo, useCallback } from 'react';
-import { AppBar, Box, Toolbar, Typography, Avatar, Menu, MenuItem, Divider, ListItemIcon } from '@mui/material';;
-import { AccountCircle, Settings, Logout, KeyboardArrowDown as KeyboardArrowDownIcon } from '@mui/icons-material';;;;
-import { useAuth } from '@/app/context/AuthContext';
+// import { useAuth } from '@/app/context/AuthContext'; // Comentado: imports no utilizados
 
 const drawerWidth = 280;
 

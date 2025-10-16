@@ -1,9 +1,9 @@
 'use client';
-
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { Security as SecurityIcon, SecurityIcon } from '@mui/icons-material';
 import { Box, CircularProgress, Typography } from '@mui/material';
-import { Security as SecurityIcon } from '@mui/icons-material';
+import { useEffect } from 'react';
+
+// import { useRouter } from 'next/navigation'; // Comentado: imports no utilizados
 
 export default function HomePage() {
   const router = useRouter();

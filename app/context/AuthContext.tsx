@@ -1,8 +1,10 @@
 'use client';
+import { AuthProvider } from '@/app/context/AuthContext';
+import { useAuth } from '@/app/context/AuthContext';
+import { useState, createContext, useContext, useEffect, useCallback, useMemo, ReactNode } from 'react';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
-import { apiClient } from '@/app/lib/api-client';
+// import { useRouter } from 'next/navigation'; // Comentado: imports no utilizados
+// import { apiClient } from '@/app/lib/api-client'; // Comentado: imports no utilizados
 
 interface User {
   id: number;

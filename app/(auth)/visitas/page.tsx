@@ -1,14 +1,14 @@
 'use client';
+import { Search as SearchIcon, Book as BookIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, SearchIcon } from '@mui/icons-material';
+import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem, Checkbox, FormControlLabel } from '@mui/material';
+import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 
-import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
-import { useAuth } from '@/app/context/AuthContext';
-import { useToast } from '@/app/components/common/Toast';
-import { useDebounce } from '@/app/lib/hooks/useDebounce';
-import { visitasService, Visita } from '@/app/services/visitas.service';
+// import { useAuth } from '@/app/context/AuthContext'; // Comentado: imports no utilizados
+// import { useToast } from '@/app/components/common/Toast'; // Comentado: imports no utilizados
+// import { useDebounce } from '@/app/lib/hooks/useDebounce'; // Comentado: imports no utilizados
+// import { visitasService, Visita } from '@/app/services/visitas.service'; // Comentado: imports no utilizados
 import TableSkeleton from '@/app/components/common/TableSkeleton';
 import LoadDataButton from '@/app/components/common/LoadDataButton';
-import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem, Checkbox, FormControlLabel } from '@mui/material';;
-import { Search as SearchIcon, Book as BookIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';;;;
 
 function VisitasPage() {
   const { token } = useAuth();
