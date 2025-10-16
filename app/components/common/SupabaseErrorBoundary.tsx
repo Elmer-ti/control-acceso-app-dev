@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Component, ReactNode } from 'react';
+import { Component, ReactNode } from 'react';
 import { 
   Box, 
   Alert, 
@@ -13,8 +13,7 @@ import {
 import {
   Error as ErrorIcon,
   Refresh as RefreshIcon,
-  Home as HomeIcon,
-  Settings as SettingsIcon
+  Home as HomeIcon
 } from '@mui/icons-material';
 
 interface Props {
