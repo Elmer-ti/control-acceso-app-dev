@@ -6,7 +6,7 @@ import { useToast } from '@/app/components/common/Toast';
 import { supabaseUsersService, SupabaseUser } from '@/app/services/supabase-users.service';
 import UsuariosTable from '@/app/components/usuarios/UsuariosTable';
 import UsuarioForm from '@/app/components/usuarios/UsuarioForm';
-import { Box, Alert, Snackbar } from '@mui/material';
+import { Box, Alert } from '@mui/material';
 
 function UsuariosPage() {
   const { token, user } = useAuth();
