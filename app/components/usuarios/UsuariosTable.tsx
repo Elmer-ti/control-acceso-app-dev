@@ -1,44 +1,29 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
-import { useAuth } from '@/app/context/AuthContext';
-import { useToast } from '@/app/components/common/Toast';
-import { useDebounce } from '@/app/lib/hooks/useDebounce';
-import { useRealtimeSync } from '@/app/lib/hooks/useRealtimeSync';
-import { useErrorHandler } from '@/app/lib/hooks/useErrorHandler';
-import { supabaseUsersService, SupabaseUser, UserFilters } from '@/app/services/supabase-users.service';
-import SyncStatus from '@/app/components/common/SyncStatus';
-import TableSkeleton from '@/app/components/common/TableSkeleton';
-import LoadDataButton from '@/app/components/common/LoadDataButton';
 import { 
   Box, 
+  Typography, 
   Button, 
   Card, 
-  Chip, 
-  IconButton, 
-  InputAdornment, 
   Paper, 
+  TextField, 
+  Select, 
+  MenuItem, 
+  FormControl, 
+  InputLabel, 
   Table, 
   TableBody, 
   TableCell, 
   TableContainer, 
   TableHead, 
   TableRow, 
-  TextField, 
-  Typography, 
-  Avatar, 
+  IconButton, 
   Tooltip, 
-  Dialog, 
-  DialogTitle, 
-  DialogContent, 
-  DialogActions, 
-  FormControl, 
-  InputLabel, 
-  Select, 
-  MenuItem,
-  Pagination,
-  Alert,
-  Snackbar
+  Chip, 
+  Avatar, 
+  InputAdornment, 
+  Pagination 
 } from '@mui/material';
 import { 
   Search as SearchIcon, 
@@ -50,10 +35,18 @@ import {
   Edit as EditIcon, 
   ToggleOn as ToggleOnIcon, 
   ToggleOff as ToggleOffIcon, 
-  Delete as DeleteIcon,
-  Refresh as RefreshIcon,
-  Sync as SyncIcon
+  Delete as DeleteIcon, 
+  Refresh as RefreshIcon 
 } from '@mui/icons-material';
+import { useAuth } from '@/app/context/AuthContext';
+import { useToast } from '@/app/components/common/Toast';
+import { useDebounce } from '@/app/lib/hooks/useDebounce';
+import { useRealtimeSync } from '@/app/lib/hooks/useRealtimeSync';
+import { useErrorHandler } from '@/app/lib/hooks/useErrorHandler';
+import { supabaseUsersService, SupabaseUser, UserFilters } from '@/app/services/supabase-users.service';
+import SyncStatus from '@/app/components/common/SyncStatus';
+import TableSkeleton from '@/app/components/common/TableSkeleton';
+import LoadDataButton from '@/app/components/common/LoadDataButton';
 
 interface UsuariosTableProps {
   onEditUser: (user: SupabaseUser) => void;
