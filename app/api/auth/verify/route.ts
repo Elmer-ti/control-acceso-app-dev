@@ -3,9 +3,9 @@
  * Endpoint para verificar si un token JWT es válido
  */
 
-// import { NextRequest, NextResponse } from 'next/server'; // Comentado: imports no utilizados
-// import { verifyToken } from '@/app/lib/auth'; // Comentado: imports no utilizados
-// import { supabaseAdmin } from '@/app/lib/supabase'; // Comentado: imports no utilizados
+import { NextRequest, NextResponse } from 'next/server';
+import { verifyToken } from '@/app/lib/auth';
+import { supabaseAdmin } from '@/app/lib/supabase';
 
 export async function GET(request: NextRequest) {
   try {

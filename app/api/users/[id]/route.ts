@@ -3,9 +3,9 @@
  * Migrado desde backend/src/controllers/userController.js
  */
 
-// import { NextRequest, NextResponse } from 'next/server'; // Comentado: imports no utilizados
-// import { supabaseAdmin } from '@/app/lib/supabase'; // Comentado: imports no utilizados
-// import { hashPassword } from '@/app/lib/auth'; // Comentado: imports no utilizados
+import { NextRequest, NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/app/lib/supabase';
+import { hashPassword } from '@/app/lib/auth';
 
 // GET /api/users/[id] - Obtener usuario por ID
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

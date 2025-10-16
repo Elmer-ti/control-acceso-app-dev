@@ -3,9 +3,9 @@
  * Migrado desde backend/src/controllers/authController.js
  */
 
-// import { NextRequest, NextResponse } from 'next/server'; // Comentado: imports no utilizados
-// import { supabaseAdmin } from '@/app/lib/supabase'; // Comentado: imports no utilizados
-// import { comparePasswords, generateToken } from '@/app/lib/auth'; // Comentado: imports no utilizados
+import { NextRequest, NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/app/lib/supabase';
+import { comparePasswords, generateToken } from '@/app/lib/auth';
 import type { UserProfile } from '@/app/types/user';
 
 export async function POST(request: NextRequest) {

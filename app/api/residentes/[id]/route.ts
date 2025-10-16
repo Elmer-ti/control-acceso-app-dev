@@ -1,5 +1,5 @@
-// import { NextRequest, NextResponse } from 'next/server'; // Comentado: imports no utilizados
-// import { supabaseAdmin } from '@/app/lib/supabase'; // Comentado: imports no utilizados
+import { NextRequest, NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/app/lib/supabase';
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
