@@ -285,23 +285,55 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
       onClose={handleClose} 
       maxWidth="md" 
       fullWidth
+      fullScreen={false}
       disableEscapeKeyDown={loading}
+      sx={{
+        '& .MuiDialog-paper': {
+          width: { xs: '100%', sm: '95%', md: '90%', lg: '80%' },
+          maxWidth: { xs: '100%', sm: 600, md: 700, lg: 800 },
+          maxHeight: { xs: '95vh', sm: '90vh', md: '85vh' },
+          margin: { xs: 0.5, sm: 1, md: 2 },
+          // 📱 OPTIMIZACIONES MOBILE
+          borderRadius: { xs: 0, sm: 1 },
+          '& .MuiDialogContent-root': {
+            padding: { xs: 1, sm: 1.5, md: 2 }
+          }
+        }
+      }}
     >
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <DialogTitle sx={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        gap: { xs: 0.5, sm: 1 },
+        fontSize: { xs: '1.1rem', sm: '1.25rem' },
+        padding: { xs: 1.5, sm: 2 },
+        '& .MuiSvgIcon-root': {
+          fontSize: { xs: 20, sm: 24 }
+        }
+      }}>
         <PersonIcon />
         {mode === 'create' ? 'Nuevo Usuario' : 'Editar Usuario'}
       </DialogTitle>
       
-      <DialogContent dividers>
+      <DialogContent dividers data-testid="usuario-form">
         {errors.general && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {errors.general}
           </Alert>
         )}
         
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-          {/* Columna izquierda */}
-          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: 'column', 
+          gap: { xs: 1.5, sm: 2 }, 
+          pt: { xs: 0.5, sm: 1 }
+        }}>
+          {/* Información personal */}
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: { xs: 'column', sm: 'row' }, 
+            gap: { xs: 1.5, sm: 2 }
+          }}>
             <TextField
               fullWidth
               label="Nombre *"
@@ -310,10 +342,16 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               error={!!errors.nombre}
               helperText={errors.nombre}
               disabled={loading}
+              size="small"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                }
+              }}
             />
-          </Box>
-          
-          <Box sx={{ flex: 1 }}>
             <TextField
               fullWidth
               label="Apellido *"
@@ -322,10 +360,24 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               error={!!errors.apellido}
               helperText={errors.apellido}
               disabled={loading}
+              size="small"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                }
+              }}
             />
           </Box>
           
-          <Box sx={{ flex: 1 }}>
+          {/* Información de contacto */}
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: { xs: 'column', sm: 'row' }, 
+            gap: { xs: 1.5, sm: 2 }
+          }}>
             <TextField
               fullWidth
               label="Email *"
@@ -335,10 +387,40 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               error={!!errors.email}
               helperText={errors.email}
               disabled={loading}
+              size="small"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                }
+              }}
+            />
+            <TextField
+              fullWidth
+              label="Teléfono"
+              value={formData.telefono}
+              onChange={(e) => handleInputChange('telefono', e.target.value)}
+              disabled={loading}
+              size="small"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                }
+              }}
             />
           </Box>
           
-          <Box sx={{ flex: 1 }}>
+          {/* Credenciales */}
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: { xs: 'column', sm: 'row' }, 
+            gap: { xs: 1.5, sm: 2 }
+          }}>
             <TextField
               fullWidth
               label="Nombre de usuario *"
@@ -347,76 +429,16 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               error={!!errors.username}
               helperText={errors.username}
               disabled={loading}
+              size="small"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                }
+              }}
             />
-          </Box>
-          
-          <Box sx={{ flex: 1 }}>
-            <FormControl fullWidth error={!!errors.rol_id}>
-              <InputLabel>Rol *</InputLabel>
-              <Select
-                value={formData.rol_id}
-                onChange={(e) => handleInputChange('rol_id', Number(e.target.value))}
-                label="Rol *"
-                disabled={loading}
-              >
-                {roles.map((rol) => (
-                  <MenuItem key={rol.id} value={rol.id}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Chip 
-                        label={rol.nombre} 
-                        size="small" 
-                        color="primary" 
-                        variant="outlined"
-                      />
-                      <Typography variant="body2" color="text.secondary">
-                        Nivel {rol.nivel_acceso}
-                      </Typography>
-                    </Box>
-                  </MenuItem>
-                ))}
-              </Select>
-              {errors.rol_id && (
-                <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.75 }}>
-                  {errors.rol_id}
-                </Typography>
-              )}
-            </FormControl>
-          </Box>
-          
-          <Box sx={{ flex: 1 }}>
-            <FormControl fullWidth error={!!errors.perfil_id}>
-              <InputLabel>Perfil *</InputLabel>
-              <Select
-                value={formData.perfil_id}
-                onChange={(e) => handleInputChange('perfil_id', Number(e.target.value))}
-                label="Perfil *"
-                disabled={loading}
-              >
-                {perfiles.map((perfil) => (
-                  <MenuItem key={perfil.id} value={perfil.id}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Chip 
-                        label={perfil.nombre} 
-                        size="small" 
-                        color="secondary" 
-                        variant="outlined"
-                      />
-                      <Typography variant="body2" color="text.secondary">
-                        Nivel {perfil.nivel_seguridad}
-                      </Typography>
-                    </Box>
-                  </MenuItem>
-                ))}
-              </Select>
-              {errors.perfil_id && (
-                <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.75 }}>
-                  {errors.perfil_id}
-                </Typography>
-              )}
-            </FormControl>
-          </Box>
-          
-          <Box sx={{ flex: 1 }}>
             <TextField
               fullWidth
               label={mode === 'create' ? 'Contraseña *' : 'Nueva contraseña (opcional)'}
@@ -426,10 +448,20 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               error={!!errors.password}
               helperText={errors.password || (mode === 'edit' ? 'Dejar en blanco para mantener la actual' : '')}
               disabled={loading}
+              size="small"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                }
+              }}
             />
           </Box>
           
-          <Box sx={{ flex: 1 }}>
+          {/* Confirmar contraseña */}
+          {formData.password && (
             <TextField
               fullWidth
               label={mode === 'create' ? 'Confirmar contraseña *' : 'Confirmar nueva contraseña'}
@@ -440,63 +472,219 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               helperText={errors.confirmPassword}
               disabled={loading}
               required={mode === 'create'}
+              size="small"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                }
+              }}
             />
-          </Box>
+          )}
           
-          <Box sx={{ flex: 1 }}>
-            <TextField
-              fullWidth
-              label="Teléfono"
-              value={formData.telefono}
-              onChange={(e) => handleInputChange('telefono', e.target.value)}
-              disabled={loading}
-            />
-          </Box>
-          
-          <Box sx={{ flex: 1 }}>
-            <FormControl fullWidth>
-              <InputLabel>Estado</InputLabel>
+          {/* Roles y perfiles */}
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: { xs: 'column', sm: 'row' }, 
+            gap: { xs: 1.5, sm: 2 }
+          }}>
+            <FormControl fullWidth error={!!errors.rol_id} size="small">
+              <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>Rol *</InputLabel>
               <Select
-                value={formData.estado}
-                onChange={(e) => handleInputChange('estado', e.target.value as any)}
-                label="Estado"
+                value={formData.rol_id}
+                onChange={(e) => handleInputChange('rol_id', Number(e.target.value))}
+                label="Rol *"
                 disabled={loading}
+                sx={{
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                }}
               >
-                <MenuItem value="activo">
-                  <Chip label="Activo" color="success" size="small" />
-                </MenuItem>
-                <MenuItem value="inactivo">
-                  <Chip label="Inactivo" color="default" size="small" />
-                </MenuItem>
-                <MenuItem value="bloqueado">
-                  <Chip label="Bloqueado" color="error" size="small" />
-                </MenuItem>
-                <MenuItem value="pendiente">
-                  <Chip label="Pendiente" color="warning" size="small" />
-                </MenuItem>
+                {roles.map((rol) => (
+                  <MenuItem key={rol.id} value={rol.id} sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
+                    <Box sx={{ 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      gap: 1, 
+                      flexDirection: { xs: 'column', sm: 'row' },
+                      width: '100%'
+                    }}>
+                      <Chip 
+                        label={rol.nombre} 
+                        size="small" 
+                        color="primary" 
+                        variant="outlined"
+                        sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
+                      />
+                      <Typography 
+                        variant="body2" 
+                        color="text.secondary" 
+                        sx={{ 
+                          fontSize: { xs: '0.7rem', sm: '0.75rem' },
+                          textAlign: { xs: 'center', sm: 'left' }
+                        }}
+                      >
+                        Nivel {rol.nivel_acceso}
+                      </Typography>
+                    </Box>
+                  </MenuItem>
+                ))}
               </Select>
+              {errors.rol_id && (
+                <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.75, fontSize: { xs: '0.75rem', sm: '0.75rem' } }}>
+                  {errors.rol_id}
+                </Typography>
+              )}
+            </FormControl>
+            
+            <FormControl fullWidth error={!!errors.perfil_id} size="small">
+              <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>Perfil *</InputLabel>
+              <Select
+                value={formData.perfil_id}
+                onChange={(e) => handleInputChange('perfil_id', Number(e.target.value))}
+                label="Perfil *"
+                disabled={loading}
+                sx={{
+                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                }}
+              >
+                {perfiles.map((perfil) => (
+                  <MenuItem key={perfil.id} value={perfil.id} sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
+                    <Box sx={{ 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      gap: 1, 
+                      flexDirection: { xs: 'column', sm: 'row' },
+                      width: '100%'
+                    }}>
+                      <Chip 
+                        label={perfil.nombre} 
+                        size="small" 
+                        color="secondary" 
+                        variant="outlined"
+                        sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
+                      />
+                      <Typography 
+                        variant="body2" 
+                        color="text.secondary" 
+                        sx={{ 
+                          fontSize: { xs: '0.7rem', sm: '0.75rem' },
+                          textAlign: { xs: 'center', sm: 'left' }
+                        }}
+                      >
+                        Nivel {perfil.nivel_seguridad}
+                      </Typography>
+                    </Box>
+                  </MenuItem>
+                ))}
+              </Select>
+              {errors.perfil_id && (
+                <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.75, fontSize: { xs: '0.75rem', sm: '0.75rem' } }}>
+                  {errors.perfil_id}
+                </Typography>
+              )}
             </FormControl>
           </Box>
           
-          <Box sx={{ width: '100%' }}>
-            <TextField
-              fullWidth
-              label="Dirección"
-              multiline
-              rows={2}
-              value={formData.direccion}
-              onChange={(e) => handleInputChange('direccion', e.target.value)}
+          {/* Estado */}
+          <FormControl fullWidth size="small">
+            <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>Estado</InputLabel>
+            <Select
+              value={formData.estado}
+              onChange={(e) => handleInputChange('estado', e.target.value as any)}
+              label="Estado"
               disabled={loading}
-            />
-          </Box>
+              sx={{
+                fontSize: { xs: '0.875rem', sm: '0.875rem' }
+              }}
+            >
+              <MenuItem value="activo" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Chip 
+                    label="Activo" 
+                    color="success" 
+                    size="small" 
+                    sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
+                  />
+                </Box>
+              </MenuItem>
+              <MenuItem value="inactivo" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Chip 
+                    label="Inactivo" 
+                    color="default" 
+                    size="small" 
+                    sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
+                  />
+                </Box>
+              </MenuItem>
+              <MenuItem value="bloqueado" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Chip 
+                    label="Bloqueado" 
+                    color="error" 
+                    size="small" 
+                    sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
+                  />
+                </Box>
+              </MenuItem>
+              <MenuItem value="pendiente" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Chip 
+                    label="Pendiente" 
+                    color="warning" 
+                    size="small" 
+                    sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
+                  />
+                </Box>
+              </MenuItem>
+            </Select>
+          </FormControl>
+          
+          {/* Dirección */}
+          <TextField
+            fullWidth
+            label="Dirección"
+            multiline
+            rows={2}
+            value={formData.direccion}
+            onChange={(e) => handleInputChange('direccion', e.target.value)}
+            disabled={loading}
+            size="small"
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                fontSize: { xs: '0.875rem', sm: '0.875rem' }
+              },
+              '& .MuiInputLabel-root': {
+                fontSize: { xs: '0.875rem', sm: '0.875rem' }
+              }
+            }}
+          />
         </Box>
       </DialogContent>
       
-      <DialogActions sx={{ p: 2 }}>
+      <DialogActions sx={{ 
+        p: { xs: 1.5, sm: 2 }, 
+        flexDirection: { xs: 'column', sm: 'row' },
+        gap: { xs: 1, sm: 1.5 },
+        // 📱 OPTIMIZACIONES MOBILE
+        '& .MuiButton-root': {
+          fontSize: { xs: '0.875rem', sm: '0.875rem' },
+          height: { xs: 44, sm: 40 },
+          fontWeight: { xs: 600, sm: 500 }
+        }
+      }}>
         <Button 
           onClick={handleClose} 
           disabled={loading}
-          startIcon={<CancelIcon />}
+          startIcon={<CancelIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
+          fullWidth={false}
+          sx={{ 
+            width: { xs: '100%', sm: 'auto' },
+            order: { xs: 2, sm: 1 },
+            minWidth: { xs: '100%', sm: 120 }
+          }}
         >
           Cancelar
         </Button>
@@ -504,7 +692,13 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
           onClick={handleSubmit} 
           variant="contained" 
           disabled={loading}
-          startIcon={loading ? <CircularProgress size={16} /> : <SaveIcon />}
+          startIcon={loading ? <CircularProgress size={16} /> : <SaveIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
+          fullWidth={false}
+          sx={{ 
+            width: { xs: '100%', sm: 'auto' },
+            order: { xs: 1, sm: 2 },
+            minWidth: { xs: '100%', sm: 160 }
+          }}
         >
           {loading ? 'Guardando...' : (mode === 'create' ? 'Crear Usuario' : 'Actualizar Usuario')}
         </Button>

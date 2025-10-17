@@ -1,0 +1,96 @@
+name: Responsive Testing
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 2 * * *'  # Daily at 2 AM
+
+jobs:
+  responsive-testing:
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: 'npm'
+        
+    - name: Install dependencies
+      run: |
+        cd scripts
+        npm install
+        
+    - name: Start application
+      run: |
+        cd ..
+        npm install
+        npm run build
+        npm start &
+        sleep 30
+        
+    - name: Run responsive tests
+      run: |
+        cd scripts
+        npm run test:automated
+      env:
+        BASE_URL: http://localhost:3000
+        HEADLESS: true
+        OUTPUT_DIR: test-results
+        
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: responsive-test-results-${{ matrix.node-version }}
+        path: scripts/test-results/
+        
+    - name: Comment PR with results
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          const path = require('path');
+          
+          try {
+            const reportPath = 'scripts/test-results/ci-report.json';
+            if (fs.existsSync(reportPath)) {
+              const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+              
+              const comment = `## 📱 Responsive Testing Results
+              
+              **Status:** ${report.status}
+              **Total Tests:** ${report.testResults.total}
+              **Passed:** ${report.testResults.passed}
+              **Failed:** ${report.testResults.failed}
+              **Score:** ${report.testResults.score}%
+              
+              ${report.recommendations.length > 0 ? `
+              **Recommendations:**
+              ${report.recommendations.map(rec => `- ${rec.type}: ${rec.message}`).join('\n')}
+              ` : ''}
+              
+              [View detailed report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
+              `;
+              
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: comment
+              });
+            }
+          } catch (error) {
+            console.log('Could not generate comment:', error);
+          }

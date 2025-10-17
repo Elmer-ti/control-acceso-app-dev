@@ -1,0 +1,727 @@
+{
+  "summary": {
+    "environment": "development",
+    "baseUrl": "http://localhost:3001",
+    "totalTests": 28,
+    "totalErrors": 0,
+    "duration": "44s",
+    "timestamp": "2025-10-17T03:24:10.993Z"
+  },
+  "results": [
+    {
+      "component": "Layout",
+      "viewport": "mobile-xs",
+      "dimensions": {
+        "width": 375,
+        "height": 667
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:30.070Z"
+    },
+    {
+      "component": "Layout",
+      "viewport": "mobile-sm",
+      "dimensions": {
+        "width": 414,
+        "height": 896
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:30.338Z"
+    },
+    {
+      "component": "Layout",
+      "viewport": "tablet",
+      "dimensions": {
+        "width": 768,
+        "height": 1024
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:32.520Z"
+    },
+    {
+      "component": "Layout",
+      "viewport": "desktop",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:32.771Z"
+    },
+    {
+      "component": "Sidebar",
+      "viewport": "mobile-xs",
+      "dimensions": {
+        "width": 375,
+        "height": 667
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:34.969Z"
+    },
+    {
+      "component": "Sidebar",
+      "viewport": "mobile-sm",
+      "dimensions": {
+        "width": 414,
+        "height": 896
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:35.205Z"
+    },
+    {
+      "component": "Sidebar",
+      "viewport": "tablet",
+      "dimensions": {
+        "width": 768,
+        "height": 1024
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:37.403Z"
+    },
+    {
+      "component": "Sidebar",
+      "viewport": "desktop",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:37.654Z"
+    },
+    {
+      "component": "Navbar",
+      "viewport": "mobile-xs",
+      "dimensions": {
+        "width": 375,
+        "height": 667
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:39.869Z"
+    },
+    {
+      "component": "Navbar",
+      "viewport": "mobile-sm",
+      "dimensions": {
+        "width": 414,
+        "height": 896
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:40.107Z"
+    },
+    {
+      "component": "Navbar",
+      "viewport": "tablet",
+      "dimensions": {
+        "width": 768,
+        "height": 1024
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:42.303Z"
+    },
+    {
+      "component": "Navbar",
+      "viewport": "desktop",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:42.572Z"
+    },
+    {
+      "component": "UsuariosTable",
+      "viewport": "mobile-xs",
+      "dimensions": {
+        "width": 375,
+        "height": 667
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:44.752Z"
+    },
+    {
+      "component": "UsuariosTable",
+      "viewport": "mobile-sm",
+      "dimensions": {
+        "width": 414,
+        "height": 896
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:45.038Z"
+    },
+    {
+      "component": "UsuariosTable",
+      "viewport": "tablet",
+      "dimensions": {
+        "width": 768,
+        "height": 1024
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:47.202Z"
+    },
+    {
+      "component": "UsuariosTable",
+      "viewport": "desktop",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:47.554Z"
+    },
+    {
+      "component": "VisitasExternasTable",
+      "viewport": "mobile-xs",
+      "dimensions": {
+        "width": 375,
+        "height": 667
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:49.668Z"
+    },
+    {
+      "component": "VisitasExternasTable",
+      "viewport": "mobile-sm",
+      "dimensions": {
+        "width": 414,
+        "height": 896
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:49.992Z"
+    },
+    {
+      "component": "VisitasExternasTable",
+      "viewport": "tablet",
+      "dimensions": {
+        "width": 768,
+        "height": 1024
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:52.111Z"
+    },
+    {
+      "component": "VisitasExternasTable",
+      "viewport": "desktop",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:52.452Z"
+    },
+    {
+      "component": "UsuarioForm",
+      "viewport": "mobile-xs",
+      "dimensions": {
+        "width": 375,
+        "height": 667
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:54.539Z"
+    },
+    {
+      "component": "UsuarioForm",
+      "viewport": "mobile-sm",
+      "dimensions": {
+        "width": 414,
+        "height": 896
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:54.889Z"
+    },
+    {
+      "component": "UsuarioForm",
+      "viewport": "tablet",
+      "dimensions": {
+        "width": 768,
+        "height": 1024
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:57.006Z"
+    },
+    {
+      "component": "UsuarioForm",
+      "viewport": "desktop",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:57.352Z"
+    },
+    {
+      "component": "VisitaExternaForm",
+      "viewport": "mobile-xs",
+      "dimensions": {
+        "width": 375,
+        "height": 667
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:59.473Z"
+    },
+    {
+      "component": "VisitaExternaForm",
+      "viewport": "mobile-sm",
+      "dimensions": {
+        "width": 414,
+        "height": 896
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:23:59.939Z"
+    },
+    {
+      "component": "VisitaExternaForm",
+      "viewport": "tablet",
+      "dimensions": {
+        "width": 768,
+        "height": 1024
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:24:01.925Z"
+    },
+    {
+      "component": "VisitaExternaForm",
+      "viewport": "desktop",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "metrics": null,
+      "errors": [
+        {
+          "type": "test-error",
+          "message": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/login",
+          "stack": "Error: net::ERR_CONNECTION_REFUSED at http://localhost:3001/login\n    at navigate (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:170:27)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async Deferred.race (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\util\\Deferred.js:31:20)\n    at async CdpFrame.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\cdp\\Frame.js:136:25)\n    at async CdpPage.goto (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\node_modules\\puppeteer-core\\lib\\cjs\\puppeteer\\api\\Page.js:603:20)\n    at async ResponsiveTester.testComponent (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\responsive-testing.js:74:7)\n    at async ResponsiveTestRunner.runBasicTests (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:65:26)\n    at async ResponsiveTestRunner.run (C:\\Users\\escob\\OneDrive\\Desktop\\ControlAcceso-main\\scripts\\run-responsive-tests.js:35:7)"
+        }
+      ],
+      "screenshot": null,
+      "timestamp": "2025-10-17T03:24:02.381Z"
+    }
+  ],
+  "errors": [],
+  "recommendations": [
+    {
+      "type": "performance",
+      "priority": "high",
+      "message": "28 components failed responsive tests",
+      "details": [
+        {
+          "component": "Layout",
+          "viewport": "mobile-xs",
+          "errors": 1
+        },
+        {
+          "component": "Layout",
+          "viewport": "mobile-sm",
+          "errors": 1
+        },
+        {
+          "component": "Layout",
+          "viewport": "tablet",
+          "errors": 1
+        },
+        {
+          "component": "Layout",
+          "viewport": "desktop",
+          "errors": 1
+        },
+        {
+          "component": "Sidebar",
+          "viewport": "mobile-xs",
+          "errors": 1
+        },
+        {
+          "component": "Sidebar",
+          "viewport": "mobile-sm",
+          "errors": 1
+        },
+        {
+          "component": "Sidebar",
+          "viewport": "tablet",
+          "errors": 1
+        },
+        {
+          "component": "Sidebar",
+          "viewport": "desktop",
+          "errors": 1
+        },
+        {
+          "component": "Navbar",
+          "viewport": "mobile-xs",
+          "errors": 1
+        },
+        {
+          "component": "Navbar",
+          "viewport": "mobile-sm",
+          "errors": 1
+        },
+        {
+          "component": "Navbar",
+          "viewport": "tablet",
+          "errors": 1
+        },
+        {
+          "component": "Navbar",
+          "viewport": "desktop",
+          "errors": 1
+        },
+        {
+          "component": "UsuariosTable",
+          "viewport": "mobile-xs",
+          "errors": 1
+        },
+        {
+          "component": "UsuariosTable",
+          "viewport": "mobile-sm",
+          "errors": 1
+        },
+        {
+          "component": "UsuariosTable",
+          "viewport": "tablet",
+          "errors": 1
+        },
+        {
+          "component": "UsuariosTable",
+          "viewport": "desktop",
+          "errors": 1
+        },
+        {
+          "component": "VisitasExternasTable",
+          "viewport": "mobile-xs",
+          "errors": 1
+        },
+        {
+          "component": "VisitasExternasTable",
+          "viewport": "mobile-sm",
+          "errors": 1
+        },
+        {
+          "component": "VisitasExternasTable",
+          "viewport": "tablet",
+          "errors": 1
+        },
+        {
+          "component": "VisitasExternasTable",
+          "viewport": "desktop",
+          "errors": 1
+        },
+        {
+          "component": "UsuarioForm",
+          "viewport": "mobile-xs",
+          "errors": 1
+        },
+        {
+          "component": "UsuarioForm",
+          "viewport": "mobile-sm",
+          "errors": 1
+        },
+        {
+          "component": "UsuarioForm",
+          "viewport": "tablet",
+          "errors": 1
+        },
+        {
+          "component": "UsuarioForm",
+          "viewport": "desktop",
+          "errors": 1
+        },
+        {
+          "component": "VisitaExternaForm",
+          "viewport": "mobile-xs",
+          "errors": 1
+        },
+        {
+          "component": "VisitaExternaForm",
+          "viewport": "mobile-sm",
+          "errors": 1
+        },
+        {
+          "component": "VisitaExternaForm",
+          "viewport": "tablet",
+          "errors": 1
+        },
+        {
+          "component": "VisitaExternaForm",
+          "viewport": "desktop",
+          "errors": 1
+        }
+      ]
+    }
+  ],
+  "config": {
+    "viewports": [
+      {
+        "name": "mobile-xs",
+        "width": 375,
+        "height": 667
+      },
+      {
+        "name": "mobile-sm",
+        "width": 414,
+        "height": 896
+      },
+      {
+        "name": "tablet",
+        "width": 768,
+        "height": 1024
+      },
+      {
+        "name": "desktop",
+        "width": 1920,
+        "height": 1080
+      }
+    ],
+    "components": [
+      {
+        "name": "Layout",
+        "url": "/login",
+        "selector": "[data-testid=\"main-layout\"]"
+      },
+      {
+        "name": "Sidebar",
+        "url": "/login",
+        "selector": "[data-testid=\"sidebar\"]"
+      },
+      {
+        "name": "Navbar",
+        "url": "/login",
+        "selector": "[data-testid=\"navbar\"]"
+      },
+      {
+        "name": "UsuariosTable",
+        "url": "/login",
+        "selector": "[data-testid=\"usuarios-table\"]"
+      },
+      {
+        "name": "VisitasExternasTable",
+        "url": "/login",
+        "selector": "[data-testid=\"visitas-table\"]"
+      },
+      {
+        "name": "UsuarioForm",
+        "url": "/login",
+        "selector": "[data-testid=\"usuario-form\"]"
+      },
+      {
+        "name": "VisitaExternaForm",
+        "url": "/login",
+        "selector": "[data-testid=\"visita-form\"]"
+      }
+    ]
+  }
+}

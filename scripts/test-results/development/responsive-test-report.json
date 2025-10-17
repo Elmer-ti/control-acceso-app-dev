@@ -1,0 +1,52 @@
+{
+  "summary": {
+    "totalTests": 0,
+    "passedTests": 0,
+    "failedTests": 0,
+    "averageScore": null,
+    "errorCount": 3,
+    "timestamp": "2025-10-17T03:24:10.619Z"
+  },
+  "results": [],
+  "errors": [
+    {
+      "component": "Layout Responsiveness",
+      "error": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/dashboard",
+      "timestamp": "2025-10-17T03:24:08.134Z"
+    },
+    {
+      "component": "Sidebar Responsiveness",
+      "error": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/dashboard",
+      "timestamp": "2025-10-17T03:24:08.388Z"
+    },
+    {
+      "component": "Table Responsiveness",
+      "error": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/usuarios",
+      "timestamp": "2025-10-17T03:24:10.596Z"
+    }
+  ],
+  "recommendations": [
+    {
+      "type": "functionality",
+      "priority": "critical",
+      "message": "3 components failed to load",
+      "details": [
+        {
+          "component": "Layout Responsiveness",
+          "error": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/dashboard",
+          "timestamp": "2025-10-17T03:24:08.134Z"
+        },
+        {
+          "component": "Sidebar Responsiveness",
+          "error": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/dashboard",
+          "timestamp": "2025-10-17T03:24:08.388Z"
+        },
+        {
+          "component": "Table Responsiveness",
+          "error": "net::ERR_CONNECTION_REFUSED at http://localhost:3001/usuarios",
+          "timestamp": "2025-10-17T03:24:10.596Z"
+        }
+      ]
+    }
+  ]
+}

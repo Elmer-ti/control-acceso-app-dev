@@ -544,6 +544,8 @@ class SupabaseUsersService {
    */
   async changeUserStatus(id: number, estado: 'activo' | 'inactivo' | 'bloqueado' | 'pendiente', updatedBy?: number): Promise<SupabaseResponse<SupabaseUser>> {
     try {
+      console.log('changeUserStatus - Parámetros:', { id, estado, updatedBy });
+      
       const { data: updatedUser, error } = await (this.supabase as any)
         .from('usuarios')
         .update({ 
@@ -572,6 +574,8 @@ class SupabaseUsersService {
           )
         `)
         .single();
+        
+      console.log('changeUserStatus - Resultado:', { updatedUser, error });
 
       if (error) {
         console.error('Error cambiando estado:', error);

@@ -1,34 +1,42 @@
 'use client';
-import { Menu as MenuIcon } from '@mui/icons-material';
-import { Box, Toolbar, IconButton, Drawer, useMediaQuery, useTheme, Backdrop } from '@mui/material';
+import { Box, Toolbar, Drawer, useMediaQuery, useTheme } from '@mui/material';
 import { useState, useEffect } from 'react';
 
 import Navbar from '@/app/components/layout/Navbar';
 import Sidebar from '@/app/components/layout/Sidebar';
+import HamburgerButton from '@/app/components/layout/HamburgerButton';
+import SidebarBackdrop from '@/app/components/layout/SidebarBackdrop';
 import ProtectedRoute from '@/app/components/auth/ProtectedRoute';
 import ErrorBoundary from '@/app/components/common/ErrorBoundary';
+import { useSidebar } from '@/app/lib/hooks/useSidebar';
+import { useAuth } from '@/app/context/AuthContext';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+  const { user } = useAuth();
+  
+  // Hook personalizado para manejar el sidebar
+  const { isOpen, toggle, close } = useSidebar();
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
+    toggle();
   };
-
 
   // Cerrar sidebar en mobile cuando se cambia de tamaño de pantalla
   useEffect(() => {
-    if (!isMobile && mobileOpen) {
+    if (!isMobile && (mobileOpen || isOpen)) {
       setMobileOpen(false);
+      close();
     }
-  }, [isMobile, mobileOpen]);
+  }, [isMobile, mobileOpen, isOpen, close]);
 
 
   return (
     <ProtectedRoute>
-      <Box sx={{ display: 'flex', minHeight: '100vh' }}>
+      <Box sx={{ display: 'flex', minHeight: '100vh' }} data-testid="main-layout">
         {/* Sidebar - SOLO MOBILE DRAWER */}
         <Box
           component="nav"
@@ -39,13 +47,13 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         >
           {/* Desktop Sidebar - SIEMPRE VISIBLE */}
           <Box sx={{ display: { xs: 'none', lg: 'block' } }}>
-            <Sidebar />
+            <Sidebar user={user} />
           </Box>
           
           {/* Mobile Drawer - SOLO EN MOBILE */}
           <Drawer
             variant="temporary"
-            open={mobileOpen}
+            open={mobileOpen || isOpen}
             onClose={handleDrawerToggle}
             ModalProps={{
               keepMounted: true,
@@ -62,30 +70,35 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                 zIndex: 1300,
                 // 🎨 TRANSICIONES SUAVES
                 transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                transform: mobileOpen ? 'translateX(0)' : 'translateX(-100%)',
+                transform: (mobileOpen || isOpen) ? 'translateX(0)' : 'translateX(-100%)',
               },
             }}
           >
             <Sidebar 
-              mobileOpen={mobileOpen}
+              mobileOpen={mobileOpen || isOpen}
               onMobileToggle={handleDrawerToggle}
+              user={user}
             />
           </Drawer>
         </Box>
 
-        {/* Mobile Overlay */}
-        {mobileOpen && isMobile && (
-          <Backdrop
-            open={mobileOpen}
-            onClick={handleDrawerToggle}
-            sx={{
-              zIndex: 1200,
-              backgroundColor: 'rgba(0, 0, 0, 0.5)',
-              backdropFilter: 'blur(4px)',
-              // 🎨 TRANSICIÓN SUAVE DEL OVERLAY
-              transition: 'opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-              opacity: mobileOpen ? 1 : 0,
-            }}
+        {/* Mobile Backdrop */}
+        <SidebarBackdrop
+          open={isMobile && (mobileOpen || isOpen)}
+          onClose={handleDrawerToggle}
+          zIndex={1200}
+          blur={true}
+          opacity={0.5}
+        />
+
+        {/* Hamburger Button - SOLO EN MOBILE */}
+        {isMobile && !(mobileOpen || isOpen) && (
+          <HamburgerButton
+            isOpen={mobileOpen || isOpen}
+            onToggle={handleDrawerToggle}
+            position="fixed"
+            size="medium"
+            showTooltip={true}
           />
         )}
 
@@ -100,51 +113,6 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             py: { xs: 1, sm: 1.5 },
           }}
         >
-          {/* Botón para abrir sidebar - SOLO EN MOBILE cuando está cerrado */}
-          {isMobile && !mobileOpen && (
-            <Box sx={{ 
-              position: 'fixed',
-              top: 20,
-              left: 20,
-              zIndex: 1300,
-              // 🎨 TRANSICIÓN DE ENTRADA/SUALIDA DEL BOTÓN
-              animation: 'fadeInScale 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-              '@keyframes fadeInScale': {
-                '0%': {
-                  opacity: 0,
-                  transform: 'scale(0.8) translateY(-10px)',
-                },
-                '100%': {
-                  opacity: 1,
-                  transform: 'scale(1) translateY(0)',
-                },
-              },
-            }}>
-              <IconButton
-                onClick={handleDrawerToggle}
-                sx={{ 
-                  bgcolor: 'primary.main',
-                  color: 'white',
-                  boxShadow: 3,
-                  '&:hover': { 
-                    bgcolor: 'primary.dark',
-                    transform: 'scale(1.1)',
-                    boxShadow: 6,
-                  },
-                  '&:active': {
-                    transform: 'scale(0.95)',
-                  },
-                  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                  p: 1.5,
-                  minWidth: 48,
-                  minHeight: 48,
-                }}
-              >
-                <MenuIcon sx={{ fontSize: 24 }} />
-              </IconButton>
-            </Box>
-          )}
-
           <Navbar />
           <Toolbar />
           <Box sx={{ mt: { xs: 1, sm: 1.5 } }}>

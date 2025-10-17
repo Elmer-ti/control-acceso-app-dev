@@ -1,91 +1,22 @@
 'use client';
 import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon } from '@mui/icons-material';
-import { Box, Card, Typography, Paper, Skeleton } from '@mui/material';
+import { Box, Typography, Paper, useTheme, useMediaQuery } from '@mui/material';
 import { useEffect, useMemo, useState, memo } from 'react';
 
 import dynamic from 'next/dynamic';
 import { useAuth } from '@/app/context/AuthContext';
 import { dashboardService } from '@/app/services/dashboard.service';
-// Lazy-load del HeatMap para reducir el bundle inicial del dashboard
-const HeatMap = dynamic(() => import('@/app/components/dashboard/HeatMap'), { ssr: false });
+import ResponsiveStatCard from '@/app/components/dashboard/ResponsiveStatCard';
+// Lazy-load del HeatMap responsivo
+const ResponsiveHeatMap = dynamic(() => import('@/app/components/dashboard/ResponsiveHeatMap'), { ssr: false });
 
-interface StatCardProps {
-  title: string;
-  value: number;
-  subtitle?: string;
-  icon: React.ReactNode;
-  color: string;
-  bgColor: string;
-}
-
-// 🚀 OPTIMIZACIÓN: Memoizar StatCard para evitar re-renderizados
-const StatCard = memo(function StatCard({ title, value, subtitle, icon, color, bgColor }: StatCardProps) {
-  return (
-    <Card 
-      sx={{ 
-        p: { xs: 2, sm: 2.5 }, 
-        height: '100%',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-        '&:hover': {
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-          transform: 'translateY(-2px)',
-        },
-        transition: 'all 0.3s ease',
-      }}
-    >
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Box>
-          <Typography 
-            variant="body2" 
-            color="text.secondary" 
-            sx={{ 
-              mb: 1,
-              fontSize: { xs: '0.75rem', sm: '0.875rem' }
-            }}
-          >
-            {title}
-          </Typography>
-          <Typography 
-            variant="h4" 
-            sx={{ 
-              fontWeight: 'bold', 
-              mb: 0.5,
-              fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
-            }}
-          >
-            {value}
-          </Typography>
-          {subtitle && (
-            <Typography 
-              variant="caption" 
-              color="text.secondary"
-              sx={{ fontSize: { xs: '0.65rem', sm: '0.75rem' } }}
-            >
-              {subtitle}
-            </Typography>
-          )}
-        </Box>
-        <Box
-          sx={{
-            width: { xs: 48, sm: 56 },
-            height: { xs: 48, sm: 56 },
-            borderRadius: 2,
-            bgcolor: bgColor,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: color,
-          }}
-        >
-          {icon}
-        </Box>
-      </Box>
-    </Card>
-  );
-});
 
 export default function DashboardPage() {
   const { token } = useAuth();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isTablet = useMediaQuery(theme.breakpoints.between('sm', 'md'));
+  
   const [stats, setStats] = useState({
     totalUsuarios: 0,
     totalResidentes: 0,
@@ -152,33 +83,52 @@ export default function DashboardPage() {
   ], [stats]);
 
   return (
-    <Box sx={{ px: { xs: 0, sm: 1 }, py: { xs: 0.5, sm: 1 } }}>
+    <Box sx={{ 
+      px: { xs: 0.5, sm: 1, md: 2 }, 
+      py: { xs: 0.5, sm: 1, md: 2 },
+      minHeight: '100vh',
+      // Optimizaciones para mobile
+      ...(isMobile && {
+        px: 0.5,
+        py: 0.5,
+        mx: 0,
+      }),
+    }}>
 
-      {/* Estadísticas */}
+      {/* Estadísticas Responsivas */}
       <Box sx={{ 
         display: 'grid', 
-        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, 
-        gap: { xs: 1.5, sm: 2 }, 
-        mb: { xs: 2, sm: 2.5 } 
+        gridTemplateColumns: { 
+          xs: '1fr', 
+          sm: 'repeat(2, 1fr)', 
+          lg: 'repeat(4, 1fr)' 
+        }, 
+        gap: { xs: 1, sm: 1.5, md: 2, lg: 3 }, 
+        mb: { xs: 1.5, sm: 2, md: 2.5 },
+        // Optimizaciones para mobile
+        ...(isMobile && {
+          gap: 0.75,
+          mb: 1,
+        }),
       }}>
         {loadingStats ? (
-          // 🚀 Skeleton mientras carga
+          // Skeleton loading responsivo
           <>
             {[1, 2, 3, 4].map((i) => (
-              <Card key={i} sx={{ p: { xs: 2, sm: 2.5 }, height: '100%' }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Box sx={{ flexGrow: 1 }}>
-                    <Skeleton variant="text" width="60%" height={20} />
-                    <Skeleton variant="text" width="40%" height={40} sx={{ mt: 1 }} />
-                  </Box>
-                  <Skeleton variant="circular" width={56} height={56} />
-                </Box>
-              </Card>
+              <ResponsiveStatCard
+                key={i}
+                title=""
+                value={0}
+                icon={<div />}
+                color="#000"
+                bgColor="#fff"
+                loading={true}
+              />
             ))}
           </>
         ) : (
           statsCards.map((card, index) => (
-            <StatCard
+            <ResponsiveStatCard
               key={index}
               title={card.title}
               value={card.value}
@@ -186,21 +136,35 @@ export default function DashboardPage() {
               icon={card.icon}
               color={card.color}
               bgColor={card.bgColor}
+              loading={false}
             />
           ))
         )}
       </Box>
 
-      {/* Mapa de Calor de Actividad */}
+      {/* Mapa de Calor Responsivo */}
       <Paper 
         sx={{ 
-          p: { xs: 1.5, sm: 2 }, 
-          mb: { xs: 2, sm: 2.5 },
-          borderRadius: 2,
-          boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+          p: { xs: 1, sm: 1.5, md: 2 }, 
+          borderRadius: { xs: 1.5, sm: 2, md: 3 },
+          boxShadow: { xs: '0 1px 3px rgba(0,0,0,0.1)', sm: '0 2px 8px rgba(0,0,0,0.15)' },
+          bgcolor: 'background.paper',
+          border: { xs: 'none', sm: '1px solid' },
+          borderColor: { xs: 'transparent', sm: 'divider' },
+          // Optimizaciones para mobile
+          ...(isMobile && {
+            p: 1,
+            borderRadius: 1.5,
+            boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+            mx: -0.5, // Extender ligeramente los bordes
+          }),
+          // Optimizaciones para desktop
+          ...(!isMobile && {
+            p: 1.5,
+          }),
         }}
       >
-        <HeatMap token={token || ''} />
+        <ResponsiveHeatMap token={token || ''} />
       </Paper>
 
     </Box>

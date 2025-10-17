@@ -40,6 +40,7 @@ function Navbar() {
     <AppBar 
       position="fixed" 
       elevation={1}
+      data-testid="navbar"
       sx={{ 
         width: { xs: '100%', lg: `calc(100% - ${drawerWidth}px)` }, 
         ml: { xs: 0, lg: `${drawerWidth}px` },

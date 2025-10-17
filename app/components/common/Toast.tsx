@@ -1,5 +1,5 @@
 'use client';
-import { useState, createContext, useContext, ReactNode } from 'react';
+import { useState, createContext, useContext, ReactNode, useRef } from 'react';
 
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
@@ -18,19 +18,30 @@ const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const timeoutsRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
 
   const showToast = (message: string, type: ToastType = 'info') => {
     const id = Date.now();
     setToasts((prev) => [...prev, { id, message, type }]);
 
     // Auto-dismiss after 4 seconds
-    setTimeout(() => {
+    const timeout = setTimeout(() => {
       setToasts((prev) => prev.filter((toast) => toast.id !== id));
+      timeoutsRef.current.delete(id);
     }, 4000);
+    
+    timeoutsRef.current.set(id, timeout);
   };
 
   const removeToast = (id: number) => {
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
+    
+    // Limpiar timeout si existe
+    const timeout = timeoutsRef.current.get(id);
+    if (timeout) {
+      clearTimeout(timeout);
+      timeoutsRef.current.delete(id);
+    }
   };
 
   const getIcon = (type: ToastType) => {

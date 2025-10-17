@@ -1,0 +1,17 @@
+{
+  "testResults": {
+    "total": 28,
+    "errors": 0,
+    "duration": "44s"
+  },
+  "status": "PASS",
+  "timestamp": "2025-10-17T03:24:10.993Z",
+  "environment": "development",
+  "recommendations": [
+    {
+      "type": "performance",
+      "priority": "high",
+      "message": "28 components failed responsive tests"
+    }
+  ]
+}

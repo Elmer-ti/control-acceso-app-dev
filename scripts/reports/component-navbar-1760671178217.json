@@ -1,0 +1,35 @@
+{
+  "component": "Navbar",
+  "timestamp": "2025-10-17T03:19:38.217Z",
+  "summary": {
+    "totalTests": 1,
+    "averageScore": 0,
+    "passedTests": 0,
+    "failedTests": 1
+  },
+  "results": [
+    {
+      "component": "Navbar",
+      "error": "Protocol error (Page.navigate): Cannot navigate to invalid URL",
+      "timestamp": "2025-10-17T03:19:38.183Z"
+    }
+  ],
+  "recommendations": [
+    {
+      "type": "performance",
+      "priority": "high",
+      "message": "1 viewports with low responsive scores. Review component design.",
+      "affectedViewports": [
+        null
+      ]
+    },
+    {
+      "type": "functionality",
+      "priority": "critical",
+      "message": "1 tests failed with errors. Check component implementation.",
+      "errors": [
+        "Protocol error (Page.navigate): Cannot navigate to invalid URL"
+      ]
+    }
+  ]
+}

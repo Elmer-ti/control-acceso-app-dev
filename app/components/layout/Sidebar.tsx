@@ -1,10 +1,33 @@
 'use client';
-import { Dashboard as DashboardIcon, Menu as MenuIcon, People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon, Assessment as AssessmentIcon, Security as SecurityIcon, Settings as SettingsIcon, Close as CloseIcon, BarChart as BarChartIcon } from '@mui/icons-material';
-import { Box, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Typography, IconButton, useMediaQuery, useTheme } from '@mui/material';
-import { useMemo, memo } from 'react';
-
-import Link from 'next/link';
+import { 
+  Dashboard as DashboardIcon, 
+  People as PeopleIcon, 
+  Home as HomeIcon, 
+  Book as BookIcon, 
+  MeetingRoom as MeetingRoomIcon, 
+  Assessment as AssessmentIcon, 
+  Security as SecurityIcon, 
+  Settings as SettingsIcon, 
+  BarChart as BarChartIcon,
+  Close as CloseIcon
+} from '@mui/icons-material';
+import { 
+  Box, 
+  Drawer, 
+  List, 
+  Typography, 
+  useMediaQuery, 
+  useTheme,
+  IconButton
+} from '@mui/material';
+import { useMemo, memo, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+
+import SidebarItem from './SidebarItem';
+import { useSidebar } from '@/app/lib/hooks/useSidebar';
+import { useOnClickOutside } from '@/app/lib/hooks/useOnClickOutside';
+import { useKeyPress } from '@/app/lib/hooks/useKeyPress';
+import { useLockBodyScroll } from '@/app/lib/hooks/useLockBodyScroll';
 
 const drawerWidth = 280;
 
@@ -24,12 +47,57 @@ const menuItems = [
 interface SidebarProps {
   mobileOpen?: boolean;
   onMobileToggle?: () => void;
+  user?: {
+    nombre?: string;
+    perfil?: { nombre?: string };
+  };
 }
 
-function Sidebar({ mobileOpen = false, onMobileToggle }: SidebarProps) {
+function Sidebar({ mobileOpen = false, onMobileToggle, user }: SidebarProps) {
   const pathname = usePathname();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  
+  // Hooks personalizados
+  const { isOpen, toggle, close } = useSidebar();
+  
+  // Bloquear scroll del body en mobile cuando está abierto
+  useLockBodyScroll(isMobile && (mobileOpen || isOpen));
+  
+  // Cerrar al hacer click fuera
+  useOnClickOutside(sidebarRef, () => {
+    if (isMobile && (mobileOpen || isOpen)) {
+      close();
+      if (onMobileToggle) onMobileToggle();
+    }
+  });
+  
+  // Cerrar con tecla Escape
+  useKeyPress('Escape', () => {
+    if (isMobile && (mobileOpen || isOpen)) {
+      close();
+      if (onMobileToggle) onMobileToggle();
+    }
+  });
+
+  // Función para manejar click en ítem del menú
+  const handleItemClick = () => {
+    if (isMobile) {
+      close();
+      if (onMobileToggle) onMobileToggle();
+    }
+  };
+
+  // Obtener iniciales del usuario
+  const getUserInitials = () => {
+    if (!user?.nombre) return 'U';
+    const names = user.nombre.split(' ');
+    if (names.length >= 2) {
+      return `${names[0][0]}${names[1][0]}`.toUpperCase();
+    }
+    return user.nombre[0].toUpperCase();
+  };
 
   // 🚀 OPTIMIZACIÓN: Memoizar estilos del drawer para evitar re-creación
   const drawerStyles = useMemo(() => ({
@@ -42,6 +110,12 @@ function Sidebar({ mobileOpen = false, onMobileToggle }: SidebarProps) {
       borderRight: '1px solid',
       borderColor: 'divider',
       zIndex: 0,
+      // 📱 OPTIMIZACIONES MOBILE
+      touchAction: 'pan-y', // Permitir scroll vertical en mobile
+      WebkitOverflowScrolling: 'touch', // Scroll suave en iOS
+      overscrollBehavior: 'contain', // Evitar scroll del body
+      // 🎨 TRANSICIONES SUAVES
+      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     },
   }), []);
 
@@ -49,147 +123,96 @@ function Sidebar({ mobileOpen = false, onMobileToggle }: SidebarProps) {
     <Drawer
       variant="permanent"
       sx={drawerStyles}
+      data-testid="sidebar"
     >
-      <Box sx={{ overflow: 'auto', pt: 0, px: { xs: 1, sm: 2 } }}>
-        {/* Botón hamburguesa - SOLO EN MOBILE */}
-        {isMobile && onMobileToggle && (
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'flex-end', 
-            p: 1,
-            borderBottom: '1px solid',
-            borderColor: 'divider',
-            // 🎨 TRANSICIÓN SUAVE DEL CONTENEDOR
-            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-          }}>
-            <IconButton
-              onClick={onMobileToggle}
-              sx={{ 
-                bgcolor: 'primary.main',
-                color: 'white',
-                '&:hover': { 
-                  bgcolor: 'primary.dark',
-                  transform: 'scale(1.1)',
-                  boxShadow: 4,
-                },
-                '&:active': {
-                  transform: 'scale(0.95)',
-                },
-                // 🎨 TRANSICIÓN SUAVE DEL ICONO
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                p: 1,
-                '& .MuiSvgIcon-root': {
-                  transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                }
-              }}
-            >
-              <Box sx={{
-                transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                transform: mobileOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-              }}>
-                {mobileOpen ? <CloseIcon /> : <MenuIcon />}
-              </Box>
-            </IconButton>
-          </Box>
-        )}
-
-        {/* Logo */}
+      <Box 
+        ref={sidebarRef}
+        sx={{ 
+          overflow: 'auto', 
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        {/* Header del Sidebar */}
         <Box sx={{ 
-          mb: { xs: 1, sm: 1.5 }, 
-          px: { xs: 1.5, sm: 2 }, 
-          py: { xs: 1, sm: 1.5 } 
+          px: 2,
+          py: 0,
+          borderBottom: '1px solid',
+          borderColor: 'divider',
+          flexShrink: 0,
+          minHeight: 64, // Altura mínima para alineación con Toolbar
         }}>
           <Box sx={{ 
             display: 'flex', 
             alignItems: 'center', 
-            gap: { xs: 0.5, sm: 1 }
+            justifyContent: 'space-between',
+            gap: 1,
+            py: 1.5, // Padding vertical interno
+            height: '100%',
           }}>
-            <SecurityIcon sx={{ 
-              color: 'primary.main', 
-              fontSize: { xs: 24, sm: 28, lg: 32 } 
-            }} />
-            <Typography 
-              variant="h5" 
-              sx={{ 
+            <Box sx={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: 1
+            }}>
+              <SecurityIcon sx={{ 
                 color: 'primary.main', 
-                fontWeight: 'bold',
-                letterSpacing: '-0.5px',
-                fontSize: { xs: '1.1rem', sm: '1.25rem', lg: '1.5rem' }
-              }}
-            >
-              ControlAcceso
-            </Typography>
+                fontSize: 32 
+              }} />
+              <Typography 
+                variant="h5" 
+                sx={{ 
+                  color: 'primary.main', 
+                  fontWeight: 'bold',
+                  letterSpacing: '-0.5px',
+                  fontSize: '1.5rem'
+                }}
+              >
+                ControlAcceso
+              </Typography>
+            </Box>
+            
+            {/* Botón de cerrar - Solo en mobile */}
+            {isMobile && onMobileToggle && (
+              <IconButton
+                onClick={onMobileToggle}
+                sx={{ 
+                  color: 'text.secondary',
+                  '&:hover': {
+                    bgcolor: 'action.hover',
+                    color: 'text.primary',
+                  },
+                  transition: 'all 0.3s ease',
+                }}
+                aria-label="Cerrar menú"
+              >
+                <CloseIcon />
+              </IconButton>
+            )}
           </Box>
-          {/* Línea de unión con el navbar */}
-          <Box 
-            sx={{ 
-              height: '1px', 
-              bgcolor: 'divider', 
-              mt: { xs: 1, sm: 1.5 },
-              mx: { xs: -1.5, sm: -2 }
-            }} 
-          />
         </Box>
 
         {/* Navigation Menu */}
-        <List sx={{ px: 0, pt: 0 }}>
-          {menuItems.map((item) => {
-            const isActive = pathname === item.href;
-            return (
-              <ListItem key={item.href} disablePadding sx={{ mb: 0.25 }}>
-                <ListItemButton
-                  component={Link}
-                  href={item.href}
-                  sx={{
-                    borderRadius: 1,
-                    py: { xs: 0.75, sm: 1 },
-                    px: { xs: 1.5, sm: 2 },
-                    bgcolor: isActive ? 'primary.main' : 'transparent',
-                    color: isActive ? 'white' : 'text.primary',
-                    '&:hover': {
-                      bgcolor: isActive ? 'primary.dark' : 'action.hover',
-                      transform: 'translateX(4px)',
-                      boxShadow: isActive ? 2 : 1,
-                    },
-                    // 🎨 TRANSICIONES SUAVES DE LOS ELEMENTOS DEL MENÚ
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    position: 'relative',
-                    '&::before': {
-                      content: '""',
-                      position: 'absolute',
-                      left: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: isActive ? '4px' : '0px',
-                      bgcolor: 'primary.main',
-                      borderRadius: '0 2px 2px 0',
-                      transition: 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    },
-                  }}
-                >
-                  <ListItemIcon 
-                    sx={{ 
-                      color: isActive ? 'white' : 'text.secondary',
-                      minWidth: { xs: 32, sm: 40 },
-                      '& .MuiSvgIcon-root': {
-                        fontSize: { xs: '1.1rem', sm: '1.25rem' }
-                      }
-                    }}
-                  >
-                    {item.icon}
-                  </ListItemIcon>
-                  <ListItemText 
-                    primary={item.label}
-                    primaryTypographyProps={{
-                      fontWeight: isActive ? 600 : 500,
-                      fontSize: { xs: '0.85rem', sm: '0.95rem' }
-                    }}
-                  />
-                </ListItemButton>
-              </ListItem>
-            );
-          })}
-        </List>
+        <Box sx={{ 
+          flexGrow: 1, 
+          p: 2,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 0.5,
+        }}>
+          {menuItems.map((item) => (
+            <SidebarItem
+              key={item.href}
+              icon={item.icon}
+              label={item.label}
+              href={item.href}
+              onClick={handleItemClick}
+              isActive={pathname === item.href}
+            />
+          ))}
+        </Box>
+
       </Box>
     </Drawer>
   );

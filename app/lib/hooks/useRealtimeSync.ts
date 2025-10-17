@@ -83,7 +83,7 @@ export function useRealtimeSync(options: RealtimeSyncOptions = {}) {
         }, reconnectDelay * reconnectAttempts.current);
       }
     }
-  }, [enabled, onDataChange, onConnectionChange, onError]);
+  }, [enabled]);
 
   const disconnect = useCallback(() => {
     if (subscriptionRef.current) {
@@ -102,7 +102,7 @@ export function useRealtimeSync(options: RealtimeSyncOptions = {}) {
     }));
 
     onConnectionChange?.(false);
-  }, [onConnectionChange]);
+  }, []);
 
   const reconnect = useCallback(() => {
     disconnect();
@@ -121,14 +121,14 @@ export function useRealtimeSync(options: RealtimeSyncOptions = {}) {
     return () => {
       disconnect();
     };
-  }, [enabled, connect, disconnect]);
+  }, [enabled]);
 
   // Limpieza al desmontar
   useEffect(() => {
     return () => {
       disconnect();
     };
-  }, [disconnect]);
+  }, []);
 
   return {
     ...state,

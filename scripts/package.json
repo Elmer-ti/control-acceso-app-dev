@@ -1,0 +1,29 @@
+{
+  "name": "controlacceso-responsive-testing",
+  "version": "1.0.0",
+  "description": "Responsive testing suite for ControlAcceso V2",
+  "main": "responsive-testing.js",
+  "scripts": {
+    "test:responsive": "node responsive-testing.js",
+    "test:component": "node component-responsive-test.js",
+    "test:automated": "node automated-responsive-test.js",
+    "test:all": "npm run test:responsive && npm run test:component && npm run test:automated",
+    "install-deps": "npm install puppeteer"
+  },
+  "dependencies": {
+    "puppeteer": "^21.11.0"
+  },
+  "devDependencies": {
+    "jest": "^29.0.0",
+    "jest-puppeteer": "^9.0.0"
+  },
+  "keywords": [
+    "responsive",
+    "testing",
+    "puppeteer",
+    "mobile",
+    "accessibility"
+  ],
+  "author": "ControlAcceso Team",
+  "license": "MIT"
+}

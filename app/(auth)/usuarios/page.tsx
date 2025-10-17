@@ -16,7 +16,7 @@ function UsuariosPage() {
   const [showForm, setShowForm] = useState(false);
   const [selectedUser, setSelectedUser] = useState<SupabaseUser | null>(null);
   const [formMode, setFormMode] = useState<'create' | 'edit'>('create');
-  // // const [refreshTrigger, setRefreshTrigger] = useState(0); // Comentado: variable no utilizada // Comentado: variable no utilizada
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   // Handlers para la tabla
   const handleCreateUser = useCallback(() => {
@@ -43,7 +43,7 @@ function UsuariosPage() {
         
         if (response.success) {
           showToast('Usuario eliminado exitosamente', 'success');
-          // setRefreshTrigger(prev => prev + 1); // Trigger refresh - comentado
+          setRefreshTrigger(prev => prev + 1);
         } else {
           showToast(response.error || 'Error al eliminar usuario', 'error');
         }
@@ -55,22 +55,29 @@ function UsuariosPage() {
   }, [token, user?.id, showToast]);
 
   const handleStatusChange = useCallback(async (id: number, status: string) => {
+    console.log('handleStatusChange llamado:', { id, status, token: !!token, userId: user?.id });
+    
     if (!token) {
       showToast('No hay sesión activa', 'error');
       return;
     }
 
     try {
+      console.log('Llamando a changeUserStatus...');
       const response = await supabaseUsersService.changeUserStatus(
         id, 
         status as 'activo' | 'inactivo' | 'bloqueado' | 'pendiente',
         user?.id
       );
       
+      console.log('Respuesta de changeUserStatus:', response);
+      
       if (response.success) {
         showToast(`Usuario ${status} exitosamente`, 'success');
-        // setRefreshTrigger(prev => prev + 1); // Trigger refresh - comentado
+        // No necesitamos refreshTrigger porque ya se actualizó optimistamente
+        // setRefreshTrigger(prev => prev + 1);
       } else {
+        console.error('Error en changeUserStatus:', response.error);
         showToast(response.error || 'Error al cambiar estado', 'error');
       }
     } catch (error) {
@@ -82,7 +89,7 @@ function UsuariosPage() {
   const handleFormSave = useCallback(() => {
     setShowForm(false);
     setSelectedUser(null);
-    // setRefreshTrigger(prev => prev + 1); // Trigger refresh - comentado
+    setRefreshTrigger(prev => prev + 1);
   }, []);
 
   const handleFormClose = useCallback(() => {
@@ -107,6 +114,7 @@ function UsuariosPage() {
         onCreateUser={handleCreateUser}
         onDeleteUser={handleDeleteUser}
         onStatusChange={handleStatusChange}
+        refreshTrigger={refreshTrigger}
       />
 
       <UsuarioForm

@@ -1,6 +1,36 @@
 'use client';
 
-import { VisitaExterna } from '@/app/services/visitas-externas.service'; // Comentado: imports no utilizados
+import React, { memo } from 'react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Typography,
+  Box,
+  IconButton,
+  Tooltip,
+  Chip,
+  useMediaQuery,
+  useTheme,
+  Card,
+  CardContent,
+  Avatar,
+  Divider
+} from '@mui/material';
+import {
+  Visibility as VisibilityIcon,
+  ExitToApp as ExitToAppIcon,
+  Person as PersonIcon,
+  Business as BusinessIcon,
+  DirectionsCar as DirectionsCarIcon,
+  Schedule as ScheduleIcon
+} from '@mui/icons-material';
+
+import { VisitaExterna } from '@/app/services/visitas-externas.service';
 
 interface VisitasExternasTableProps {
   visitas: VisitaExterna[];
@@ -8,18 +38,21 @@ interface VisitasExternasTableProps {
   onRegistrarSalida: (id: number) => void;
 }
 
-export default function VisitasExternasTable({ 
+function VisitasExternasTable({ 
   visitas, 
   onEdit, 
   onRegistrarSalida 
 }: VisitasExternasTableProps) {
-  const getEstadoBadge = (estado: string) => {
-    const badges: Record<string, string> = {
-      activa: 'bg-green-100 text-green-800',
-      completada: 'bg-gray-100 text-gray-800',
-      cancelada: 'bg-red-100 text-red-800',
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+
+  const getEstadoColor = (estado: string) => {
+    const colors: Record<string, 'success' | 'default' | 'error' | 'warning'> = {
+      activa: 'success',
+      completada: 'default',
+      cancelada: 'error',
     };
-    return badges[estado] || 'bg-gray-100 text-gray-800';
+    return colors[estado] || 'default';
   };
 
   const getEstadoLabel = (estado: string) => {
@@ -31,106 +64,330 @@ export default function VisitasExternasTable({
     return labels[estado] || estado;
   };
 
-  return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-blue-600 text-white">
-            <tr>
-              <th className="px-6 py-3 text-left text-sm font-medium">Nombre Completo</th>
-              <th className="px-6 py-3 text-left text-sm font-medium">Documento</th>
-              <th className="px-6 py-3 text-left text-sm font-medium">Empresa</th>
-              <th className="px-6 py-3 text-left text-sm font-medium">Vehículo</th>
-              <th className="px-6 py-3 text-left text-sm font-medium">Fecha Ingreso</th>
-              <th className="px-6 py-3 text-left text-sm font-medium">Fecha Salida</th>
-              <th className="px-6 py-3 text-left text-sm font-medium">Estado</th>
-              <th className="px-6 py-3 text-left text-sm font-medium">Acciones</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200">
-            {visitas.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="px-6 py-12 text-center text-gray-500">
-                  <div className="flex flex-col items-center">
-                    <svg className="w-12 h-12 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
-                    </svg>
-                    <p className="text-lg font-medium text-gray-900 mb-2">No se encontraron visitas externas</p>
-                    <p className="text-sm text-gray-500">Intenta ajustar los filtros o crear una nueva visita externa</p>
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              visitas.map((visita) => (
-                <tr key={visita.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 text-sm text-gray-900">{visita.nombre_completo}</td>
-                  <td className="px-6 py-4 text-sm text-gray-600">
-                    {visita.tipo_documento} {visita.documento}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-600">
-                    {visita.empresa || '-'}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-600">
-                    {visita.vehiculo_placa ? (
-                      <div>
-                        <div className="font-medium">{visita.vehiculo_placa}</div>
-                        <div className="text-xs text-gray-500">{visita.vehiculo_modelo}</div>
-                      </div>
-                    ) : '-'}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-600">
-                    <div>{visita.fecha_entrada}</div>
-                    {visita.hora_entrada && (
-                      <div className="text-xs text-gray-500">{visita.hora_entrada}</div>
-                    )}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-600">
-                    {visita.fecha_salida ? (
-                      <div>
-                        <div>{visita.fecha_salida}</div>
-                        {visita.hora_salida && (
-                          <div className="text-xs text-gray-500">{visita.hora_salida}</div>
-                        )}
-                      </div>
-                    ) : '-'}
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getEstadoBadge(visita.estado)}`}>
-                      {getEstadoLabel(visita.estado)}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={() => onEdit(visita)}
-                        className="text-blue-600 hover:text-blue-800"
-                        title="Ver detalles"
+  // Vista móvil con cards
+  if (isMobile) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {visitas.length === 0 ? (
+          <Card sx={{ p: 4, textAlign: 'center' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+              <PersonIcon sx={{ fontSize: 48, color: 'text.secondary' }} />
+              <Typography variant="h6" color="text.secondary">
+                No se encontraron visitas externas
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Intenta ajustar los filtros o crear una nueva visita externa
+              </Typography>
+            </Box>
+          </Card>
+        ) : (
+          visitas.map((visita) => (
+            <Card key={visita.id} sx={{ overflow: 'visible' }}>
+              <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+                {/* Header con nombre y estado */}
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <Avatar sx={{ bgcolor: 'primary.main', width: 40, height: 40 }}>
+                      <PersonIcon />
+                    </Avatar>
+                    <Box>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>
+                        {visita.nombre_completo}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {visita.tipo_documento} {visita.documento}
+                      </Typography>
+                    </Box>
+                  </Box>
+                  <Chip
+                    label={getEstadoLabel(visita.estado)}
+                    color={getEstadoColor(visita.estado)}
+                    size="small"
+                    sx={{ fontSize: '0.75rem' }}
+                  />
+                </Box>
+
+                <Divider sx={{ my: 1.5 }} />
+
+                {/* Información detallada */}
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                  {visita.empresa && (
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <BusinessIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                      <Typography variant="body2" color="text.secondary">
+                        {visita.empresa}
+                      </Typography>
+                    </Box>
+                  )}
+
+                  {visita.vehiculo_placa && (
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <DirectionsCarIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                      <Typography variant="body2" color="text.secondary">
+                        {visita.vehiculo_placa} {visita.vehiculo_modelo && `- ${visita.vehiculo_modelo}`}
+                      </Typography>
+                    </Box>
+                  )}
+
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <ScheduleIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                    <Typography variant="body2" color="text.secondary">
+                      Entrada: {visita.fecha_entrada} {visita.hora_entrada && `- ${visita.hora_entrada}`}
+                    </Typography>
+                  </Box>
+
+                  {visita.fecha_salida && (
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <ScheduleIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                      <Typography variant="body2" color="text.secondary">
+                        Salida: {visita.fecha_salida} {visita.hora_salida && `- ${visita.hora_salida}`}
+                      </Typography>
+                    </Box>
+                  )}
+                </Box>
+
+                {/* Acciones */}
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 2 }}>
+                  <Tooltip title="Ver detalles">
+                    <IconButton
+                      size="small"
+                      color="primary"
+                      onClick={() => onEdit(visita)}
+                    >
+                      <VisibilityIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                  {visita.estado === 'activa' && visita.id && (
+                    <Tooltip title="Registrar salida">
+                      <IconButton
+                        size="small"
+                        color="success"
+                        onClick={() => onRegistrarSalida(visita.id!)}
                       >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                      </button>
-                      {visita.estado === 'activa' && visita.id && (
-                        <button
-                          onClick={() => onRegistrarSalida(visita.id!)}
-                          className="text-green-600 hover:text-green-800"
-                          title="Registrar salida"
-                        >
-                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                          </svg>
-                        </button>
+                        <ExitToAppIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                </Box>
+              </CardContent>
+            </Card>
+          ))
+        )}
+      </Box>
+    );
+  }
+
+  // Vista desktop con tabla
+  return (
+    <TableContainer 
+      component={Paper}
+      data-testid="visitas-table"
+      sx={{ 
+        overflowX: 'auto',
+        // 📱 OPTIMIZACIONES MOBILE
+        touchAction: 'pan-x', // Permitir scroll horizontal en mobile
+        WebkitOverflowScrolling: 'touch', // Scroll suave en iOS
+        '& .MuiTable-root': {
+          minWidth: { xs: 800, sm: 'auto' }
+        },
+        // Mejorar scroll en mobile
+        '&::-webkit-scrollbar': {
+          height: { xs: 6, sm: 8 },
+        },
+        '&::-webkit-scrollbar-track': {
+          backgroundColor: 'rgba(0,0,0,0.1)',
+          borderRadius: 3,
+        },
+        '&::-webkit-scrollbar-thumb': {
+          backgroundColor: 'rgba(0,0,0,0.3)',
+          borderRadius: 3,
+          '&:hover': {
+            backgroundColor: 'rgba(0,0,0,0.5)',
+          },
+        },
+      }}
+    >
+      <Table stickyHeader>
+        <TableHead>
+          <TableRow>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Nombre Completo
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Documento
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Empresa
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Vehículo
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Fecha Ingreso
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Fecha Salida
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Estado
+            </TableCell>
+            <TableCell align="center" sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Acciones
+            </TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {visitas.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={8} align="center" sx={{ py: 8 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                  <PersonIcon sx={{ fontSize: 48, color: 'text.secondary' }} />
+                  <Typography variant="h6" color="text.secondary">
+                    No se encontraron visitas externas
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Intenta ajustar los filtros o crear una nueva visita externa
+                  </Typography>
+                </Box>
+              </TableCell>
+            </TableRow>
+          ) : (
+            visitas.map((visita) => (
+              <TableRow key={visita.id} hover>
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <Avatar sx={{ bgcolor: 'primary.main', width: 32, height: 32 }}>
+                      <PersonIcon fontSize="small" />
+                    </Avatar>
+                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                      {visita.nombre_completo}
+                    </Typography>
+                  </Box>
+                </TableCell>
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Typography variant="body2" color="text.secondary">
+                    {visita.tipo_documento} {visita.documento}
+                  </Typography>
+                </TableCell>
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Typography variant="body2" color="text.secondary">
+                    {visita.empresa || '-'}
+                  </Typography>
+                </TableCell>
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  {visita.vehiculo_placa ? (
+                    <Box>
+                      <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                        {visita.vehiculo_placa}
+                      </Typography>
+                      {visita.vehiculo_modelo && (
+                        <Typography variant="caption" color="text.secondary">
+                          {visita.vehiculo_modelo}
+                        </Typography>
                       )}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+                    </Box>
+                  ) : (
+                    <Typography variant="body2" color="text.secondary">-</Typography>
+                  )}
+                </TableCell>
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Typography variant="body2" color="text.secondary">
+                    {visita.fecha_entrada}
+                  </Typography>
+                  {visita.hora_entrada && (
+                    <Typography variant="caption" color="text.secondary">
+                      {visita.hora_entrada}
+                    </Typography>
+                  )}
+                </TableCell>
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  {visita.fecha_salida ? (
+                    <Box>
+                      <Typography variant="body2" color="text.secondary">
+                        {visita.fecha_salida}
+                      </Typography>
+                      {visita.hora_salida && (
+                        <Typography variant="caption" color="text.secondary">
+                          {visita.hora_salida}
+                        </Typography>
+                      )}
+                    </Box>
+                  ) : (
+                    <Typography variant="body2" color="text.secondary">-</Typography>
+                  )}
+                </TableCell>
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Chip
+                    label={getEstadoLabel(visita.estado)}
+                    color={getEstadoColor(visita.estado)}
+                    size="small"
+                    sx={{ fontSize: '0.75rem' }}
+                  />
+                </TableCell>
+                <TableCell align="center" sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.5 }}>
+                    <Tooltip title="Ver detalles">
+                      <IconButton
+                        size="small"
+                        color="primary"
+                        onClick={() => onEdit(visita)}
+                      >
+                        <VisibilityIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    {visita.estado === 'activa' && visita.id && (
+                      <Tooltip title="Registrar salida">
+                        <IconButton
+                          size="small"
+                          color="success"
+                          onClick={() => onRegistrarSalida(visita.id!)}
+                        >
+                          <ExitToAppIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                  </Box>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </TableContainer>
   );
 }
+
+export default memo(VisitasExternasTable);
 
