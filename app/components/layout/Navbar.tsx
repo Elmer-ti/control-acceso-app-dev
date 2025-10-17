@@ -1,5 +1,5 @@
 'use client';
-import { AccountCircle, Settings, Logout, KeyboardArrowDown as KeyboardArrowDownIcon } from '@mui/icons-material';
+import { AccountCircle, Settings, Logout, KeyboardArrowDown } from '@mui/icons-material';
 import { AppBar, Box, Toolbar, Typography, Avatar, Menu, MenuItem, Divider, ListItemIcon } from '@mui/material';
 import { useState, memo, useCallback } from 'react';
 
@@ -99,7 +99,7 @@ function Navbar() {
               {user?.perfil?.nombre || 'Usuario'}
             </Typography>
           </Box>
-          <KeyboardArrowDownIcon 
+          <KeyboardArrowDown 
             sx={{ 
               color: 'text.secondary',
               fontSize: { xs: '1rem', sm: '1.25rem' }

@@ -6,7 +6,6 @@ import {
   Alert, 
   useTheme, 
   useMediaQuery,
-  Paper,
   Chip
 } from '@mui/material';
 import { useEffect, useState, memo } from 'react';
@@ -29,7 +28,6 @@ interface HeatMapData {
 const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveHeatMapProps) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const isTablet = useMediaQuery(theme.breakpoints.between('sm', 'md'));
   
   const [heatMapData, setHeatMapData] = useState<HeatMapData[]>([]);
   const [loading, setLoading] = useState(true);

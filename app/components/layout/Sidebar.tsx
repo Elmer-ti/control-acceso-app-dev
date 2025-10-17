@@ -14,7 +14,6 @@ import {
 import { 
   Box, 
   Drawer, 
-  List, 
   Typography, 
   useMediaQuery, 
   useTheme,
@@ -47,20 +46,16 @@ const menuItems = [
 interface SidebarProps {
   mobileOpen?: boolean;
   onMobileToggle?: () => void;
-  user?: {
-    nombre?: string;
-    perfil?: { nombre?: string };
-  };
 }
 
-function Sidebar({ mobileOpen = false, onMobileToggle, user }: SidebarProps) {
+function Sidebar({ mobileOpen = false, onMobileToggle }: SidebarProps) {
   const pathname = usePathname();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
   const sidebarRef = useRef<HTMLDivElement>(null);
   
   // Hooks personalizados
-  const { isOpen, toggle, close } = useSidebar();
+  const { isOpen, close } = useSidebar();
   
   // Bloquear scroll del body en mobile cuando está abierto
   useLockBodyScroll(isMobile && (mobileOpen || isOpen));
@@ -89,15 +84,6 @@ function Sidebar({ mobileOpen = false, onMobileToggle, user }: SidebarProps) {
     }
   };
 
-  // Obtener iniciales del usuario
-  const getUserInitials = () => {
-    if (!user?.nombre) return 'U';
-    const names = user.nombre.split(' ');
-    if (names.length >= 2) {
-      return `${names[0][0]}${names[1][0]}`.toUpperCase();
-    }
-    return user.nombre[0].toUpperCase();
-  };
 
   // 🚀 OPTIMIZACIÓN: Memoizar estilos del drawer para evitar re-creación
   const drawerStyles = useMemo(() => ({

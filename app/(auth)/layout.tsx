@@ -9,13 +9,11 @@ import SidebarBackdrop from '@/app/components/layout/SidebarBackdrop';
 import ProtectedRoute from '@/app/components/auth/ProtectedRoute';
 import ErrorBoundary from '@/app/components/common/ErrorBoundary';
 import { useSidebar } from '@/app/lib/hooks/useSidebar';
-import { useAuth } from '@/app/context/AuthContext';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
-  const { user } = useAuth();
   
   // Hook personalizado para manejar el sidebar
   const { isOpen, toggle, close } = useSidebar();
@@ -47,7 +45,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         >
           {/* Desktop Sidebar - SIEMPRE VISIBLE */}
           <Box sx={{ display: { xs: 'none', lg: 'block' } }}>
-            <Sidebar user={user} />
+            <Sidebar />
           </Box>
           
           {/* Mobile Drawer - SOLO EN MOBILE */}
@@ -77,7 +75,6 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <Sidebar 
               mobileOpen={mobileOpen || isOpen}
               onMobileToggle={handleDrawerToggle}
-              user={user}
             />
           </Drawer>
         </Box>
