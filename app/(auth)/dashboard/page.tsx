@@ -1,6 +1,6 @@
 'use client';
 import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon } from '@mui/icons-material';
-import { Box, Typography, Paper, useTheme, useMediaQuery } from '@mui/material';
+import { Box, Paper, useTheme, useMediaQuery } from '@mui/material';
 import { useEffect, useMemo, useState, memo } from 'react';
 
 import dynamic from 'next/dynamic';
