@@ -1,7 +1,6 @@
 'use client';
-import { useErrorHandler } from '@/app/lib/hooks/useErrorHandler';
-import { Error as ErrorIcon, Refresh as RefreshIcon, Home as HomeIcon, RefreshIcon, HomeIcon, ErrorIcon } from '@mui/icons-material';
-import { Box, Button, Typography, Paper, Alert, AlertTitle, Stack } from '@mui/material';
+import { Error as ErrorIcon, Refresh as RefreshIcon, Home as HomeIcon } from '@mui/icons-material';
+import { Box, Button, Typography, Paper, Alert, AlertTitle } from '@mui/material';
 import { Component, ReactNode, ErrorInfo } from 'react';
 
 
@@ -262,17 +261,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 }
 
-/**
- * 🚀 OPTIMIZACIÓN: Hook para usar Error Boundary en componentes funcionales
- */
-export function useErrorHandler() {
-  return (error: Error, errorInfo?: { componentStack?: string }) => {
-    console.error('Error caught by useErrorHandler:', error, errorInfo);
-    
-    // Aquí se puede integrar con servicios de monitoreo
-    // reportError(error, errorInfo);
-  };
-}
 
 /**
  * 🚀 OPTIMIZACIÓN: HOC para envolver componentes con Error Boundary

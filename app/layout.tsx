@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
-// import { AuthProvider } from "./context/AuthContext"; // Comentado: imports no utilizados
-// import { ToastProvider } from "./components/common/Toast"; // Comentado: imports no utilizados
+import { AuthProvider } from "./context/AuthContext";
+import { ToastProvider } from "./components/common/Toast";
 import SupabaseErrorBoundary from "./components/common/SupabaseErrorBoundary";
-// import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter'; // Comentado: imports no utilizados
-// import { ThemeProvider } from '@mui/material/styles'; // Comentado: imports no utilizados
+import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
+import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import theme from './lib/theme';
 

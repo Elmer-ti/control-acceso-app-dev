@@ -3,8 +3,7 @@
  * Migrado desde backend/src/controllers/userController.js (getRoles)
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-// import { NextResponse } from 'next/server'; // Comentado: imports no utilizados
+import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabase';
 
 // GET /api/roles - Obtener todos los roles disponibles

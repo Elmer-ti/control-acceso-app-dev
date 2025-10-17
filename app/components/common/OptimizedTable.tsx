@@ -1,7 +1,4 @@
 'use client';
-import { Box, Typography, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
-import { memo, useMemo } from 'react';
-
 import {
   Table,
   TableBody,
@@ -13,6 +10,7 @@ import {
   Typography,
   Box,
 } from '@mui/material';
+import { memo, useMemo } from 'react';
 
 interface Column {
   key: string;

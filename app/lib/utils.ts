@@ -2,7 +2,7 @@
  * Funciones Utilitarias Generales
  */
 
-// import { type ClassValue, clsx } from 'clsx'; // Comentado: imports no utilizados
+import { type ClassValue, clsx } from 'clsx';
 
 /**
  * Combina clases de Tailwind CSS (para usar con cn)

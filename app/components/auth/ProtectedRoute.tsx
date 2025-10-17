@@ -1,8 +1,8 @@
 'use client';
 import { useEffect } from 'react';
 
-// import { useRouter } from 'next/navigation'; // Comentado: imports no utilizados
-// import { useAuth } from '@/app/context/AuthContext'; // Comentado: imports no utilizados
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/app/context/AuthContext';
 import PageLoader from '@/app/components/common/PageLoader';
 
 interface ProtectedRouteProps {

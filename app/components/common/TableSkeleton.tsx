@@ -1,7 +1,4 @@
 'use client';
-import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
-import { memo } from 'react';
-
 import {
   Table,
   TableBody,
@@ -12,6 +9,7 @@ import {
   Skeleton,
   Paper,
 } from '@mui/material';
+import { memo } from 'react';
 
 interface TableSkeletonProps {
   rows?: number;

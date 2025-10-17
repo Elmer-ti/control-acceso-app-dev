@@ -4,8 +4,6 @@
  */
 
 import { supabaseAdmin } from '@/app/lib/supabase';
-// import { supabaseAdmin, supabase } from '@/app/lib/supabase'; // Comentado: imports no utilizados
-// import { Usuario } from '@/app/types/database'; // Comentado: imports no utilizados
 
 export interface SupabaseUser {
   id: number;

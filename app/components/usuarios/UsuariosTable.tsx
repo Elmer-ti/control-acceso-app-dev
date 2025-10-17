@@ -56,9 +56,9 @@ interface UsuariosTableProps {
 }
 
 function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange }: UsuariosTableProps) {
-  const { token, user } = useAuth();
+  const { token } = useAuth();
   const { showToast } = useToast();
-  const { handleApiError, handleNetworkError } = useErrorHandler();
+  const { handleApiError } = useErrorHandler();
   
   // Estados principales
   const [usuarios, setUsuarios] = useState<SupabaseUser[]>([]);
@@ -76,7 +76,6 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange 
   
   // Estados de datos auxiliares
   const [roles, setRoles] = useState<any[]>([]);
-  const [perfiles, setPerfiles] = useState<any[]>([]);
   const [stats, setStats] = useState({
     total: 0,
     activos: 0,
@@ -144,9 +143,9 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange 
       }
       
       if (perfilesResponse.success) {
-        setPerfiles(perfilesResponse.data || []);
+        // setPerfiles(perfilesResponse.data || []);
       } else {
-        handleApiError(perfilesResponse.error, 'cargar perfiles');
+        handleApiError(perfilesResponse.error, 'cargar perfiles');      
       }
       
       // Cargar usuarios
@@ -209,7 +208,7 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange 
     showToast('Datos actualizados', 'info');
   };
   
-  const handlePageChange = (event: React.ChangeEvent<unknown>, value: number) => {
+  const handlePageChange = (_event: React.ChangeEvent<unknown>, value: number) => {
     setPage(value);
   };
   

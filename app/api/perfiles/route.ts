@@ -3,8 +3,7 @@
  * Migrado desde backend/src/controllers/userController.js (getProfiles)
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-// import { NextResponse } from 'next/server'; // Comentado: imports no utilizados
+import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabase';
 
 // GET /api/perfiles - Obtener todos los perfiles disponibles

@@ -3,7 +3,7 @@
  * Solución temporal hasta generar tipos automáticos desde la BD
  */
 
-// import { supabaseAdmin } from './supabase'; // Comentado: imports no utilizados
+import { supabaseAdmin } from './supabase';
 
 type QueryBuilder = any;
 

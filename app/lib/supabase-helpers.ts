@@ -3,7 +3,7 @@
  * Solución temporal hasta generar tipos desde la base de datos
  */
 
-// import { supabaseAdmin } from './supabase'; // Comentado: imports no utilizados
+import { supabaseAdmin } from './supabase';
 
 export const db = {
   // Helper genérico para queries

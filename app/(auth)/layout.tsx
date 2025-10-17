@@ -1,6 +1,6 @@
 'use client';
 import { Menu as MenuIcon } from '@mui/icons-material';
-import { Box, Toolbar, IconButton, Drawer, useMediaQuery, useTheme, Backdrop, Button } from '@mui/material';
+import { Box, Toolbar, IconButton, Drawer, useMediaQuery, useTheme, Backdrop } from '@mui/material';
 import { useState, useEffect } from 'react';
 
 import Navbar from '@/app/components/layout/Navbar';

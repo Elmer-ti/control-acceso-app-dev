@@ -1,5 +1,4 @@
 'use client';
-import { Box, Table } from '@mui/material';
 
 import { VisitaExterna } from '@/app/services/visitas-externas.service'; // Comentado: imports no utilizados
 

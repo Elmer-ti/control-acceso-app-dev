@@ -3,8 +3,7 @@
  * Configuración para conectar con la base de datos PostgreSQL administrada
  */
 
-import { supabaseAdmin } from '@/app/lib/supabase';
-// import { createClient } from '@supabase/supabase-js'; // Comentado: imports no utilizados
+import { createClient } from '@supabase/supabase-js';
 
 // Validar variables de entorno
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://dokosvvtuzfggidilycs.supabase.co';

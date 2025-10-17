@@ -1,9 +1,9 @@
 'use client';
-import { Settings as SettingsIcon, Security as SecurityIcon, Notifications as NotificationsIcon, Storage as StorageIcon, Backup as BackupIcon, Restore as RestoreIcon, Save as SaveIcon, Refresh as RefreshIcon, Add as AddIcon, SecurityIcon, RefreshIcon, SettingsIcon } from '@mui/icons-material';
+import { Settings as SettingsIcon, Security as SecurityIcon, Notifications as NotificationsIcon, Storage as StorageIcon, Backup as BackupIcon, Restore as RestoreIcon, Save as SaveIcon, Refresh as RefreshIcon, Add as AddIcon } from '@mui/icons-material';
 import { Box, Card, Typography, Paper, Button, FormControl, Select, MenuItem, TextField, Switch, FormControlLabel, Alert, Skeleton, Tabs, Tab, List, ListItem, ListItemText, ListItemIcon, ListItemSecondaryAction, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, Chip, Tooltip } from '@mui/material';
 import { useEffect, useState } from 'react';
 
-// import { useAuth } from '@/app/context/AuthContext'; // Comentado: imports no utilizados
+import { useAuth } from '@/app/context/AuthContext';
 
 interface ConfigSection {
   id: string;

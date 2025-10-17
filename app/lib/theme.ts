@@ -1,7 +1,6 @@
 'use client';
 
-// import { Button, Card, Paper, TextField } from '@mui/material';
-import { createTheme } from '@mui/material/styles'; // Comentado: imports no utilizados
+import { createTheme } from '@mui/material/styles';
 
 // Theme personalizado según las especificaciones de ControlAcceso
 const theme = createTheme({

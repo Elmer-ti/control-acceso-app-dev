@@ -1,11 +1,11 @@
 'use client';
 ;
-import { Box, Typography, Button, Alert, CircularProgress, Dialog, DialogTitle, DialogContent, DialogActions, Grid, TextField, Select, MenuItem, FormControl, InputLabel, Chip } from '@mui/material';
-import { useState, useEffect, useCallback, memo } from 'react';
+import { Box, Typography, Button, Alert, CircularProgress, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Select, MenuItem, FormControl, InputLabel, Chip } from '@mui/material';
+import { useState, useEffect, memo } from 'react';
 
-// import { useAuth } from '@/app/context/AuthContext'; // Comentado: imports no utilizados
-// import { useToast } from '@/app/components/common/Toast'; // Comentado: imports no utilizados
-// import { supabaseUsersService, SupabaseUser, CreateUserData, UpdateUserData } from '@/app/services/supabase-users.service'; // Comentado: imports no utilizados
+import { useAuth } from '@/app/context/AuthContext';
+import { useToast } from '@/app/components/common/Toast';
+import { supabaseUsersService, SupabaseUser, CreateUserData, UpdateUserData } from '@/app/services/supabase-users.service';
 ;
 import {
   Save as SaveIcon,
@@ -299,9 +299,9 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
           </Alert>
         )}
         
-        <Grid container spacing={2} sx={{ pt: 1 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
           {/* Columna izquierda */}
-          <Grid item xs={12} sm={6}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
             <TextField
               fullWidth
               label="Nombre *"
@@ -311,9 +311,9 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               helperText={errors.nombre}
               disabled={loading}
             />
-          </Grid>
+          </Box>
           
-          <Grid item xs={12} sm={6}>
+          <Box sx={{ flex: 1 }}>
             <TextField
               fullWidth
               label="Apellido *"
@@ -323,9 +323,9 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               helperText={errors.apellido}
               disabled={loading}
             />
-          </Grid>
+          </Box>
           
-          <Grid item xs={12} sm={6}>
+          <Box sx={{ flex: 1 }}>
             <TextField
               fullWidth
               label="Email *"
@@ -336,9 +336,9 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               helperText={errors.email}
               disabled={loading}
             />
-          </Grid>
+          </Box>
           
-          <Grid item xs={12} sm={6}>
+          <Box sx={{ flex: 1 }}>
             <TextField
               fullWidth
               label="Nombre de usuario *"
@@ -348,9 +348,9 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               helperText={errors.username}
               disabled={loading}
             />
-          </Grid>
+          </Box>
           
-          <Grid item xs={12} sm={6}>
+          <Box sx={{ flex: 1 }}>
             <FormControl fullWidth error={!!errors.rol_id}>
               <InputLabel>Rol *</InputLabel>
               <Select
@@ -381,9 +381,9 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
                 </Typography>
               )}
             </FormControl>
-          </Grid>
+          </Box>
           
-          <Grid item xs={12} sm={6}>
+          <Box sx={{ flex: 1 }}>
             <FormControl fullWidth error={!!errors.perfil_id}>
               <InputLabel>Perfil *</InputLabel>
               <Select
@@ -414,9 +414,9 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
                 </Typography>
               )}
             </FormControl>
-          </Grid>
+          </Box>
           
-          <Grid item xs={12} sm={6}>
+          <Box sx={{ flex: 1 }}>
             <TextField
               fullWidth
               label={mode === 'create' ? 'Contraseña *' : 'Nueva contraseña (opcional)'}
@@ -427,9 +427,9 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               helperText={errors.password || (mode === 'edit' ? 'Dejar en blanco para mantener la actual' : '')}
               disabled={loading}
             />
-          </Grid>
+          </Box>
           
-          <Grid item xs={12} sm={6}>
+          <Box sx={{ flex: 1 }}>
             <TextField
               fullWidth
               label={mode === 'create' ? 'Confirmar contraseña *' : 'Confirmar nueva contraseña'}
@@ -441,9 +441,9 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               disabled={loading}
               required={mode === 'create'}
             />
-          </Grid>
+          </Box>
           
-          <Grid item xs={12} sm={6}>
+          <Box sx={{ flex: 1 }}>
             <TextField
               fullWidth
               label="Teléfono"
@@ -451,9 +451,9 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               onChange={(e) => handleInputChange('telefono', e.target.value)}
               disabled={loading}
             />
-          </Grid>
+          </Box>
           
-          <Grid item xs={12} sm={6}>
+          <Box sx={{ flex: 1 }}>
             <FormControl fullWidth>
               <InputLabel>Estado</InputLabel>
               <Select
@@ -476,9 +476,9 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
                 </MenuItem>
               </Select>
             </FormControl>
-          </Grid>
+          </Box>
           
-          <Grid item xs={12}>
+          <Box sx={{ width: '100%' }}>
             <TextField
               fullWidth
               label="Dirección"
@@ -488,8 +488,8 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
               onChange={(e) => handleInputChange('direccion', e.target.value)}
               disabled={loading}
             />
-          </Grid>
-        </Grid>
+          </Box>
+        </Box>
       </DialogContent>
       
       <DialogActions sx={{ p: 2 }}>

@@ -1,11 +1,7 @@
 'use client';
-import { Box, Typography, Button, Alert, IconButton, Tooltip, Chip, Collapse } from '@mui/material';
-import { RefreshIcon, ErrorIcon } from '@mui/icons-material';;
-;
+import { Box, Typography, Alert, IconButton, Tooltip, Chip, Collapse } from '@mui/material';
+import { SyncProblem as SyncProblemIcon, CheckCircle as CheckCircleIcon, Error as ErrorIcon, Refresh as RefreshIcon } from '@mui/icons-material';
 import { memo } from 'react';
-
-;
-import { SyncProblem as SyncProblemIcon, CheckCircle as CheckCircleIcon, Error as ErrorIcon, Refresh as RefreshIcon } from '@mui/icons-material';;
 
 interface SyncStatusProps {
   connected: boolean;
@@ -86,8 +82,7 @@ function SyncStatus({
       {error && showDetails && (
         <Collapse in={!!error}>
           <Alert 
-            severity="error" 
-            size="small"
+            severity="error"
             sx={{ mt: 1, maxWidth: 300 }}
           >
             <Typography variant="caption">

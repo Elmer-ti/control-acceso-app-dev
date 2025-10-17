@@ -1,11 +1,11 @@
 'use client';
-import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon, HomeIcon } from '@mui/icons-material';
+import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon } from '@mui/icons-material';
 import { Box, Card, Typography, Paper, Skeleton } from '@mui/material';
 import { useEffect, useMemo, useState, memo } from 'react';
 
 import dynamic from 'next/dynamic';
-// import { useAuth } from '@/app/context/AuthContext'; // Comentado: imports no utilizados
-// import { dashboardService } from '@/app/services/dashboard.service'; // Comentado: imports no utilizados
+import { useAuth } from '@/app/context/AuthContext';
+import { dashboardService } from '@/app/services/dashboard.service';
 // Lazy-load del HeatMap para reducir el bundle inicial del dashboard
 const HeatMap = dynamic(() => import('@/app/components/dashboard/HeatMap'), { ssr: false });
 

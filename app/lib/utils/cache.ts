@@ -69,7 +69,7 @@ export const dataCache = new SimpleCache();
 /**
  * 🚀 OPTIMIZACIÓN: Hook mejorado para usar el cache con React
  */
-// import { useState, useEffect, useCallback, useRef } from 'react'; // Comentado: imports no utilizados
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 export function useCachedData<T>(
   key: string,

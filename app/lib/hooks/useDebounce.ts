@@ -1,5 +1,4 @@
-import { useDebounce } from '@/app/lib/hooks/useDebounce';
-// import { useState, useEffect, useRef, useCallback } from 'react'; // Comentado: imports no utilizados
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 /**
  * 🚀 OPTIMIZACIÓN: Hook mejorado para debouncing de valores

@@ -1,9 +1,9 @@
 'use client';
-import { Security as SecurityIcon, SecurityIcon } from '@mui/icons-material';
+import { Security as SecurityIcon } from '@mui/icons-material';
 import { Box, CircularProgress, Typography } from '@mui/material';
 import { useEffect } from 'react';
 
-// import { useRouter } from 'next/navigation'; // Comentado: imports no utilizados
+import { useRouter } from 'next/navigation';
 
 export default function HomePage() {
   const router = useRouter();
