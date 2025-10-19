@@ -74,12 +74,12 @@ function ResidentesPage() {
     }
   }, [token]);
 
-  // 🚀 OPTIMIZACIÓN: Cargar automáticamente cuando hay búsqueda
+  // 🚀 OPTIMIZACIÓN: Cargar automáticamente cuando hay búsqueda (solo si cambió)
   useEffect(() => {
-    if (initialLoad) {
+    if (initialLoad && debouncedSearch !== '') {
       loadResidentes();
     }
-  }, [debouncedSearch, initialLoad, loadResidentes]);
+  }, [debouncedSearch]);
 
 
   const handleCreate = () => {
