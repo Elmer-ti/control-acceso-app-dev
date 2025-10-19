@@ -1,6 +1,5 @@
 'use client';
 import { useEffect } from 'react';
-
 /**
  * Hook para bloquear el scroll del body
  * Útil cuando se abre un modal o drawer en mobile
@@ -28,3 +27,4 @@ export function useLockBodyScroll(lock: boolean): void {
     }
   }, [lock]);
 }
+

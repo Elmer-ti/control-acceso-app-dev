@@ -1,8 +1,7 @@
 'use client';
 import { Box, CircularProgress, Typography } from '@mui/material';
+
 import { memo } from 'react';
-
-
 interface PageLoaderProps {
   message?: string;
 }

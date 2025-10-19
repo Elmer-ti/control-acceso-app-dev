@@ -1,8 +1,9 @@
 'use client';
-import { Box, Typography, Alert, IconButton, Tooltip, Chip, Collapse } from '@mui/material';
+import { Box, Typography, Alert, IconButton, Tooltip, Chip } from '@mui/material';
+import { Collapse } from '@mui/material';
+
 import { SyncProblem as SyncProblemIcon, CheckCircle as CheckCircleIcon, Error as ErrorIcon, Refresh as RefreshIcon } from '@mui/icons-material';
 import { memo } from 'react';
-
 interface SyncStatusProps {
   connected: boolean;
   error: string | null;

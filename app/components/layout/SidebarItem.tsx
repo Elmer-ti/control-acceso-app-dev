@@ -1,14 +1,8 @@
 'use client';
-import {
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText
-} from '@mui/material';
+import { ListItem, ListItemButton, ListItemIcon, ListItemText } from '@mui/material';
 import { memo, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-
 interface SidebarItemProps {
   icon: React.ReactNode;
   label: string;

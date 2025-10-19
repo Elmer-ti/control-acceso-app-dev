@@ -133,3 +133,4 @@ ORDER BY p.nivel_seguridad DESC;
 -- Ahora puedes asignar estos roles a los usuarios en el sistema.
 -- 
 -- =====================================================
+

@@ -1,16 +1,7 @@
 'use client';
-import { 
-  IconButton, 
-  Box,
-  Tooltip,
-  useTheme,
-  useMediaQuery
-} from '@mui/material';
-import { 
-  Close as CloseIcon 
-} from '@mui/icons-material';
+import { IconButton, Box, Tooltip, useTheme, useMediaQuery } from '@mui/material';
+import { Close as CloseIcon } from '@mui/icons-material';
 import { memo } from 'react';
-
 interface HamburgerButtonProps {
   isOpen: boolean;
   onToggle: () => void;

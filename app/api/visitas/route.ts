@@ -14,30 +14,38 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search') || '';
     const estado = searchParams.get('estado') || '';
     const fecha = searchParams.get('fecha') || '';
+    const fecha_hoy = searchParams.get('fecha_hoy') === 'true';
 
     const offset = (page - 1) * limit;
     const supabase = supabaseAdmin();
 
-    let query = supabase.from('visitas').select('*', { count: 'exact' });
+    // Consulta simple sin relación por ahora
+    let query = supabase.from('visitas')
+      .select('*', { count: 'exact' });
 
     // Filtros
     if (search) {
-      query = query.or(`nombre.ilike.%${search}%,apellido_paterno.ilike.%${search}%,documento.ilike.%${search}%,departamento.ilike.%${search}%`);
+      query = query.or(`nombre_visitante.ilike.%${search}%,documento_visitante.ilike.%${search}%,telefono_visitante.ilike.%${search}%`);
     }
 
     if (estado && estado !== 'todos') {
       query = query.eq('estado', estado);
     }
 
-    if (fecha) {
+    if (fecha_hoy) {
+      const hoy = new Date();
+      const startDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).toISOString();
+      const endDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1).toISOString();
+      query = query.gte('fecha_visita', startDate).lt('fecha_visita', endDate);
+    } else if (fecha) {
       const startDate = new Date(fecha).toISOString();
       const endDate = new Date(fecha);
       endDate.setDate(endDate.getDate() + 1);
-      query = query.gte('fecha_ingreso', startDate).lt('fecha_ingreso', endDate.toISOString());
+      query = query.gte('fecha_visita', startDate).lt('fecha_visita', endDate.toISOString());
     }
 
     const { data, error, count } = await query
-      .order('fecha_ingreso', { ascending: false })
+      .order('fecha_visita', { ascending: false })
       .range(offset, offset + limit - 1);
 
     if (error) throw error;
@@ -45,6 +53,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data,
+      total: count || 0,
       pagination: { total: count || 0, page, pages: Math.ceil((count || 0) / limit) },
     });
   } catch (error) {

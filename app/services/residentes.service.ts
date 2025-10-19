@@ -4,22 +4,29 @@
  */
 
 import { apiClient } from '@/app/lib/api-client';
-
 export interface Residente {
   id?: number;
   nombre: string;
-  apellido: string;
+  apellido_paterno: string;
+  apellido_materno?: string;
   documento: string;
   tipo_documento: string;
+  fecha_nacimiento?: string;
   telefono?: string;
   email?: string;
-  torre?: string;
-  apartamento: string;
+  direccion_residencia?: string;
+  numero_residencia?: string;
+  tipo_residencia?: string;
+  fecha_ingreso?: string;
+  estado: string;
+  tipo_residente: string;
+  vehiculos?: any[];
+  mascotas?: any[];
+  ocupantes?: any[];
+  observaciones?: string;
   foto_url?: string;
-  huella_digital?: any;
-  activo?: boolean;
-  hora_entrada?: string;
-  hora_salida?: string;
+  created_by?: number;
+  updated_by?: number;
   created_at?: string;
   updated_at?: string;
 }
@@ -43,10 +50,13 @@ export const residentesService = {
       ...(search && { search }),
     });
 
-    return apiClient.get<PaginatedResponse<Residente>>(
+    console.log('🔍 Residentes Service: Obteniendo residentes...', { page, limit, search });
+    const response = await apiClient.get<PaginatedResponse<Residente>>(
       `/api/residentes?${params.toString()}`,
       token
     );
+    console.log('📊 Respuesta de residentes:', response);
+    return response;
   },
 
   /**
@@ -60,7 +70,10 @@ export const residentesService = {
    * Crear nuevo residente
    */
   async create(residente: Residente, token: string) {
-    return apiClient.post<Residente>('/api/residentes', residente, token);
+    console.log('🔍 Residentes Service: Creando residente...', { residente, token: !!token });
+    const response = await apiClient.post<Residente>('/api/residentes', residente, token);
+    console.log('📊 Respuesta de creación:', response);
+    return response;
   },
 
   /**

@@ -3,13 +3,7 @@ import { Box, Typography, Button, Alert, Paper, CircularProgress, TextField, Con
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
-import {
-  Person as PersonIcon,
-  Lock as LockIcon,
-  Security as SecurityIcon,
-  ArrowForward as ArrowForwardIcon,
-} from '@mui/icons-material';
-
+import { Person as PersonIcon, Lock as LockIcon, Security as SecurityIcon, ArrowForward as ArrowForwardIcon } from '@mui/icons-material';
 export default function LoginPage() {
   const router = useRouter();
   const { login, isAuthenticated, loading: authLoading } = useAuth();

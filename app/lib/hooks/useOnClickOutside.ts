@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, RefObject } from 'react';
-
 /**
  * Hook para detectar clicks fuera de un elemento
  * @param ref - Referencia al elemento
@@ -31,3 +30,4 @@ export function useOnClickOutside<T extends HTMLElement = HTMLElement>(
     };
   }, [ref, handler]);
 }
+

@@ -1,7 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { useIsMobile } from './useMediaQuery';
-
+import { useMediaQuery, useTheme } from '@mui/material';
 interface UseSidebarReturn {
   isOpen: boolean;
   isMobile: boolean;
@@ -15,7 +14,8 @@ interface UseSidebarReturn {
  * Incluye persistencia en localStorage y lógica responsiva
  */
 export function useSidebar(): UseSidebarReturn {
-  const isMobile = useIsMobile();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
   const [isOpen, setIsOpen] = useState(false);
 
   // Cargar estado inicial desde localStorage
@@ -61,3 +61,4 @@ export function useSidebar(): UseSidebarReturn {
     close,
   };
 }
+

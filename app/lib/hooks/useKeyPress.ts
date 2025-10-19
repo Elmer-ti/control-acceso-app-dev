@@ -1,6 +1,5 @@
 'use client';
 import { useEffect } from 'react';
-
 /**
  * Hook para detectar teclas presionadas
  * @param targetKey - Tecla a detectar (ej: 'Escape', 'Enter')
@@ -26,3 +25,4 @@ export function useKeyPress(
     };
   }, [targetKey, handler]);
 }
+

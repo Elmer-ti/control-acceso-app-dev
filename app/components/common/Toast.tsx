@@ -1,7 +1,5 @@
 'use client';
 import { useState, createContext, useContext, ReactNode, useRef } from 'react';
-
-
 type ToastType = 'success' | 'error' | 'warning' | 'info';
 
 interface Toast {

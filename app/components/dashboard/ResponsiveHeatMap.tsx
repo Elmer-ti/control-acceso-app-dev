@@ -1,25 +1,12 @@
 'use client';
-import { 
-  Box, 
-  Typography, 
-  Tooltip, 
-  Alert, 
-  useTheme, 
-  useMediaQuery,
-  Chip
-} from '@mui/material';
+import { Box, Typography, Tooltip, Alert, useTheme, useMediaQuery, Chip } from '@mui/material';
 import { useEffect, useState, memo } from 'react';
-
+import { heatmapService, HeatMapData, HeatMapStats } from '@/app/services/heatmap.service';
 interface ResponsiveHeatMapProps {
   token: string;
 }
 
-interface HeatMapData {
-  day: string;
-  timeBlock: string;
-  activity: number;
-  period: string;
-}
+// Interface ya importada desde el servicio
 
 /**
  * Componente HeatMap completamente responsivo
@@ -30,6 +17,7 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   
   const [heatMapData, setHeatMapData] = useState<HeatMapData[]>([]);
+  const [stats, setStats] = useState<HeatMapStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -56,46 +44,17 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
       if (!token) return;
 
       try {
-        const mockData: HeatMapData[] = [];
+        setLoading(true);
+        const response = await heatmapService.getHeatMapData(token);
         
-        // Datos de ejemplo adaptados para mobile
-        const sampleData = isMobile ? [
-          // 00:00-05:59
-          [12, 8, 18, 15, 25, 5, 3],
-          // 06:00-11:59
-          [214, 226, 211, 239, 250, 71, 52],
-          // 12:00-17:59
-          [355, 374, 341, 379, 417, 108, 77],
-          // 18:00-23:59
-          [228, 246, 215, 264, 300, 71, 53]
-        ] : [
-          // 00:00-03:59
-          [8, 4, 12, 7, 15, 3, 1],
-          // 04:00-07:59
-          [25, 25, 26, 29, 33, 11, 7],
-          // 08:00-11:59
-          [189, 201, 185, 210, 217, 60, 45],
-          // 12:00-15:59
-          [178, 189, 168, 183, 200, 53, 35],
-          // 16:00-19:59
-          [177, 185, 173, 196, 217, 55, 42],
-          // 20:00-23:59
-          [51, 61, 42, 68, 83, 16, 11]
-        ];
-
-        timeBlocks.forEach((block, blockIndex) => {
-          days.forEach((day, dayIndex) => {
-            mockData.push({
-              day,
-              timeBlock: block.period,
-              activity: sampleData[blockIndex][dayIndex],
-              period: block.period
-            });
-          });
-        });
-
-        setHeatMapData(mockData);
-        setError(false);
+        if (response.success && response.data) {
+          setHeatMapData(response.data);
+          setStats(response.stats || null);
+          setError(false);
+        } else {
+          console.error('Error al cargar datos del mapa de calor:', response.error);
+          setError(true);
+        }
       } catch (error) {
         console.error('Error al cargar datos del mapa de calor:', error);
         setError(true);
@@ -105,7 +64,7 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
     };
 
     loadHeatMapData();
-  }, [token, isMobile]);
+  }, [token]);
 
   const getIntensityColor = (activity: number) => {
     if (activity === 0) return '#f8f9fa';
@@ -165,25 +124,39 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
             lineHeight: 1.3,
           }}
         >
-          {isMobile ? 'Actividad de Accesos' : 'Mapa de Calor - Accesos Registrados'}
+          {isMobile ? 'Actividad Semanal' : 'Mapa de Calor - Accesos por Bloque de Tiempo'}
         </Typography>
-        <Chip 
-          label="Última semana" 
-          size="small" 
-          sx={{ 
-            fontSize: '0.7rem',
-            height: 24,
-            bgcolor: 'primary.50',
-            color: 'primary.main',
-          }} 
-        />
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+          {stats && (
+            <Chip 
+              label={`${stats.totalAccesos} accesos`}
+              size="small" 
+              sx={{ 
+                fontSize: '0.7rem',
+                height: 24,
+                bgcolor: 'success.50',
+                color: 'success.main',
+              }} 
+            />
+          )}
+          <Chip 
+            label="Última semana" 
+            size="small" 
+            sx={{ 
+              fontSize: '0.7rem',
+              height: 24,
+              bgcolor: 'primary.50',
+              color: 'primary.main',
+            }} 
+          />
+        </Box>
       </Box>
 
       {/* Alerta de error */}
       {error && (
         <Alert severity="warning" sx={{ mb: 2, py: 0.5 }}>
           <Typography variant="caption">
-            Error al cargar los datos. Mostrando datos de ejemplo.
+            Error al cargar los datos del mapa de calor. Verifica tu conexión.
           </Typography>
         </Alert>
       )}
@@ -277,8 +250,21 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
                           {day} - {block.period}
                         </Typography>
                         <Typography variant="body2">
-                          {activity} accesos registrados
+                          {activity} accesos totales
                         </Typography>
+                        {data && (
+                          <>
+                            <Typography variant="caption" display="block">
+                              • {data.visitas} visitas
+                            </Typography>
+                            <Typography variant="caption" display="block">
+                              • {data.entregas} entregas
+                            </Typography>
+                            <Typography variant="caption" display="block">
+                              • {data.residentes} accesos residentes
+                            </Typography>
+                          </>
+                        )}
                       </Box>
                     }
                     arrow

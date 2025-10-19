@@ -1,7 +1,6 @@
 'use client';
 
 import { createTheme } from '@mui/material/styles';
-
 // Theme personalizado según las especificaciones de ControlAcceso
 const theme = createTheme({
   palette: {

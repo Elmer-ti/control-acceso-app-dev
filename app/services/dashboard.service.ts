@@ -5,6 +5,7 @@
  */
 
 import { apiClient } from '@/app/lib/api-client';
+import { supabaseAdmin } from '@/app/lib/supabase';
 
 export interface DashboardStats {
   totalUsuarios: number;
@@ -30,7 +31,7 @@ export interface ActividadReciente {
 class DashboardService {
   private cache = new Map<string, { data: any; timestamp: number }>();
   private requestCache = new Map<string, Promise<any>>();
-  private readonly CACHE_TIME = 5 * 60 * 1000; // 5 minutos
+  private readonly CACHE_TIME = 10 * 1000; // 10 segundos para actualización más frecuente
 
   /**
    * Obtener estadísticas generales del dashboard
@@ -67,26 +68,75 @@ class DashboardService {
     return requestPromise;
   }
 
-  private async _fetchStats(token: string) {
+  private async _fetchStats(_token: string) {
     try {
-      // 🚀 OPTIMIZACIÓN: Usar endpoints específicos para estadísticas
-      const [usuarios, residentes, visitasHoy, visitasActivas, visitasExternasHoy, visitasExternasActivas] = await Promise.all([
-        apiClient.get('/api/users?limit=1', token),
-        apiClient.get('/api/residentes?limit=1', token),
-        apiClient.get('/api/visitas?fecha_hoy=true&limit=1', token),
-        apiClient.get('/api/visitas?estado=activa&limit=1', token),
-        apiClient.get('/api/visitas-externas?fecha_hoy=true&limit=1', token),
-        apiClient.get('/api/visitas-externas?estado=activa&limit=1', token),
+      const supabase = supabaseAdmin();
+      
+      // 🚀 OPTIMIZACIÓN: Consultas directas a Supabase para mejor rendimiento
+      const [usuariosResult, residentesResult, _visitasResult, _visitasExternasResult] = await Promise.all([
+        // Usuarios activos
+        supabase
+          .from('usuarios')
+          .select('*', { count: 'exact' })
+          .eq('is_active', true),
+        
+        // Residentes
+        supabase
+          .from('residentes')
+          .select('*', { count: 'exact' }),
+        
+        // Visitas
+        supabase
+          .from('visitas')
+          .select('*', { count: 'exact' }),
+        
+        // Entregas y servicios
+        supabase
+          .from('entregas_servicios')
+          .select('*', { count: 'exact' })
       ]);
 
-      // 🚀 OPTIMIZACIÓN: Usar totales de la respuesta en lugar de filtrar
+      // Calcular visitas de hoy
+      const hoy = new Date();
+      const startDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).toISOString();
+      const endDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1).toISOString();
+
+      const [visitasHoyResult, visitasActivasResult, visitasExternasHoyResult, visitasExternasActivasResult] = await Promise.all([
+        // Visitas de hoy
+        supabase
+          .from('visitas')
+          .select('*', { count: 'exact' })
+          .gte('fecha_visita', startDate)
+          .lt('fecha_visita', endDate),
+        
+        // Visitas activas
+        supabase
+          .from('visitas')
+          .select('*', { count: 'exact' })
+          .eq('estado', 'activa'),
+        
+        // Entregas y servicios de hoy
+        supabase
+          .from('entregas_servicios')
+          .select('*', { count: 'exact' })
+          .gte('fecha_entrada', startDate)
+          .lt('fecha_entrada', endDate),
+        
+        // Entregas y servicios activos
+        supabase
+          .from('entregas_servicios')
+          .select('*', { count: 'exact' })
+          .eq('estado', 'activa')
+      ]);
+
+      // 🚀 OPTIMIZACIÓN: Usar totales de las consultas directas
       const stats: DashboardStats = {
-        totalUsuarios: usuarios.data?.total || 0,
-        totalResidentes: residentes.data?.total || 0,
-        visitasHoy: visitasHoy.data?.total || 0,
-        visitasActivas: visitasActivas.data?.total || 0,
-        visitasExternasHoy: visitasExternasHoy.data?.total || 0,
-        visitasExternasActivas: visitasExternasActivas.data?.total || 0,
+        totalUsuarios: usuariosResult.count || 0,
+        totalResidentes: residentesResult.count || 0,
+        visitasHoy: visitasHoyResult.count || 0,
+        visitasActivas: visitasActivasResult.count || 0,
+        visitasExternasHoy: visitasExternasHoyResult.count || 0,
+        visitasExternasActivas: visitasExternasActivasResult.count || 0,
       };
 
       return {

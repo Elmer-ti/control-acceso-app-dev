@@ -1,15 +1,8 @@
 'use client';
-import { 
-  Card, 
-  CardContent, 
-  Typography, 
-  Box, 
-  useTheme, 
-  useMediaQuery,
-  Skeleton
-} from '@mui/material';
-import { memo } from 'react';
+import { Card, Typography, Box, useTheme, useMediaQuery, Skeleton } from '@mui/material';
+import { CardContent } from '@mui/material';
 
+import { memo } from 'react';
 interface ResponsiveStatCardProps {
   title: string;
   value: number;

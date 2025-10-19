@@ -1,33 +1,13 @@
 'use client';
-import { 
-  Dashboard as DashboardIcon, 
-  People as PeopleIcon, 
-  Home as HomeIcon, 
-  Book as BookIcon, 
-  MeetingRoom as MeetingRoomIcon, 
-  Assessment as AssessmentIcon, 
-  Security as SecurityIcon, 
-  Settings as SettingsIcon, 
-  BarChart as BarChartIcon,
-  Close as CloseIcon
-} from '@mui/icons-material';
-import { 
-  Box, 
-  Drawer, 
-  Typography, 
-  useMediaQuery, 
-  useTheme,
-  IconButton
-} from '@mui/material';
+import { Dashboard as DashboardIcon, People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon, Assessment as AssessmentIcon, Security as SecurityIcon, Settings as SettingsIcon, BarChart as BarChartIcon, Close as CloseIcon } from '@mui/icons-material';
+import { Box, Drawer, Typography, useMediaQuery, useTheme, IconButton } from '@mui/material';
 import { useMemo, memo, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-
 import SidebarItem from './SidebarItem';
 import { useSidebar } from '@/app/lib/hooks/useSidebar';
 import { useOnClickOutside } from '@/app/lib/hooks/useOnClickOutside';
 import { useKeyPress } from '@/app/lib/hooks/useKeyPress';
 import { useLockBodyScroll } from '@/app/lib/hooks/useLockBodyScroll';
-
 const drawerWidth = 280;
 
 // 🚀 OPTIMIZACIÓN: Memoizar items del menú para evitar re-creación
@@ -36,7 +16,7 @@ const menuItems = [
   { icon: <PeopleIcon />, label: 'Usuarios', href: '/usuarios' },
   { icon: <HomeIcon />, label: 'Residentes', href: '/residentes' },
   { icon: <BookIcon />, label: 'Visitas', href: '/visitas' },
-  { icon: <MeetingRoomIcon />, label: 'Visitas Externas', href: '/visitas-externas' },
+  { icon: <MeetingRoomIcon />, label: 'Entregas y Servicios', href: '/entregas-servicios' },
   { icon: <AssessmentIcon />, label: 'Bitácora', href: '/bitacora' },
   { icon: <SecurityIcon />, label: 'Enrolamiento', href: '/enrolamiento' },
   { icon: <BarChartIcon />, label: 'Reportería', href: '/reporteria' },

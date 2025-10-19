@@ -220,3 +220,4 @@ SELECT
 FROM perfiles p
 WHERE p.is_active = true
 ORDER BY p.nivel_seguridad DESC;
+

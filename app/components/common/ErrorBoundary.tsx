@@ -1,9 +1,9 @@
 'use client';
 import { Error as ErrorIcon, Refresh as RefreshIcon, Home as HomeIcon } from '@mui/icons-material';
-import { Box, Button, Typography, Paper, Alert, AlertTitle } from '@mui/material';
+import { Box, Button, Typography, Paper, Alert } from '@mui/material';
+import { AlertTitle } from '@mui/material';
+
 import { Component, ReactNode, ErrorInfo } from 'react';
-
-
 interface ErrorBoundaryState {
   hasError: boolean;
   error: Error | null;

@@ -1,6 +1,6 @@
 'use client';
-import { AccountCircle, Settings, Logout, KeyboardArrowDown } from '@mui/icons-material';
-import { AppBar, Box, Toolbar, Typography, Avatar, Menu, MenuItem, Divider, ListItemIcon } from '@mui/material';
+import { Logout, KeyboardArrowDown } from '@mui/icons-material';
+import { AppBar, Box, Toolbar, Typography, Avatar, Menu, MenuItem, ListItemIcon } from '@mui/material';
 import { useState, memo, useCallback } from 'react';
 
 import { useAuth } from '@/app/context/AuthContext';
@@ -21,10 +21,11 @@ function Navbar() {
   }, []);
 
   const handleLogout = useCallback(async () => {
-    handleClose();
-    // 🚀 Usar el logout del AuthContext que maneja todo correctamente
+    // Cerrar el menú primero
+    setAnchorEl(null);
+    // Luego ejecutar logout
     await logout();
-  }, [logout, handleClose]);
+  }, [logout]);
 
   // 🚀 OPTIMIZACIÓN: useCallback para getUserInitials
   const getUserInitials = useCallback(() => {
@@ -114,6 +115,7 @@ function Navbar() {
           onClose={handleClose}
           transformOrigin={{ horizontal: 'right', vertical: 'top' }}
           anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+          disableAutoFocusItem
           PaperProps={{
             sx: {
               mt: 1.5,
@@ -122,20 +124,20 @@ function Navbar() {
             },
           }}
         >
-          <MenuItem onClick={handleClose}>
-            <ListItemIcon>
-              <AccountCircle fontSize="small" />
-            </ListItemIcon>
-            Mi Perfil
-          </MenuItem>
-          <MenuItem onClick={handleClose}>
-            <ListItemIcon>
-              <Settings fontSize="small" />
-            </ListItemIcon>
-            Configuración
-          </MenuItem>
-          <Divider />
-          <MenuItem onClick={handleLogout}>
+          <MenuItem 
+            onClick={handleLogout}
+            sx={{
+              '&:hover': {
+                bgcolor: 'action.hover',
+              },
+              '&.Mui-selected': {
+                bgcolor: 'transparent',
+              },
+              '&.Mui-focusVisible': {
+                bgcolor: 'action.hover',
+              }
+            }}
+          >
             <ListItemIcon>
               <Logout fontSize="small" />
             </ListItemIcon>

@@ -4,7 +4,6 @@
  */
 
 import { apiClient } from '@/app/lib/api-client';
-
 export interface Usuario {
   id?: number;
   nombre: string;

@@ -1,11 +1,8 @@
 'use client';
-import { 
-  Backdrop, 
-  Box,
-  Fade
-} from '@mui/material';
-import { memo } from 'react';
+import { Box } from '@mui/material';
+import { Backdrop, Fade } from '@mui/material';
 
+import { memo } from 'react';
 interface SidebarBackdropProps {
   open: boolean;
   onClose: () => void;
@@ -80,3 +77,4 @@ function SidebarBackdrop({
 }
 
 export default memo(SidebarBackdrop);
+

@@ -2,8 +2,6 @@
 import { useState, createContext, useContext, useEffect, useCallback, useMemo, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/app/lib/api-client';
-
-
 interface User {
   id: number;
   username: string;

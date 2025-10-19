@@ -57,3 +57,4 @@ export function useIsDesktop(): boolean {
 export function useIsSmallScreen(): boolean {
   return useMediaQuery('(max-width: 1023px)');
 }
+

@@ -104,7 +104,7 @@ controlacceso-v2/
 │   │   ├── users/                 # CRUD usuarios
 │   │   ├── residentes/            # CRUD residentes
 │   │   ├── visitas/               # CRUD visitas
-│   │   ├── visitas-externas/      # Visitas no programadas
+│   │   ├── entregas-servicios/    # Entregas y servicios
 │   │   ├── bitacora/              # Logs y eventos
 │   │   ├── enrolamiento/          # Biométricos
 │   │   ├── access/                # Control de accesos
@@ -171,11 +171,11 @@ controlacceso-v2/
 - `PUT /api/visitas/[id]` - Actualizar visita
 - `DELETE /api/visitas/[id]` - Cancelar visita
 
-### Visitas Externas
-- `GET /api/visitas-externas` - Listar visitas no programadas
-- `POST /api/visitas-externas` - Registrar visita externa
-- `GET /api/visitas-externas/[id]` - Obtener visita
-- `PUT /api/visitas-externas/[id]` - Actualizar visita
+### Entregas y Servicios
+- `GET /api/entregas-servicios` - Listar entregas y servicios
+- `POST /api/entregas-servicios` - Registrar entrega/servicio
+- `GET /api/entregas-servicios/[id]` - Obtener entrega/servicio
+- `PUT /api/entregas-servicios/[id]` - Actualizar entrega/servicio
 
 ### Sistema
 - `GET /api/bitacora` - Obtener logs del sistema

@@ -1,12 +1,11 @@
 'use client';
 import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon } from '@mui/icons-material';
-import { Box, Paper, useTheme, useMediaQuery } from '@mui/material';
+import { Box, Paper, Card, Typography, useTheme, useMediaQuery } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
 
 import dynamic from 'next/dynamic';
 import { useAuth } from '@/app/context/AuthContext';
 import { dashboardService } from '@/app/services/dashboard.service';
-import ResponsiveStatCard from '@/app/components/dashboard/ResponsiveStatCard';
 // Lazy-load del HeatMap responsivo
 const ResponsiveHeatMap = dynamic(() => import('@/app/components/dashboard/ResponsiveHeatMap'), { ssr: false });
 
@@ -33,6 +32,7 @@ export default function DashboardPage() {
 
       try {
         const response = await dashboardService.getStats(token);
+        
         if (response.success && response.data) {
           setStats(response.data);
         }
@@ -43,7 +43,18 @@ export default function DashboardPage() {
       }
     };
 
+    // Cargar inicialmente
     loadStats();
+
+    // 🚀 Sincronización automática cada 15 segundos
+    const interval = setInterval(() => {
+      if (token) {
+        loadStats();
+      }
+    }, 15000); // 15 segundos
+
+    // Limpiar intervalo al desmontar
+    return () => clearInterval(interval);
   }, [token]);
 
 
@@ -72,7 +83,7 @@ export default function DashboardPage() {
       bgColor: "rgba(76, 175, 80, 0.1)"
     },
     {
-      title: "Visitas Externas",
+      title: "Entregas y Servicios",
       value: stats.visitasExternasHoy,
       subtitle: `${stats.visitasExternasActivas} activas`,
       icon: <MeetingRoomIcon sx={{ fontSize: { xs: 24, sm: 32 } }} />,
@@ -97,46 +108,95 @@ export default function DashboardPage() {
       {/* Estadísticas Responsivas */}
       <Box sx={{ 
         display: 'grid', 
-        gridTemplateColumns: { 
-          xs: '1fr', 
-          sm: 'repeat(2, 1fr)', 
-          lg: 'repeat(4, 1fr)' 
-        }, 
-        gap: { xs: 1, sm: 1.5, md: 2, lg: 3 }, 
-        mb: { xs: 1.5, sm: 2, md: 2.5 },
-        // Optimizaciones para mobile
-        ...(isMobile && {
-          gap: 0.75,
-          mb: 1,
-        }),
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, 
+        gap: { xs: 1.5, sm: 2 }, 
+        mb: { xs: 2, sm: 2.5 } 
       }}>
         {loadingStats ? (
           // Skeleton loading responsivo
           <>
             {[1, 2, 3, 4].map((i) => (
-              <ResponsiveStatCard
-                key={i}
-                title=""
-                value={0}
-                icon={<div />}
-                color="#000"
-                bgColor="#fff"
-                loading={true}
-              />
+              <Card key={i} sx={{ p: { xs: 2, sm: 3 } }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <Box sx={{ flexGrow: 1 }}>
+                    <Box sx={{ 
+                      width: '70%', 
+                      height: 20, 
+                      bgcolor: 'grey.300', 
+                      borderRadius: 1, 
+                      mb: 1 
+                    }} />
+                    <Box sx={{ 
+                      width: '50%', 
+                      height: 40, 
+                      bgcolor: 'grey.300', 
+                      borderRadius: 1, 
+                      mb: 0.5 
+                    }} />
+                  </Box>
+                  <Box sx={{ 
+                    width: { xs: 48, sm: 56 }, 
+                    height: { xs: 48, sm: 56 }, 
+                    borderRadius: 2, 
+                    bgcolor: 'grey.300' 
+                  }} />
+                </Box>
+              </Card>
             ))}
           </>
         ) : (
           statsCards.map((card, index) => (
-            <ResponsiveStatCard
-              key={index}
-              title={card.title}
-              value={card.value}
-              subtitle={card.subtitle}
-              icon={card.icon}
-              color={card.color}
-              bgColor={card.bgColor}
-              loading={false}
-            />
+            <Card key={index} sx={{ p: { xs: 2, sm: 3 } }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <Box>
+                  <Typography 
+                    variant="body2" 
+                    color="text.secondary" 
+                    sx={{ 
+                      mb: 1,
+                      fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                    }}
+                  >
+                    {card.title}
+                  </Typography>
+                  <Typography 
+                    variant="h4" 
+                    sx={{ 
+                      fontWeight: 'bold', 
+                      mb: 0.5,
+                      fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                    }}
+                  >
+                    {card.value}
+                  </Typography>
+                  {card.subtitle && (
+                    <Typography 
+                      variant="caption" 
+                      color="text.secondary"
+                      sx={{ 
+                        fontSize: { xs: '0.65rem', sm: '0.75rem' },
+                        display: 'block',
+                        mt: 0.5
+                      }}
+                    >
+                      {card.subtitle}
+                    </Typography>
+                  )}
+                </Box>
+                <Box sx={{ 
+                  width: { xs: 48, sm: 56 }, 
+                  height: { xs: 48, sm: 56 }, 
+                  borderRadius: 2, 
+                  bgcolor: card.bgColor, 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  color: card.color
+                }}>
+                  {card.icon}
+                </Box>
+              </Box>
+            </Card>
           ))
         )}
       </Box>

@@ -5,7 +5,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from '@/app/lib/auth';
-
 // Rutas que no requieren autenticación
 const publicPaths = ['/login', '/api/auth/login', '/api/auth/register'];
 

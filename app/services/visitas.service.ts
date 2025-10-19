@@ -4,11 +4,12 @@
  */
 
 import { apiClient } from '@/app/lib/api-client';
-
 export interface Visita {
   id?: number;
   residente_id: number;
   nombre_visitante: string;
+  apellido_paterno?: string;
+  apellido_materno?: string;
   documento_visitante: string;
   tipo_documento?: string;
   telefono_visitante?: string;
@@ -20,12 +21,16 @@ export interface Visita {
   foto_visitante?: string;
   vehiculo_placa?: string;
   vehiculo_modelo?: string;
+  vehiculo_color?: string;
+  departamento_visita?: string;
+  ingreso_vehiculo?: boolean;
   residente?: {
     id: number;
     nombre: string;
-    apellido: string;
-    apartamento: string;
-    torre?: string;
+    apellido_paterno: string;
+    apellido_materno?: string;
+    numero_residencia?: string;
+    direccion_residencia?: string;
   };
   created_at?: string;
   updated_at?: string;

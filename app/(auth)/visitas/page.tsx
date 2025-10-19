@@ -1,5 +1,5 @@
 'use client';
-import { Search as SearchIcon, Book as BookIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
+import { Search as SearchIcon, Book as BookIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Refresh as RefreshIcon } from '@mui/icons-material';
 import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem, Checkbox, FormControlLabel } from '@mui/material';
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 
@@ -8,7 +8,6 @@ import { useToast } from '@/app/components/common/Toast';
 import { useDebounce } from '@/app/lib/hooks/useDebounce';
 import { visitasService, Visita } from '@/app/services/visitas.service';
 import TableSkeleton from '@/app/components/common/TableSkeleton';
-import LoadDataButton from '@/app/components/common/LoadDataButton';
 
 function VisitasPage() {
   const { token } = useAuth();
@@ -19,32 +18,19 @@ function VisitasPage() {
   const debouncedSearch = useDebounce(search, 500); // 🚀 Optimización: Debounce
   const [showForm, setShowForm] = useState(false);
   const [selectedVisita, setSelectedVisita] = useState<Visita | null>(null);
-  const [initialLoad, setInitialLoad] = useState(false); // 🚀 OPTIMIZACIÓN: Control de carga inicial
   
   // Form data
   const [formData, setFormData] = useState({
-    nombre: '',
-    apellidos: '',
-    documento_identidad: '',
+    nombre_visitante: '',
+    apellido_paterno: '',
+    apellido_materno: '',
+    documento_visitante: '',
     tipo_documento: 'RUN',
     departamento_visita: '',
     ingreso_vehiculo: false,
+    estado: 'programada',
     observaciones: '',
   });
-
-  // 🚀 OPTIMIZACIÓN: Lazy loading – no cargar automáticamente; ofrecer botón explícito
-  useEffect(() => {
-    if (token && initialLoad) {
-      loadVisitas();
-    }
-  }, [token, initialLoad]);
-
-  // 🚀 OPTIMIZACIÓN: Cargar bajo demanda cuando hay búsqueda y ya se inició explícitamente
-  useEffect(() => {
-    if (initialLoad) {
-      loadVisitas();
-    }
-  }, [debouncedSearch]);
 
   // 🚀 OPTIMIZACIÓN: useCallback para evitar re-creación
   const loadVisitas = useCallback(async () => {
@@ -54,10 +40,15 @@ function VisitasPage() {
       setLoading(true);
       // 🚀 OPTIMIZACIÓN: Cargar solo 10 registros inicialmente
       const response = await visitasService.getAll(token, 1, 10, debouncedSearch);
+      
+      console.log('🔍 Respuesta de visitas:', response);
 
-      if (response.success && response.data?.data) {
-        setVisitas(response.data.data);
+      if (response.success && response.data) {
+        console.log('✅ Datos de visitas:', response.data);
+        console.log('🔍 Primera visita (si existe):', response.data[0]);
+        setVisitas(Array.isArray(response.data) ? response.data : []);
       } else {
+        console.log('❌ No hay datos o error en respuesta');
         setVisitas([]); // 🚀 OPTIMIZACIÓN: Asegurar array vacío si no hay datos
       }
     } catch (error) {
@@ -69,15 +60,31 @@ function VisitasPage() {
     }
   }, [token, debouncedSearch, showToast]);
 
+  // 🚀 OPTIMIZACIÓN: Carga automática al montar el componente
+  useEffect(() => {
+    if (token) {
+      loadVisitas();
+    }
+  }, [token, loadVisitas]);
+
+  // 🚀 OPTIMIZACIÓN: Cargar automáticamente cuando hay búsqueda
+  useEffect(() => {
+    if (token) {
+      loadVisitas();
+    }
+  }, [debouncedSearch, loadVisitas]);
+
   const handleCreate = () => {
     setSelectedVisita(null);
     setFormData({
-      nombre: '',
-      apellidos: '',
-      documento_identidad: '',
+      nombre_visitante: '',
+      apellido_paterno: '',
+      apellido_materno: '',
+      documento_visitante: '',
       tipo_documento: 'RUN',
       departamento_visita: '',
       ingreso_vehiculo: false,
+      estado: 'programada',
       observaciones: '',
     });
     setShowForm(true);
@@ -86,13 +93,15 @@ function VisitasPage() {
   const handleEdit = (visita: Visita) => {
     setSelectedVisita(visita);
     setFormData({
-      nombre: (visita as any).nombre || '',
-      apellidos: (visita as any).apellidos || '',
-      documento_identidad: (visita as any).documento_identidad || '',
+      nombre_visitante: visita.nombre_visitante || '',
+      apellido_paterno: (visita as any).apellido_paterno || '',
+      apellido_materno: (visita as any).apellido_materno || '',
+      documento_visitante: visita.documento_visitante || '',
       tipo_documento: visita.tipo_documento || 'RUN',
       departamento_visita: (visita as any).departamento_visita || '',
       ingreso_vehiculo: (visita as any).ingreso_vehiculo || false,
-      observaciones: (visita as any).observaciones || '',
+      estado: visita.estado || 'programada',
+      observaciones: visita.observaciones || '',
     });
     setShowForm(true);
   };
@@ -101,23 +110,40 @@ function VisitasPage() {
     if (!token) return;
 
     // Validaciones
-    if (!formData.nombre || !formData.documento_identidad || !formData.departamento_visita) {
+    if (!formData.nombre_visitante || !formData.documento_visitante || !formData.departamento_visita) {
       showToast('Por favor completa todos los campos obligatorios', 'error');
       return;
     }
 
     try {
+      // Mapear los datos del formulario a la estructura de Visita
+      const visitaData: Visita = {
+        residente_id: 1, // TODO: Implementar lógica para asignar residente
+        nombre_visitante: formData.nombre_visitante,
+        apellido_paterno: formData.apellido_paterno,
+        apellido_materno: formData.apellido_materno,
+        documento_visitante: formData.documento_visitante,
+        tipo_documento: formData.tipo_documento,
+        fecha_visita: new Date().toISOString().split('T')[0],
+        estado: formData.estado as "programada" | "cancelada" | "activa" | "completada",
+        observaciones: formData.observaciones,
+        departamento_visita: formData.departamento_visita,
+        ingreso_vehiculo: formData.ingreso_vehiculo,
+      };
+
+      console.log('🔍 Datos del formulario:', formData);
+      console.log('🔍 Datos mapeados para la API:', visitaData);
+
       let response;
       if (selectedVisita?.id) {
-        response = await visitasService.update(selectedVisita.id, formData as any, token);
+        response = await visitasService.update(selectedVisita.id, visitaData, token);
       } else {
-        response = await visitasService.create(formData as any, token);
+        response = await visitasService.create(visitaData, token);
       }
 
       if (response.success) {
         setShowForm(false);
         setSelectedVisita(null);
-        loadVisitas();
         showToast(selectedVisita ? 'Visita actualizada exitosamente' : 'Visita creada exitosamente', 'success');
       } else {
         showToast('Error: ' + response.error, 'error');
@@ -362,21 +388,37 @@ function VisitasPage() {
           >
             NUEVA VISITA
           </Button>
+          <Tooltip title="Actualizar lista">
+            <IconButton
+              onClick={loadVisitas}
+              disabled={loading}
+              sx={{ 
+                bgcolor: 'primary.main',
+                color: 'white',
+                '&:hover': {
+                  bgcolor: 'primary.dark',
+                },
+                '&:disabled': {
+                  bgcolor: 'action.disabled',
+                  color: 'action.disabled',
+                }
+              }}
+            >
+              <RefreshIcon sx={{ 
+                animation: loading ? 'spin 1s linear infinite' : 'none',
+                '@keyframes spin': {
+                  '0%': { transform: 'rotate(0deg)' },
+                  '100%': { transform: 'rotate(360deg)' }
+                }
+              }} />
+            </IconButton>
+          </Tooltip>
         </Box>
       </Paper>
 
       {/* Table */}
-      {/* 🚀 Optimización: Gateo de carga inicial con LoadDataButton */}
-      {!initialLoad ? (
-        <LoadDataButton
-          onLoad={() => setInitialLoad(true)}
-          loading={loading}
-          hasData={visitas.length > 0}
-          dataCount={visitas.length}
-          title="Cargar Visitas"
-        />
-      ) : loading ? (
-        <TableSkeleton rows={8} columns={9} showHeader={true} />
+      {loading ? (
+        <TableSkeleton rows={8} columns={8} showHeader={true} />
       ) : (
       <TableContainer 
         component={Paper}
@@ -392,10 +434,9 @@ function VisitasPage() {
             <TableRow>
               <TableCell>Nombre Completo</TableCell>
               <TableCell>Tipo y Número de Documento</TableCell>
-              <TableCell>Residente</TableCell>
+              <TableCell>Departamento</TableCell>
               <TableCell>Vehículo</TableCell>
-              <TableCell>Fecha Ingreso</TableCell>
-              <TableCell>Fecha Salida</TableCell>
+              <TableCell>Fecha Visita</TableCell>
               <TableCell>Estado</TableCell>
               <TableCell>Observaciones</TableCell>
               <TableCell align="center">Acciones</TableCell>
@@ -404,7 +445,7 @@ function VisitasPage() {
           <TableBody>
             {visitas.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} align="center" sx={{ py: 8 }}>
+                <TableCell colSpan={8} align="center" sx={{ py: 8 }}>
                   <Typography color="text.secondary" sx={{ mb: 1 }}>
                     No se encontraron visitas
                   </Typography>
@@ -418,7 +459,10 @@ function VisitasPage() {
                 <TableRow key={visita.id} hover>
                   <TableCell>
                     <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                      {(visita as any).nombre_visitante}
+                      {visita.nombre_visitante}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {visita.apellido_paterno} {visita.apellido_materno || ''}
                     </Typography>
                   </TableCell>
                   <TableCell>
@@ -429,37 +473,22 @@ function VisitasPage() {
                   </TableCell>
                   <TableCell>
                     <Typography variant="body2">
-                      {visita.residente ? `${visita.residente.nombre} ${visita.residente.apellido}` : '-'}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {visita.residente?.torre ? `Torre ${visita.residente.torre} - ` : ''}
-                      {visita.residente?.apartamento || ''}
+                      {visita.departamento_visita || '-'}
                     </Typography>
                   </TableCell>
                   <TableCell>
-                    {visita.vehiculo_placa ? (
-                      <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                          {visita.vehiculo_placa}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {visita.vehiculo_modelo}
-                        </Typography>
-                      </Box>
-                    ) : '-'}
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2">{visita.fecha_visita}</Typography>
-                    {visita.hora_entrada && (
-                      <Typography variant="caption" color="text.secondary">
-                        {visita.hora_entrada}
+                    {visita.ingreso_vehiculo ? (
+                      <Typography variant="body2" color="success.main">
+                        Sí
+                      </Typography>
+                    ) : (
+                      <Typography variant="body2" color="text.secondary">
+                        No
                       </Typography>
                     )}
                   </TableCell>
                   <TableCell>
-                    {visita.hora_salida ? (
-                      <Typography variant="body2">{visita.hora_salida}</Typography>
-                    ) : '-'}
+                    <Typography variant="body2">{visita.fecha_visita}</Typography>
                   </TableCell>
                   <TableCell>
                     <Chip
@@ -474,24 +503,26 @@ function VisitasPage() {
                   </TableCell>
                   <TableCell>
                     <Typography variant="caption" color="text.secondary">
-                      {(visita as any).observaciones || '-'}
+                      {visita.observaciones || '-'}
                     </Typography>
                   </TableCell>
                   <TableCell align="center">
-                    <Tooltip title="Editar">
-                      <IconButton size="small" color="primary" onClick={() => handleEdit(visita)}>
-                        <EditIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Cancelar">
-                      <IconButton 
-                        size="small" 
-                        color="error"
-                        onClick={() => handleDelete(visita.id!)}
-                      >
-                        <DeleteIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
+                    <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
+                      <Tooltip title="Editar">
+                        <IconButton size="small" color="primary" onClick={() => handleEdit(visita)}>
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Cancelar">
+                        <IconButton 
+                          size="small" 
+                          color="error"
+                          onClick={() => handleDelete(visita.id!)}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))
@@ -529,25 +560,16 @@ function VisitasPage() {
             <TextField
               fullWidth
               label="Nombre *"
-              value={formData.nombre}
-              onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+              value={formData.nombre_visitante}
+              onChange={(e) => setFormData({ ...formData, nombre_visitante: e.target.value })}
               required
             />
             <TextField
               fullWidth
-              label="Apellidos"
-              value={formData.apellidos}
-              onChange={(e) => setFormData({ ...formData, apellidos: e.target.value })}
+              label="Apellido Paterno"
+              value={formData.apellido_paterno || ''}
+              onChange={(e) => setFormData({ ...formData, apellido_paterno: e.target.value })}
             />
-            <TextField
-              fullWidth
-              label="Documento de Identidad *"
-              value={formData.documento_identidad}
-              onChange={(e) => setFormData({ ...formData, documento_identidad: e.target.value })}
-              required
-            />
-            
-            {/* Columna derecha */}
             <FormControl fullWidth>
               <InputLabel>Tipo de Documento *</InputLabel>
               <Select
@@ -562,10 +584,25 @@ function VisitasPage() {
                 <MenuItem value="Otro">Otro</MenuItem>
               </Select>
             </FormControl>
+            
+            {/* Columna derecha */}
+            <TextField
+              fullWidth
+              label="Apellido Materno"
+              value={formData.apellido_materno || ''}
+              onChange={(e) => setFormData({ ...formData, apellido_materno: e.target.value })}
+            />
+            <TextField
+              fullWidth
+              label="Documento de Identidad *"
+              value={formData.documento_visitante}
+              onChange={(e) => setFormData({ ...formData, documento_visitante: e.target.value })}
+              required
+            />
             <TextField
               fullWidth
               label="Departamento que visita *"
-              value={formData.departamento_visita}
+              value={formData.departamento_visita || ''}
               onChange={(e) => setFormData({ ...formData, departamento_visita: e.target.value })}
               required
             />
@@ -579,13 +616,28 @@ function VisitasPage() {
             <FormControlLabel
               control={
                 <Checkbox
-                  checked={formData.ingreso_vehiculo}
+                  checked={formData.ingreso_vehiculo || false}
                   onChange={(e) => setFormData({ ...formData, ingreso_vehiculo: e.target.checked })}
                 />
               }
               label="Ingreso con vehículo"
             />
           </Box>
+
+          {/* Campo de estado */}
+          <FormControl fullWidth sx={{ mb: { xs: 1.5, sm: 2 } }}>
+            <InputLabel>Estado *</InputLabel>
+            <Select
+              value={formData.estado}
+              onChange={(e) => setFormData({ ...formData, estado: e.target.value })}
+              label="Estado *"
+            >
+              <MenuItem value="programada">Programada</MenuItem>
+              <MenuItem value="activa">Activa</MenuItem>
+              <MenuItem value="completada">Completada</MenuItem>
+              <MenuItem value="cancelada">Cancelada</MenuItem>
+            </Select>
+          </FormControl>
 
           {/* Campo de observaciones */}
           <TextField

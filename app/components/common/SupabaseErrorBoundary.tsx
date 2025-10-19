@@ -1,21 +1,8 @@
 'use client';
 
 import { Component, ReactNode } from 'react';
-import { 
-  Box, 
-  Alert, 
-  Typography, 
-  Button, 
-  Paper,
-  Stack,
-  Divider
-} from '@mui/material';
-import {
-  Error as ErrorIcon,
-  Refresh as RefreshIcon,
-  Home as HomeIcon
-} from '@mui/icons-material';
-
+import { Box, Alert, Typography, Button, Paper, Stack, Divider } from '@mui/material';
+import { Error as ErrorIcon, Refresh as RefreshIcon, Home as HomeIcon } from '@mui/icons-material';
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;

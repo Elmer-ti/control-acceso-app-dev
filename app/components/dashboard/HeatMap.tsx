@@ -1,7 +1,7 @@
 'use client';
 import { Box, Typography, Tooltip, Alert } from '@mui/material';
-import { useEffect, useState, memo } from 'react';
 
+import { useEffect, useState, memo } from 'react';
 
 interface HeatMapProps {
   token: string;

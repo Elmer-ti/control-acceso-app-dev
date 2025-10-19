@@ -1,9 +1,8 @@
 'use client';
 import { Refresh as RefreshIcon, Search as SearchIcon } from '@mui/icons-material';
 import { Button, Box, Typography } from '@mui/material';
+
 import { memo } from 'react';
-
-
 interface LoadDataButtonProps {
   onLoad: () => void;
   loading?: boolean;

@@ -1,7 +1,6 @@
 'use client';
 import { Box, Toolbar, Drawer, useMediaQuery, useTheme } from '@mui/material';
 import { useState, useEffect } from 'react';
-
 import Navbar from '@/app/components/layout/Navbar';
 import Sidebar from '@/app/components/layout/Sidebar';
 import HamburgerButton from '@/app/components/layout/HamburgerButton';
@@ -9,7 +8,6 @@ import SidebarBackdrop from '@/app/components/layout/SidebarBackdrop';
 import ProtectedRoute from '@/app/components/auth/ProtectedRoute';
 import ErrorBoundary from '@/app/components/common/ErrorBoundary';
 import { useSidebar } from '@/app/lib/hooks/useSidebar';
-
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const theme = useTheme();

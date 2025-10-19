@@ -1,5 +1,5 @@
 'use client';
-import { Search as SearchIcon, Email as EmailIcon, Home as HomeIcon, CheckCircle as CheckCircleIcon, Apartment as ApartmentIcon, Phone as PhoneIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Login as LoginIcon, Logout as LogoutIcon } from '@mui/icons-material';
+import { Search as SearchIcon, Email as EmailIcon, Home as HomeIcon, CheckCircle as CheckCircleIcon, Apartment as ApartmentIcon, Phone as PhoneIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Refresh as RefreshIcon } from '@mui/icons-material';
 import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Avatar, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 
@@ -8,7 +8,6 @@ import { useToast } from '@/app/components/common/Toast';
 import { useDebounce } from '@/app/lib/hooks/useDebounce';
 import { residentesService, Residente } from '@/app/services/residentes.service';
 import TableSkeleton from '@/app/components/common/TableSkeleton';
-import LoadDataButton from '@/app/components/common/LoadDataButton';
 
 function ResidentesPage() {
   const { token } = useAuth();
@@ -24,7 +23,8 @@ function ResidentesPage() {
   // Form data
   const [formData, setFormData] = useState({
     nombre: '',
-    apellidos: '',
+    apellido_paterno: '',
+    apellido_materno: '',
     tipo_documento: 'RUN',
     documento: '',
     fecha_nacimiento: '',
@@ -33,27 +33,11 @@ function ResidentesPage() {
     direccion_residencia: '',
     numero_residencia: '',
     tipo_residencia: 'Departamento',
-    tipo_residente: 'Propietario',
+    tipo_residente: 'propietario',
     fecha_ingreso: '',
-    estado: 'Activo',
+    estado: 'activo',
     observaciones: '',
-    hora_entrada: '',
-    hora_salida: '',
   });
-
-  // 🚀 OPTIMIZACIÓN: Lazy loading – no cargar automáticamente; ofrecer botón explícito
-  useEffect(() => {
-    if (token && initialLoad) {
-      loadResidentes();
-    }
-  }, [token, initialLoad]);
-
-  // 🚀 OPTIMIZACIÓN: Cargar bajo demanda cuando hay búsqueda y ya se inició explícitamente
-  useEffect(() => {
-    if (initialLoad) {
-      loadResidentes();
-    }
-  }, [debouncedSearch]);
 
   // 🚀 OPTIMIZACIÓN: useCallback para evitar re-creación
   const loadResidentes = useCallback(async () => {
@@ -61,16 +45,20 @@ function ResidentesPage() {
 
     try {
       setLoading(true);
+      console.log('🔍 Cargando residentes...', { token: !!token, search: debouncedSearch });
       // 🚀 OPTIMIZACIÓN: Cargar solo 10 registros inicialmente
       const response = await residentesService.getAll(token, 1, 10, debouncedSearch);
 
-      if (response.success && response.data?.data) {
-        setResidentes(response.data.data);
+      console.log('📊 Respuesta de residentes:', response);
+      if (response.success && response.data) {
+        console.log('✅ Datos de residentes recibidos:', response.data);
+        setResidentes(response.data.data || []);
       } else {
+        console.log('❌ Error en respuesta de residentes:', response.error);
         setResidentes([]); // 🚀 OPTIMIZACIÓN: Asegurar array vacío si no hay datos
       }
     } catch (error) {
-      console.error('Error al cargar residentes:', error);
+      console.error('❌ Error al cargar residentes:', error);
       showToast('Error al cargar residentes', 'error');
       setResidentes([]); // 🚀 OPTIMIZACIÓN: Limpiar datos en caso de error
     } finally {
@@ -78,11 +66,28 @@ function ResidentesPage() {
     }
   }, [token, debouncedSearch, showToast]);
 
+  // 🚀 OPTIMIZACIÓN: Cargar automáticamente al entrar a la sección
+  useEffect(() => {
+    if (token) {
+      setInitialLoad(true);
+      loadResidentes();
+    }
+  }, [token]);
+
+  // 🚀 OPTIMIZACIÓN: Cargar automáticamente cuando hay búsqueda
+  useEffect(() => {
+    if (initialLoad) {
+      loadResidentes();
+    }
+  }, [debouncedSearch, initialLoad, loadResidentes]);
+
+
   const handleCreate = () => {
     setSelectedResidente(null);
     setFormData({
       nombre: '',
-      apellidos: '',
+      apellido_paterno: '',
+      apellido_materno: '',
       tipo_documento: 'RUN',
       documento: '',
       fecha_nacimiento: '',
@@ -91,12 +96,10 @@ function ResidentesPage() {
       direccion_residencia: '',
       numero_residencia: '',
       tipo_residencia: 'Departamento',
-      tipo_residente: 'Propietario',
+      tipo_residente: 'propietario',
       fecha_ingreso: '',
-      estado: 'Activo',
+      estado: 'activo',
       observaciones: '',
-      hora_entrada: '',
-      hora_salida: '',
     });
     setShowForm(true);
   };
@@ -105,21 +108,20 @@ function ResidentesPage() {
     setSelectedResidente(residente);
     setFormData({
       nombre: residente.nombre,
-      apellidos: residente.apellido || '',
+      apellido_paterno: residente.apellido_paterno,
+      apellido_materno: residente.apellido_materno || '',
       tipo_documento: residente.tipo_documento || 'RUN',
       documento: residente.documento,
-      fecha_nacimiento: (residente as any).fecha_nacimiento || '',
-      telefono: (residente as any).telefono || '',
-      email: (residente as any).email || '',
-      direccion_residencia: (residente as any).direccion_residencia || '',
-      numero_residencia: (residente as any).numero_residencia || '',
-      tipo_residencia: (residente as any).tipo_residencia || 'Departamento',
-      tipo_residente: (residente as any).tipo_residente || 'Propietario',
-      fecha_ingreso: (residente as any).fecha_ingreso || '',
-      estado: (residente as any).estado || 'Activo',
-      observaciones: (residente as any).observaciones || '',
-      hora_entrada: residente.hora_entrada || '',
-      hora_salida: residente.hora_salida || '',
+      fecha_nacimiento: residente.fecha_nacimiento || '',
+      telefono: residente.telefono || '',
+      email: residente.email || '',
+      direccion_residencia: residente.direccion_residencia || '',
+      numero_residencia: residente.numero_residencia || '',
+      tipo_residencia: residente.tipo_residencia || 'Departamento',
+      tipo_residente: residente.tipo_residente || 'propietario',
+      fecha_ingreso: residente.fecha_ingreso || '',
+      estado: residente.estado || 'activo',
+      observaciones: residente.observaciones || '',
     });
     setShowForm(true);
   };
@@ -127,34 +129,45 @@ function ResidentesPage() {
   const handleSubmit = async () => {
     if (!token) return;
 
+    console.log('🔍 Enviando formulario de residente...', { formData, selectedResidente: !!selectedResidente });
+
     // Validaciones
-    if (!formData.nombre || !formData.apellidos || 
+    if (!formData.nombre || !formData.apellido_paterno || 
         !formData.documento || !formData.fecha_nacimiento || !formData.telefono || 
         !formData.email || !formData.direccion_residencia || !formData.numero_residencia || 
         !formData.fecha_ingreso || !formData.observaciones) {
+      console.log('❌ Validación fallida - campos faltantes');
       showToast('Por favor completa todos los campos obligatorios', 'error');
       return;
     }
 
     try {
+      setLoading(true); // Mostrar loading durante la operación
       let response;
       if (selectedResidente?.id) {
+        console.log('🔄 Actualizando residente existente...');
         response = await residentesService.update(selectedResidente.id, formData as any, token);
       } else {
+        console.log('➕ Creando nuevo residente...');
         response = await residentesService.create(formData as any, token);
       }
 
+      console.log('📊 Respuesta del servicio:', response);
+
       if (response.success) {
+        console.log('✅ Operación exitosa');
         setShowForm(false);
         setSelectedResidente(null);
-        loadResidentes();
         showToast(selectedResidente ? 'Residente actualizado exitosamente' : 'Residente creado exitosamente', 'success');
       } else {
+        console.log('❌ Error en la respuesta:', response.error);
         showToast('Error: ' + response.error, 'error');
       }
     } catch (error) {
-      console.error('Error al guardar residente:', error);
+      console.error('❌ Error al guardar residente:', error);
       showToast('Error al guardar el residente', 'error');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -166,7 +179,7 @@ function ResidentesPage() {
         const response = await residentesService.delete(id, token);
 
         if (response.success) {
-          loadResidentes();
+          await loadResidentes();
           showToast('Residente eliminado exitosamente', 'success');
         } else {
           showToast('Error: ' + response.error, 'error');
@@ -181,13 +194,20 @@ function ResidentesPage() {
   // 🚀 Optimización: useMemo para stats
   const stats = useMemo(() => ({
     total: residentes.length,
-    activos: residentes.filter(r => r.activo).length,
-    propietarios: 0, // TODO: agregar campo tipo en la base de datos
-    arrendatarios: 0,
+    activos: residentes.filter(r => r.estado === 'activo').length,
+    propietarios: residentes.filter(r => r.tipo_residente === 'propietario').length,
+    arrendatarios: residentes.filter(r => r.tipo_residente === 'arrendatario').length,
   }), [residentes]);
 
   return (
-    <Box sx={{ px: { xs: 0, sm: 1 }, py: { xs: 0.5, sm: 1 } }}>
+    <Box sx={{ 
+      px: { xs: 0, sm: 1 }, 
+      py: { xs: 0.5, sm: 1 },
+      '@keyframes spin': {
+        '0%': { transform: 'rotate(0deg)' },
+        '100%': { transform: 'rotate(360deg)' }
+      }
+    }}>
 
           {/* Stats Cards */}
       <Box sx={{ 
@@ -392,21 +412,37 @@ function ResidentesPage() {
           >
             NUEVO RESIDENTE
           </Button>
+          <Tooltip title="Actualizar lista">
+            <IconButton
+              onClick={loadResidentes}
+              disabled={loading}
+              sx={{ 
+                bgcolor: 'primary.main',
+                color: 'white',
+                '&:hover': {
+                  bgcolor: 'primary.dark',
+                },
+                '&:disabled': {
+                  bgcolor: 'action.disabled',
+                  color: 'action.disabled',
+                }
+              }}
+            >
+              <RefreshIcon sx={{ 
+                animation: loading ? 'spin 1s linear infinite' : 'none',
+                '@keyframes spin': {
+                  '0%': { transform: 'rotate(0deg)' },
+                  '100%': { transform: 'rotate(360deg)' }
+                }
+              }} />
+            </IconButton>
+          </Tooltip>
         </Box>
       </Paper>
 
       {/* Table */}
-      {/* 🚀 Optimización: Gateo de carga inicial con LoadDataButton */}
-      {!initialLoad ? (
-        <LoadDataButton
-          onLoad={() => setInitialLoad(true)}
-          loading={loading}
-          hasData={residentes.length > 0}
-          dataCount={residentes.length}
-          title="Cargar Residentes"
-        />
-      ) : loading ? (
-        <TableSkeleton rows={8} columns={9} showHeader={true} />
+      {loading ? (
+        <TableSkeleton rows={8} columns={7} showHeader={true} />
       ) : (
       <TableContainer 
         component={Paper}
@@ -426,15 +462,13 @@ function ResidentesPage() {
               <TableCell>Residencia</TableCell>
               <TableCell>Tipo</TableCell>
               <TableCell>Estado</TableCell>
-              <TableCell>Hora Entrada</TableCell>
-              <TableCell>Hora Salida</TableCell>
               <TableCell align="center">Acciones</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {residentes.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} align="center" sx={{ py: 8 }}>
+                <TableCell colSpan={7} align="center" sx={{ py: 8 }}>
                   <Typography color="text.secondary">
                     No se encontraron residentes
                   </Typography>
@@ -446,11 +480,11 @@ function ResidentesPage() {
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                       <Avatar sx={{ bgcolor: 'primary.main' }}>
-                        {residente.nombre.charAt(0)}{residente.apellido.charAt(0)}
+                        {residente.nombre.charAt(0)}{residente.apellido_paterno.charAt(0)}
                       </Avatar>
                       <Box>
                         <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                          {residente.nombre} {residente.apellido}
+                          {residente.nombre} {residente.apellido_paterno} {residente.apellido_materno || ''}
                         </Typography>
                       </Box>
                     </Box>
@@ -477,51 +511,28 @@ function ResidentesPage() {
                   </TableCell>
                   <TableCell>
                     <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                      {residente.torre ? `Torre ${residente.torre} - ` : ''}Apto {residente.apartamento}
+                      {residente.direccion_residencia} {residente.numero_residencia}
                     </Typography>
                   </TableCell>
                   <TableCell>
                     <Chip
-                      label="Residente"
+                      label={residente.tipo_residente === 'propietario' ? 'Propietario' : 
+                             residente.tipo_residente === 'arrendatario' ? 'Arrendatario' : 
+                             residente.tipo_residente === 'invitado' ? 'Invitado' : 
+                             residente.tipo_residente || 'Residente'}
                       size="small"
-                      color="default"
+                      color={residente.tipo_residente === 'propietario' ? 'primary' : 
+                             residente.tipo_residente === 'arrendatario' ? 'secondary' : 
+                             residente.tipo_residente === 'invitado' ? 'warning' : 'default'}
                       variant="outlined"
                     />
                   </TableCell>
                   <TableCell>
                     <Chip
-                      label={residente.activo ? 'Activo' : 'Inactivo'}
+                      label={residente.estado === 'activo' ? 'Activo' : 'Inactivo'}
                       size="small"
-                      color={residente.activo ? 'success' : 'default'}
+                      color={residente.estado === 'activo' ? 'success' : 'default'}
                     />
-                  </TableCell>
-                  <TableCell>
-                    {residente.hora_entrada ? (
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                        <LoginIcon sx={{ fontSize: 14, color: 'success.main' }} />
-                        <Typography variant="body2" color="success.main">
-                          {residente.hora_entrada}
-                        </Typography>
-                      </Box>
-                    ) : (
-                      <Typography variant="body2" color="text.secondary">
-                        Sin registro
-                      </Typography>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {residente.hora_salida ? (
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                        <LogoutIcon sx={{ fontSize: 14, color: 'warning.main' }} />
-                        <Typography variant="body2" color="warning.main">
-                          {residente.hora_salida}
-                        </Typography>
-                      </Box>
-                    ) : (
-                      <Typography variant="body2" color="text.secondary">
-                        Sin registro
-                      </Typography>
-                    )}
                   </TableCell>
                   <TableCell align="center">
                     <Tooltip title="Editar">
@@ -547,9 +558,14 @@ function ResidentesPage() {
       </TableContainer>
       )}
 
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+      <Box sx={{ 
+        display: 'flex', 
+        justifyContent: 'flex-end', 
+        alignItems: 'center',
+        mt: 2
+      }}>
         <Typography variant="body2" color="text.secondary">
-          Filas por página: 5 &nbsp;&nbsp; 1-{residentes.length} de {stats.total}
+          Filas por página: 10 &nbsp;&nbsp; 1-{residentes.length} de {stats.total}
         </Typography>
       </Box>
 
@@ -581,7 +597,7 @@ function ResidentesPage() {
           </Typography>
           <Box sx={{ 
             display: 'grid', 
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, 
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }, 
             gap: { xs: 1.5, sm: 2 }, 
             mb: { xs: 3, sm: 4 } 
           }}>
@@ -594,10 +610,16 @@ function ResidentesPage() {
             />
             <TextField
               fullWidth
-              label="Apellidos **"
-              value={formData.apellidos}
-              onChange={(e) => setFormData({ ...formData, apellidos: e.target.value })}
+              label="Apellido Paterno **"
+              value={formData.apellido_paterno}
+              onChange={(e) => setFormData({ ...formData, apellido_paterno: e.target.value })}
               required
+            />
+            <TextField
+              fullWidth
+              label="Apellido Materno"
+              value={formData.apellido_materno}
+              onChange={(e) => setFormData({ ...formData, apellido_materno: e.target.value })}
             />
             <FormControl fullWidth>
               <InputLabel>Tipo de Documento **</InputLabel>
@@ -608,9 +630,8 @@ function ResidentesPage() {
                 required
               >
                 <MenuItem value="RUN">RUN</MenuItem>
+                <MenuItem value="PASAPORTE">Pasaporte</MenuItem>
                 <MenuItem value="DNI">DNI</MenuItem>
-                <MenuItem value="Pasaporte">Pasaporte</MenuItem>
-                <MenuItem value="Otro">Otro</MenuItem>
               </Select>
             </FormControl>
             <TextField
@@ -652,7 +673,7 @@ function ResidentesPage() {
           </Typography>
           <Box sx={{ 
             display: 'grid', 
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, 
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }, 
             gap: { xs: 1.5, sm: 2 } 
           }}>
             <TextField
@@ -700,10 +721,9 @@ function ResidentesPage() {
                 label="Tipo de Residente **"
                 required
               >
-                <MenuItem value="Propietario">Propietario</MenuItem>
-                <MenuItem value="Arrendatario">Arrendatario</MenuItem>
-                <MenuItem value="Inquilino">Inquilino</MenuItem>
-                <MenuItem value="Familiar">Familiar</MenuItem>
+                <MenuItem value="propietario">Propietario</MenuItem>
+                <MenuItem value="arrendatario">Arrendatario</MenuItem>
+                <MenuItem value="invitado">Invitado</MenuItem>
               </Select>
             </FormControl>
             <FormControl fullWidth>
@@ -714,9 +734,9 @@ function ResidentesPage() {
                 label="Estado **"
                 required
               >
-                <MenuItem value="Activo">Activo</MenuItem>
-                <MenuItem value="Inactivo">Inactivo</MenuItem>
-                <MenuItem value="Suspendido">Suspendido</MenuItem>
+                <MenuItem value="activo">Activo</MenuItem>
+                <MenuItem value="inactivo">Inactivo</MenuItem>
+                <MenuItem value="suspendido">Suspendido</MenuItem>
               </Select>
             </FormControl>
             <TextField
@@ -730,37 +750,18 @@ function ResidentesPage() {
             />
           </Box>
 
-          {/* Horarios de Acceso */}
-          <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold', mt: 3 }}>
-            Horarios de Acceso
-          </Typography>
-          <Box sx={{ 
-            display: 'grid', 
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, 
-            gap: { xs: 1.5, sm: 2 } 
-          }}>
-            <TextField
-              fullWidth
-              label="Hora de Entrada"
-              type="time"
-              value={formData.hora_entrada}
-              onChange={(e) => setFormData({ ...formData, hora_entrada: e.target.value })}
-              InputLabelProps={{ shrink: true }}
-            />
-            <TextField
-              fullWidth
-              label="Hora de Salida"
-              type="time"
-              value={formData.hora_salida}
-              onChange={(e) => setFormData({ ...formData, hora_salida: e.target.value })}
-              InputLabelProps={{ shrink: true }}
-            />
-          </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setShowForm(false)}>CANCELAR</Button>
-          <Button onClick={handleSubmit} variant="contained">
-            {selectedResidente ? 'ACTUALIZAR' : 'CREAR'}
+          <Button onClick={() => setShowForm(false)} disabled={loading}>
+            CANCELAR
+          </Button>
+          <Button 
+            onClick={handleSubmit} 
+            variant="contained" 
+            disabled={loading}
+            startIcon={loading ? <Box sx={{ width: 16, height: 16, border: '2px solid #fff', borderTop: '2px solid transparent', borderRadius: '50%', animation: 'spin 1s linear infinite' }} /> : null}
+          >
+            {loading ? 'GUARDANDO...' : (selectedResidente ? 'ACTUALIZAR' : 'CREAR')}
           </Button>
         </DialogActions>
       </Dialog>

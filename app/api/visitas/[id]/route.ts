@@ -4,7 +4,21 @@ import { supabaseAdmin } from '@/app/lib/supabase';
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const { data, error } = await supabaseAdmin().from('visitas').select('*').eq('id', parseInt(id)).single();
+    const { data, error } = await supabaseAdmin()
+      .from('visitas')
+      .select(`
+        *,
+        residente:residentes!residente_id (
+          id,
+          nombre,
+          apellido_paterno,
+          apellido_materno,
+          numero_residencia,
+          direccion_residencia
+        )
+      `)
+      .eq('id', parseInt(id))
+      .single();
     if (error || !data) return NextResponse.json({ success: false, message: 'Visita no encontrada' }, { status: 404 });
     return NextResponse.json({ success: true, data });
   } catch (error) {
