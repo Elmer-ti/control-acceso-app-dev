@@ -37,9 +37,13 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      data,
-      total: count || 0,
-      pagination: { total: count || 0, page, pages: Math.ceil((count || 0) / limit) },
+      data: {
+        data,
+        total: count || 0,
+        page,
+        limit,
+        totalPages: Math.ceil((count || 0) / limit)
+      }
     });
   } catch (error) {
     console.error('Error en GET /api/residentes:', error);
