@@ -66,15 +66,6 @@ export const residentesService = {
     return apiClient.get<Residente>(`/api/residentes/${id}`, token);
   },
 
-  /**
-   * Crear nuevo residente
-   */
-  async create(residente: Residente, token: string) {
-    console.log('🔍 Residentes Service: Creando residente...', { residente, token: !!token });
-    const response = await apiClient.post<Residente>('/api/residentes', residente, token);
-    console.log('📊 Respuesta de creación:', response);
-    return response;
-  },
 
   /**
    * Actualizar residente
@@ -88,6 +79,47 @@ export const residentesService = {
    */
   async delete(id: number, token: string) {
     return apiClient.delete(`/api/residentes/${id}`, token);
+  },
+
+  /**
+   * Sincronizar residentes desde entradasalida
+   */
+  async syncFromEntradasalida(token: string) {
+    console.log('🔄 Residentes Service: Sincronizando desde entradasalida...');
+    const response = await apiClient.post<{
+      success: boolean;
+      message: string;
+      data: {
+        residentes_creados: number;
+        ruts_procesados: number;
+        ruts_totales_entradasalida: number;
+        residentes: any[];
+      };
+    }>('/api/residentes/sync', {}, token);
+    console.log('✅ Sincronización completada:', response);
+    return response;
+  },
+
+  /**
+   * Obtener estadísticas de sincronización
+   */
+  async getSyncStats(token: string) {
+    console.log('📊 Residentes Service: Obteniendo estadísticas de sincronización...');
+    const response = await apiClient.get<{
+      success: boolean;
+      data: {
+        estadisticas: {
+          ruts_totales_entradasalida: number;
+          residentes_sincronizados: number;
+          ruts_pendientes_sincronizacion: number;
+          residentes_pendientes_edicion: number;
+        };
+        ruts_pendientes: string[];
+        residentes_pendientes_edicion: any[];
+      };
+    }>('/api/residentes/sync', token);
+    console.log('📈 Estadísticas obtenidas:', response);
+    return response;
   },
 };
 

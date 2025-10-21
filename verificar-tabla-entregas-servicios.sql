@@ -103,3 +103,5 @@ INSERT INTO entregas_servicios (
 
 -- Verificar que el registro se insertó
 SELECT COUNT(*) as total_registros FROM entregas_servicios;
+
+

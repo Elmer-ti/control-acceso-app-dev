@@ -61,3 +61,5 @@ export function isWeekend(dayIndex: number): boolean {
 export function getActivityPattern(dayIndex: number): Record<string, { visitas: number; entregas: number; residentes: number }> {
   return isWeekend(dayIndex) ? HEATMAP_SAMPLE_CONFIG.weekend : HEATMAP_SAMPLE_CONFIG.weekday;
 }
+
+

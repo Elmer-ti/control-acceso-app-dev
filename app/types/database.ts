@@ -187,16 +187,6 @@ export interface VisitaExterna {
   created_at: string;
 }
 
-export interface Enrolamiento {
-  id: number;
-  usuario_id: number;
-  tipo: string;
-  datos_biometricos?: any;
-  fecha_enrolamiento: string;
-  estado: string;
-  created_at: string;
-  updated_at: string;
-}
 
 export interface Bitacora {
   id: number;

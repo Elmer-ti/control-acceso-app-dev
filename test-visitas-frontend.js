@@ -172,3 +172,5 @@ console.log('- testVisitasAPI() - Probar API');
 console.log('- testFrontendLoad() - Simular frontend');
 console.log('- verifyDataStructure(data) - Verificar estructura');
 console.log('\n💡 Ejecuta diagnosticarFrontend() para comenzar');
+
+

@@ -166,3 +166,5 @@ ORDER BY ordinal_position;
 -- NOTA: Una vez verificado que todo funciona correctamente,
 -- puedes eliminar la tabla visitas_externas con:
 -- DROP TABLE IF EXISTS visitas_externas;
+
+

@@ -15,13 +15,11 @@ const protectedPaths = [
   '/visitas',
   '/residentes',
   '/bitacora',
-  '/enrolamiento',
   '/api/users',
   '/api/visitas',
   '/api/visitas-externas',
   '/api/access',
   '/api/residentes',
-  '/api/enrolamiento',
   '/api/bitacora',
 ];
 

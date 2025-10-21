@@ -1,11 +1,12 @@
 'use client';
-import { Search as SearchIcon, MeetingRoom as MeetingRoomIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, ExitToApp as ExitToAppIcon, Refresh as RefreshIcon, Edit as EditIcon } from '@mui/icons-material';
-import { Box, Button, Card, Chip, CircularProgress, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Select, MenuItem, FormControl, InputLabel, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
+import { Search as SearchIcon, MeetingRoom as MeetingRoomIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, ExitToApp as ExitToAppIcon, Refresh as RefreshIcon, Edit as EditIcon, Visibility as VisibilityIcon } from '@mui/icons-material';
+import { Box, Button, Card, Chip, CircularProgress, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Select, MenuItem, FormControl, InputLabel, Dialog, DialogTitle, DialogContent, DialogActions, Alert, AlertTitle } from '@mui/material';
 import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/app/context/AuthContext';
 import { useToast } from '@/app/components/common/Toast';
 import { entregasServiciosService, EntregaServicio } from '@/app/services/entregas-servicios.service';
+import ObservacionesModal from '@/app/components/common/ObservacionesModal';
 
 export default function EntregasServiciosPage() {
   const { token } = useAuth();
@@ -15,6 +16,10 @@ export default function EntregasServiciosPage() {
   const [showForm, setShowForm] = useState(false);
   const [selectedEntrega, setSelectedEntrega] = useState<EntregaServicio | null>(null);
   const [search, setSearch] = useState('');
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [entregaToExit, setEntregaToExit] = useState<EntregaServicio | null>(null);
+  const [showObservacionesModal, setShowObservacionesModal] = useState(false);
+  const [observacionesSeleccionadas, setObservacionesSeleccionadas] = useState('');
   
   // Form fields
   const [formData, setFormData] = useState({
@@ -36,6 +41,8 @@ export default function EntregasServiciosPage() {
     tipo_entrega: '',
     requiere_equipamiento: false,
     estado: 'activa',
+    fecha_salida: '',
+    hora_salida: '',
   });
   
   const [stats, setStats] = useState({
@@ -46,7 +53,9 @@ export default function EntregasServiciosPage() {
   });
 
   useEffect(() => {
-    loadEntregas();
+    if (token) {
+      loadEntregas();
+    }
   }, [token, search]);
 
   const loadEntregas = async () => {
@@ -73,6 +82,11 @@ export default function EntregasServiciosPage() {
     }
   };
 
+  const handleVerObservaciones = (observaciones: string) => {
+    setObservacionesSeleccionadas(observaciones);
+    setShowObservacionesModal(true);
+  };
+
   const handleCreate = () => {
     setSelectedEntrega(null);
     setFormData({
@@ -94,6 +108,8 @@ export default function EntregasServiciosPage() {
       tipo_entrega: '',
       requiere_equipamiento: false,
       estado: 'activa',
+      fecha_salida: '',
+      hora_salida: '',
     });
     setShowForm(true);
   };
@@ -106,25 +122,41 @@ export default function EntregasServiciosPage() {
       tipo_documento: entrega.tipo_documento || 'RUN',
       documento: entrega.documento || '',
       empresa: entrega.empresa || '',
-      ubicacion_destino: entrega.destino_torre || '',
+      ubicacion_destino: entrega.ubicacion_destino || entrega.destino_torre || '',
       email: entrega.email || '',
       telefono: entrega.telefono || '',
       placa: entrega.vehiculo_placa || '',
-      motivo_entrega: entrega.motivo_entrega || '',
+      motivo_entrega: entrega.motivo_entrega || '', // Campo correcto
       observaciones: entrega.observaciones || '',
       requiere_autorizacion: entrega.requiere_autorizacion || false,
       tipo_autorizacion: entrega.tipo_autorizacion || '',
       nombre_autoriza: entrega.nombre_autoriza || '',
       ingreso_vehiculo: entrega.ingreso_vehiculo || false,
-      tipo_entrega: entrega.tipo_entrega || '',
+      tipo_entrega: entrega.tipo_entrega || '', // Campo correcto
       requiere_equipamiento: entrega.requiere_equipamiento || false,
       estado: entrega.estado || 'activa',
+      fecha_salida: entrega.fecha_salida || '',
+      hora_salida: entrega.hora_salida || '',
     });
     setShowForm(true);
   };
 
   const handleSubmit = async () => {
     if (!token) return;
+
+    // Validar campos requeridos
+    const camposFaltantes = [];
+    if (!formData.nombre) camposFaltantes.push('nombre');
+    if (!formData.apellido) camposFaltantes.push('apellido');
+    if (!formData.documento) camposFaltantes.push('documento');
+    if (!formData.empresa) camposFaltantes.push('empresa');
+    if (!formData.ubicacion_destino) camposFaltantes.push('ubicacion_destino');
+    if (!formData.motivo_entrega) camposFaltantes.push('motivo_entrega');
+    
+    if (camposFaltantes.length > 0) {
+      showToast(`Faltan campos requeridos: ${camposFaltantes.join(', ')}`, 'error');
+      return;
+    }
 
     try {
       // Preparar datos para envío
@@ -134,21 +166,38 @@ export default function EntregasServiciosPage() {
         documento: formData.documento,
         empresa: formData.empresa,
         ubicacion_destino: formData.ubicacion_destino,
+        destino_torre: formData.ubicacion_destino, // Mapeo para destino_torre
         email: formData.email,
         telefono: formData.telefono,
         vehiculo_placa: formData.placa,
-        motivo_entrega: formData.motivo_entrega,
+        motivo_visita: formData.motivo_entrega, // Campo correcto en la BD
         observaciones: formData.observaciones,
         requiere_autorizacion: formData.requiere_autorizacion,
         tipo_autorizacion: formData.tipo_autorizacion,
         nombre_autoriza: formData.nombre_autoriza,
         ingreso_vehiculo: formData.ingreso_vehiculo,
-        tipo_entrega: formData.tipo_entrega,
+        tipo_visita: formData.tipo_entrega, // Mapeo para tipo_visita
         requiere_equipamiento: formData.requiere_equipamiento,
-        fecha_entrada: new Date().toISOString().split('T')[0], // Fecha actual
-        hora_entrada: new Date().toTimeString().split(' ')[0], // Hora actual
-        estado: formData.estado // Estado del formulario
+        estado: formData.estado, // Estado del formulario
+        fecha_entrada: '',
+        hora_entrada: '',
+        fecha_salida: formData.fecha_salida,
+        hora_salida: formData.hora_salida
       };
+
+      // Manejar fechas según el tipo de operación
+      if (selectedEntrega?.id) {
+        // EDICIÓN: NO tocar fecha/hora de entrada (valores fijos que no deben cambiar)
+        // Solo reiniciar hora de salida si cambia de completado a activo
+        if (selectedEntrega.estado === 'completada' && formData.estado === 'activa') {
+          entregaData.fecha_salida = null;
+          entregaData.hora_salida = null;
+        }
+      } else {
+        // NUEVA ENTREGA: usar fecha/hora actual del momento de creación
+        entregaData.fecha_entrada = new Date().toISOString().split('T')[0];
+        entregaData.hora_entrada = new Date().toTimeString().split(' ')[0];
+      }
 
       let response;
       if (selectedEntrega?.id) {
@@ -171,25 +220,37 @@ export default function EntregasServiciosPage() {
     }
   };
 
-  const handleRegistrarSalida = async (id: number) => {
-    if (!token) return;
+  const handleRegistrarSalida = (entrega: EntregaServicio) => {
+    setEntregaToExit(entrega);
+    setShowConfirmDialog(true);
+  };
 
-    if (confirm('¿Desea registrar la salida de esta entrega/servicio?')) {
-      try {
-        const response = await entregasServiciosService.registrarSalida(id, token);
-        
-        if (response.success) {
-          loadEntregas();
-          showToast('Salida registrada exitosamente', 'success');
-        } else {
-          showToast('Error: ' + response.error, 'error');
-        }
-      } catch (error) {
-        console.error('Error al registrar salida:', error);
-        showToast('Error al registrar la salida', 'error');
+  const confirmRegistrarSalida = async () => {
+    if (!token || !entregaToExit?.id) return;
+
+    try {
+      const response = await entregasServiciosService.registrarSalida(entregaToExit.id, token);
+      
+      if (response.success) {
+        setShowConfirmDialog(false);
+        setEntregaToExit(null);
+        loadEntregas();
+        showToast('Salida registrada exitosamente', 'success');
+      } else {
+        showToast('Error: ' + response.error, 'error');
       }
+    } catch (error) {
+      console.error('Error al registrar salida:', error);
+      showToast('Error al registrar la salida', 'error');
     }
   };
+
+  const cancelRegistrarSalida = () => {
+    setShowConfirmDialog(false);
+    setEntregaToExit(null);
+  };
+
+
 
   return (
     <Box sx={{ px: { xs: 0, sm: 1 }, py: { xs: 0.5, sm: 1 } }}>
@@ -349,22 +410,54 @@ export default function EntregasServiciosPage() {
       {/* Table */}
       <TableContainer 
         component={Paper}
+        data-testid="entregas-table"
         sx={{ 
           overflowX: 'auto',
+          // 📱 OPTIMIZACIONES MOBILE
+          touchAction: 'pan-x', // Permitir scroll horizontal en mobile
+          WebkitOverflowScrolling: 'touch', // Scroll suave en iOS
           '& .MuiTable-root': {
             minWidth: { xs: 800, sm: 'auto' }
-          }
+          },
+          // Mejorar scroll en mobile
+          '&::-webkit-scrollbar': {
+            height: { xs: 6, sm: 8 },
+          },
+          '&::-webkit-scrollbar-track': {
+            backgroundColor: 'rgba(0,0,0,0.1)',
+            borderRadius: 3,
+          },
+          '&::-webkit-scrollbar-thumb': {
+            backgroundColor: 'rgba(0,0,0,0.3)',
+            borderRadius: 3,
+            '&:hover': {
+              backgroundColor: 'rgba(0,0,0,0.5)',
+            },
+          },
         }}
       >
-        <Table>
+        <Table stickyHeader>
           <TableHead>
-            <TableRow>
+            <TableRow sx={{ 
+              bgcolor: 'grey.50',
+              '& .MuiTableCell-head': {
+                bgcolor: 'grey.50',
+                fontWeight: 'bold',
+                fontSize: '0.875rem',
+                color: 'text.primary',
+                borderBottom: '2px solid',
+                borderBottomColor: 'grey.300',
+                py: 2,
+                px: 2
+              }
+            }}>
               <TableCell>Nombre Completo</TableCell>
               <TableCell>Tipo y Número de Documento</TableCell>
               <TableCell>Empresa</TableCell>
               <TableCell>Vehículo</TableCell>
-              <TableCell>Fecha Entrada</TableCell>
-              <TableCell>Fecha Salida</TableCell>
+              <TableCell>Fecha Entrega</TableCell>
+              <TableCell>Hora Entrada</TableCell>
+              <TableCell>Hora Salida</TableCell>
               <TableCell>Estado</TableCell>
               <TableCell>Observaciones</TableCell>
               <TableCell align="center">Acciones</TableCell>
@@ -373,14 +466,14 @@ export default function EntregasServiciosPage() {
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={9} align="center" sx={{ py: 8 }}>
+                <TableCell colSpan={10} align="center" sx={{ py: 8 }}>
                   <CircularProgress />
                   <Typography variant="body2" sx={{ mt: 1 }}>Cargando entregas...</Typography>
                 </TableCell>
               </TableRow>
             ) : entregas.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} align="center" sx={{ py: 8 }}>
+                <TableCell colSpan={10} align="center" sx={{ py: 8 }}>
                   <Typography color="text.secondary" sx={{ mb: 1 }}>
                     No se encontraron entregas y servicios
                   </Typography>
@@ -391,54 +484,66 @@ export default function EntregasServiciosPage() {
               </TableRow>
             ) : (
               entregas.map((entrega) => (
-                <TableRow key={entrega.id} hover>
+                <TableRow 
+                  key={entrega.id} 
+                  hover
+                  sx={{
+                    '& .MuiTableCell-root': {
+                      py: 2,
+                      px: 2,
+                      borderBottom: '1px solid',
+                      borderBottomColor: 'grey.200'
+                    }
+                  }}
+                >
                   <TableCell>
-                    <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 'medium', lineHeight: 1.4 }}>
                       {entrega.nombre_completo}
                     </Typography>
                   </TableCell>
                   <TableCell>
-                    <Typography variant="body2">{entrega.tipo_documento}</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {entrega.documento}
-                    </Typography>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
+                        {entrega.tipo_documento}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {entrega.documento}
+                      </Typography>
+                    </Box>
                   </TableCell>
                   <TableCell>
-                    <Typography variant="body2">
+                    <Typography variant="body2" sx={{ lineHeight: 1.4 }}>
                       {entrega.empresa || '-'}
                     </Typography>
                   </TableCell>
                   <TableCell>
                     {entrega.vehiculo_placa ? (
-                      <Box>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                         <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
                           {entrega.vehiculo_placa}
                         </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {entrega.vehiculo_modelo}
-                        </Typography>
-                      </Box>
-                    ) : '-'}
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2">{entrega.fecha_entrada}</Typography>
-                    {entrega.hora_entrada && (
-                      <Typography variant="caption" color="text.secondary">
-                        {entrega.hora_entrada}
-                      </Typography>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {entrega.fecha_salida ? (
-                      <Box>
-                        <Typography variant="body2">{entrega.fecha_salida}</Typography>
-                        {entrega.hora_salida && (
+                        {entrega.vehiculo_modelo && (
                           <Typography variant="caption" color="text.secondary">
-                            {entrega.hora_salida}
+                            {entrega.vehiculo_modelo}
                           </Typography>
                         )}
                       </Box>
-                    ) : '-'}
+                    ) : (
+                      <Typography variant="body2" color="text.secondary">-</Typography>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2">{entrega.fecha_entrada}</Typography>
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2">
+                      {entrega.hora_entrada || 'No registrada'}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2">
+                      {entrega.hora_salida || 'No registrada'}
+                    </Typography>
                   </TableCell>
                   <TableCell>
                     <Chip
@@ -450,28 +555,110 @@ export default function EntregasServiciosPage() {
                       }
                     />
                   </TableCell>
-                  <TableCell>
-                    <Typography variant="caption" color="text.secondary">
-                      {entrega.observaciones || '-'}
-                    </Typography>
-                  </TableCell>
                   <TableCell align="center">
-                    <Tooltip title="Editar">
-                      <IconButton size="small" color="primary" onClick={() => handleEdit(entrega)}>
-                        <EditIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                    {entrega.estado === 'activa' && entrega.id && (
-                      <Tooltip title="Registrar salida">
+                    {entrega.observaciones ? (
+                      <Tooltip title="Ver observaciones">
                         <IconButton 
                           size="small" 
-                          color="success"
-                          onClick={() => handleRegistrarSalida(entrega.id!)}
+                          color="primary"
+                          onClick={() => handleVerObservaciones(entrega.observaciones)}
+                          sx={{ 
+                            '&:hover': {
+                              backgroundColor: 'primary.light',
+                              color: 'white'
+                            }
+                          }}
                         >
-                          <ExitToAppIcon fontSize="small" />
+                          <VisibilityIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
+                    ) : (
+                      <Typography variant="caption" color="text.secondary">
+                        -
+                      </Typography>
                     )}
+                  </TableCell>
+                  <TableCell align="center" sx={{ minWidth: 100, maxWidth: 120 }}>
+                    <Box sx={{ 
+                      display: 'flex', 
+                      justifyContent: 'center', 
+                      alignItems: 'center',
+                      gap: 1,
+                      minHeight: 40,
+                      width: '100%'
+                    }}>
+                      {/* Botón Editar - Siempre visible */}
+                      <Tooltip title="Editar">
+                        <IconButton 
+                          size="small" 
+                          color="primary" 
+                          onClick={() => handleEdit(entrega)}
+                          sx={{ minWidth: 32, minHeight: 32 }}
+                        >
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      
+                      {/* Segundo botón - SIEMPRE VISIBLE */}
+                      {(() => {
+                        const estado = entrega.estado?.toLowerCase() || '';
+                        
+                        if (estado === 'activa') {
+                          return (
+                        <Tooltip title="Registrar salida">
+                          <IconButton 
+                            size="small" 
+                            color="success"
+                            onClick={() => handleRegistrarSalida(entrega)}
+                            sx={{ minWidth: 32, minHeight: 32 }}
+                          >
+                            <ExitToAppIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                          );
+                        } else if (estado === 'completada') {
+                          return (
+                            <Tooltip title="Completada">
+                              <IconButton 
+                                size="small" 
+                                color="default"
+                                disabled
+                                sx={{ minWidth: 32, minHeight: 32 }}
+                              >
+                                <CheckCircleIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          );
+                        } else if (estado === 'cancelada') {
+                          return (
+                            <Tooltip title="Cancelada">
+                              <IconButton 
+                                size="small" 
+                                color="default"
+                                disabled
+                                sx={{ minWidth: 32, minHeight: 32 }}
+                              >
+                                <CancelIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          );
+                        } else {
+                          // Estado desconocido o null - mostrar botón de salida por defecto
+                          return (
+                            <Tooltip title="Registrar salida">
+                              <IconButton 
+                                size="small" 
+                                color="warning"
+                                onClick={() => handleRegistrarSalida(entrega)}
+                                sx={{ minWidth: 32, minHeight: 32 }}
+                              >
+                                <ExitToAppIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          );
+                        }
+                      })()}
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))
@@ -505,7 +692,7 @@ export default function EntregasServiciosPage() {
           py: { xs: 1.5, sm: 2 },
           fontSize: { xs: '1rem', sm: '1.25rem' }
         }}>
-          {selectedEntrega ? 'Detalles de Entrega/Servicio' : 'Nueva Entrega/Servicio'}
+          {selectedEntrega ? 'Editar Entrega/Servicio' : 'Nueva Entrega/Servicio'}
         </DialogTitle>
         <DialogContent dividers sx={{ p: { xs: 2, sm: 3 } }}>
           <Box sx={{ 
@@ -699,10 +886,112 @@ export default function EntregasServiciosPage() {
               order: { xs: 1, sm: 2 }
             }}
           >
-            REGISTRAR ENTREGA/SERVICIO
+            {selectedEntrega ? 'ACTUALIZAR ENTREGA/SERVICIO' : 'REGISTRAR ENTREGA/SERVICIO'}
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Modal de Confirmación para Registrar Salida */}
+      <Dialog 
+        open={showConfirmDialog} 
+        onClose={cancelRegistrarSalida}
+        maxWidth="sm"
+        fullWidth
+        sx={{
+          '& .MuiDialog-paper': {
+            borderRadius: 2,
+            boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          bgcolor: 'warning.main', 
+          color: 'white', 
+          textAlign: 'center', 
+          py: 2,
+          fontSize: '1.25rem',
+          fontWeight: 'bold'
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+            <ExitToAppIcon />
+            Confirmar Registro de Salida
+          </Box>
+        </DialogTitle>
+        
+        <DialogContent sx={{ p: 3 }}>
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            <AlertTitle>¿Está seguro de registrar la salida?</AlertTitle>
+            Esta acción marcará la entrega/servicio como completada y registrará la hora de salida actual.
+          </Alert>
+          
+          {entregaToExit && (
+            <Box sx={{ 
+              bgcolor: 'grey.50', 
+              p: 2, 
+              borderRadius: 1,
+              border: '1px solid',
+              borderColor: 'grey.200'
+            }}>
+              <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                Detalles de la entrega/servicio:
+              </Typography>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Typography variant="body2">
+                  <strong>Nombre:</strong> {entregaToExit.nombre_completo}
+                </Typography>
+                <Typography variant="body2">
+                  <strong>Empresa:</strong> {entregaToExit.empresa || 'No especificada'}
+                </Typography>
+                <Typography variant="body2">
+                  <strong>Estado actual:</strong> {entregaToExit.estado}
+                </Typography>
+              </Box>
+            </Box>
+          )}
+        </DialogContent>
+        
+        <DialogActions sx={{ 
+          p: 3, 
+          gap: 2,
+          justifyContent: 'center'
+        }}>
+          <Button 
+            onClick={cancelRegistrarSalida}
+            variant="outlined"
+            color="inherit"
+            sx={{ 
+              minWidth: 120,
+              borderColor: 'grey.400',
+              color: 'text.secondary'
+            }}
+          >
+            Cancelar
+          </Button>
+          <Button 
+            onClick={confirmRegistrarSalida}
+            variant="contained"
+            color="success"
+            sx={{ 
+              minWidth: 120,
+              bgcolor: 'success.main',
+              '&:hover': {
+                bgcolor: 'success.dark'
+              }
+            }}
+            startIcon={<ExitToAppIcon />}
+          >
+            Registrar Salida
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Modal de Observaciones */}
+      <ObservacionesModal
+        open={showObservacionesModal}
+        onClose={() => setShowObservacionesModal(false)}
+        observaciones={observacionesSeleccionadas}
+        title="Observaciones de la Entrega/Servicio"
+      />
     </Box>
   );
 }

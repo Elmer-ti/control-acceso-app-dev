@@ -85,6 +85,13 @@ export const entregasServiciosService = {
   },
 
   /**
+   * Eliminar entrega/servicio
+   */
+  async delete(id: number, token: string) {
+    return apiClient.delete(`/api/entregas-servicios/${id}`, token);
+  },
+
+  /**
    * Registrar salida de entrega/servicio
    */
   async registrarSalida(id: number, token: string) {
@@ -97,6 +104,47 @@ export const entregasServiciosService = {
       },
       token
     );
+  },
+
+  /**
+   * Sincronizar entregas desde entradasalida
+   */
+  async syncFromEntradasalida(token: string) {
+    console.log('🔄 Entregas Service: Sincronizando desde entradasalida...');
+    const response = await apiClient.post<{
+      success: boolean;
+      message: string;
+      data: {
+        entregas_creadas: number;
+        ruts_procesados: number;
+        ruts_totales_entradasalida: number;
+        entregas: any[];
+      };
+    }>('/api/entregas-servicios/sync', {}, token);
+    console.log('✅ Sincronización de entregas completada:', response);
+    return response;
+  },
+
+  /**
+   * Obtener estadísticas de sincronización de entregas
+   */
+  async getSyncStats(token: string) {
+    console.log('📊 Entregas Service: Obteniendo estadísticas de sincronización...');
+    const response = await apiClient.get<{
+      success: boolean;
+      data: {
+        estadisticas: {
+          ruts_totales_entradasalida: number;
+          entregas_sincronizadas: number;
+          ruts_pendientes_sincronizacion: number;
+          entregas_pendientes_edicion: number;
+        };
+        ruts_pendientes: string[];
+        entregas_pendientes_edicion: any[];
+      };
+    }>('/api/entregas-servicios/sync', token);
+    console.log('📈 Estadísticas de entregas obtenidas:', response);
+    return response;
   },
 };
 

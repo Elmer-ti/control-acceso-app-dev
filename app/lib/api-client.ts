@@ -25,6 +25,9 @@ async function fetchWithErrorHandling<T = any>(
   options?: RequestInit
 ): Promise<ApiResponse<T>> {
   try {
+    console.log('🔄 ApiClient: Iniciando petición a:', url);
+    console.log('🔄 ApiClient: Opciones:', options);
+    
     const response = await fetch(url, {
       ...options,
       headers: {
@@ -32,10 +35,40 @@ async function fetchWithErrorHandling<T = any>(
         ...options?.headers,
       },
     });
+    
+    console.log('📝 ApiClient: Respuesta recibida:', response.status, response.statusText);
 
-    const data = await response.json();
+    // Verificar si la respuesta es JSON válido
+    let data;
+    const contentType = response.headers.get('content-type');
+    console.log('📝 ApiClient: Content-Type:', contentType);
+    
+    if (contentType && contentType.includes('application/json')) {
+      try {
+        data = await response.json();
+        console.log('📝 ApiClient: JSON parseado exitosamente:', data);
+      } catch (jsonError) {
+        console.error('❌ ApiClient: Error parseando JSON:', jsonError);
+        return {
+          success: false,
+          error: 'Respuesta del servidor no es JSON válido',
+          message: 'Error interno del servidor',
+        };
+      }
+    } else {
+      // Si no es JSON, leer como texto
+      const textResponse = await response.text();
+      console.error('❌ ApiClient: Respuesta no JSON del servidor:', textResponse);
+      return {
+        success: false,
+        error: 'Servidor devolvió respuesta no válida',
+        message: 'Error interno del servidor',
+      };
+    }
 
     if (!response.ok) {
+      console.error('❌ ApiClient: Respuesta no OK:', response.status, response.statusText);
+      console.error('❌ ApiClient: Datos de error:', data);
       return {
         success: false,
         error: data.error || data.message || 'Error en la petición',
@@ -43,11 +76,17 @@ async function fetchWithErrorHandling<T = any>(
       };
     }
 
-    return {
-      success: true,
+    const finalResponse = {
+      success: data.success !== false, // Si no hay success o es true, considerar exitoso
       data: data.data || data,
       message: data.message,
+      error: data.error,
     };
+    
+    console.log('📝 ApiClient: Respuesta original del servidor:', data);
+    console.log('📝 ApiClient: Respuesta procesada:', finalResponse);
+    
+    return finalResponse;
   } catch (error) {
     console.error('Error en la petición:', error);
     return {

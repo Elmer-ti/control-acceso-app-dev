@@ -1,6 +1,6 @@
 'use client';
-import { Search as SearchIcon, Book as BookIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Refresh as RefreshIcon } from '@mui/icons-material';
-import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem, Checkbox, FormControlLabel } from '@mui/material';
+import { Search as SearchIcon, Book as BookIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, Edit as EditIcon, ExitToApp as ExitToAppIcon, Refresh as RefreshIcon, Visibility as VisibilityIcon } from '@mui/icons-material';
+import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem, Checkbox, FormControlLabel, Alert, AlertTitle } from '@mui/material';
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 
 import { useAuth } from '@/app/context/AuthContext';
@@ -8,6 +8,7 @@ import { useToast } from '@/app/components/common/Toast';
 import { useDebounce } from '@/app/lib/hooks/useDebounce';
 import { visitasService, Visita } from '@/app/services/visitas.service';
 import TableSkeleton from '@/app/components/common/TableSkeleton';
+import ObservacionesModal from '@/app/components/common/ObservacionesModal';
 
 function VisitasPage() {
   const { token } = useAuth();
@@ -18,6 +19,10 @@ function VisitasPage() {
   const debouncedSearch = useDebounce(search, 500); // 🚀 Optimización: Debounce
   const [showForm, setShowForm] = useState(false);
   const [selectedVisita, setSelectedVisita] = useState<Visita | null>(null);
+  const [showObservacionesModal, setShowObservacionesModal] = useState(false);
+  const [observacionesSeleccionadas, setObservacionesSeleccionadas] = useState('');
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [visitaToExit, setVisitaToExit] = useState<Visita | null>(null);
   
   // Form data
   const [formData, setFormData] = useState({
@@ -60,19 +65,12 @@ function VisitasPage() {
     }
   }, [token, debouncedSearch, showToast]);
 
-  // 🚀 OPTIMIZACIÓN: Carga automática al montar el componente
+  // 🚀 OPTIMIZACIÓN: Carga automática al montar el componente y cuando hay búsqueda
   useEffect(() => {
     if (token) {
       loadVisitas();
     }
-  }, [token, loadVisitas]);
-
-  // 🚀 OPTIMIZACIÓN: Cargar automáticamente cuando hay búsqueda
-  useEffect(() => {
-    if (token) {
-      loadVisitas();
-    }
-  }, [debouncedSearch, loadVisitas]);
+  }, [token, debouncedSearch]);
 
   const handleCreate = () => {
     setSelectedVisita(null);
@@ -90,7 +88,20 @@ function VisitasPage() {
     setShowForm(true);
   };
 
+  const handleVerObservaciones = (observaciones: string) => {
+    setObservacionesSeleccionadas(observaciones);
+    setShowObservacionesModal(true);
+  };
+
   const handleEdit = (visita: Visita) => {
+    console.log('🔍 handleEdit - Visita recibida:', visita);
+    console.log('🔍 handleEdit - Campos específicos:', {
+      nombre_visitante: visita.nombre_visitante,
+      documento_visitante: visita.documento_visitante,
+      observaciones: visita.observaciones,
+      esSincronizada: visita.observaciones === 'Sincronizado desde entradasalida'
+    });
+    
     setSelectedVisita(visita);
     setFormData({
       nombre_visitante: visita.nombre_visitante || '',
@@ -101,8 +112,26 @@ function VisitasPage() {
       departamento_visita: (visita as any).departamento_visita || '',
       ingreso_vehiculo: (visita as any).ingreso_vehiculo || false,
       estado: visita.estado || 'programada',
-      observaciones: visita.observaciones || '',
+      observaciones: visita.observaciones || '', // Mapear observaciones directamente como en entregas-servicios
     });
+    
+    console.log('🔍 handleEdit - FormData configurado:', {
+      nombre_visitante: visita.nombre_visitante || '',
+      documento_visitante: visita.documento_visitante || '',
+      departamento_visita: (visita as any).departamento_visita || '',
+      observaciones: visita.observaciones || ''
+    });
+    
+    console.log('🔍 handleEdit - Todos los campos de la visita:', Object.keys(visita));
+    console.log('🔍 handleEdit - Valores específicos:', {
+      nombre_visitante: visita.nombre_visitante,
+      documento_visitante: visita.documento_visitante,
+      departamento_visita: (visita as any).departamento_visita,
+      apellido_paterno: (visita as any).apellido_paterno,
+      apellido_materno: (visita as any).apellido_materno,
+      ingreso_vehiculo: (visita as any).ingreso_vehiculo
+    });
+    
     setShowForm(true);
   };
 
@@ -110,21 +139,19 @@ function VisitasPage() {
     if (!token) return;
 
     // Validaciones
-    if (!formData.nombre_visitante || !formData.documento_visitante || !formData.departamento_visita) {
+    if (!formData.nombre_visitante || !formData.documento_visitante) {
       showToast('Por favor completa todos los campos obligatorios', 'error');
       return;
     }
 
     try {
-      // Mapear los datos del formulario a la estructura de Visita
-      const visitaData: Visita = {
-        residente_id: 1, // TODO: Implementar lógica para asignar residente
+      // Mapear los datos del formulario a la estructura de Visita (exactamente como entregas-servicios)
+      const visitaData: any = {
         nombre_visitante: formData.nombre_visitante,
         apellido_paterno: formData.apellido_paterno,
         apellido_materno: formData.apellido_materno,
         documento_visitante: formData.documento_visitante,
         tipo_documento: formData.tipo_documento,
-        fecha_visita: new Date().toISOString().split('T')[0],
         estado: formData.estado as "programada" | "cancelada" | "activa" | "completada",
         observaciones: formData.observaciones,
         departamento_visita: formData.departamento_visita,
@@ -133,19 +160,27 @@ function VisitasPage() {
 
       console.log('🔍 Datos del formulario:', formData);
       console.log('🔍 Datos mapeados para la API:', visitaData);
+      console.log('🔍 Visita seleccionada:', selectedVisita);
+      console.log('🔍 Es sincronizada:', selectedVisita?.observaciones === 'Sincronizado desde entradasalida');
 
       let response;
       if (selectedVisita?.id) {
+        console.log('🔄 Actualizando visita:', selectedVisita.id, visitaData);
         response = await visitasService.update(selectedVisita.id, visitaData, token);
+        console.log('📝 Respuesta de actualización:', response);
       } else {
+        console.log('🆕 Creando nueva visita:', visitaData);
         response = await visitasService.create(visitaData, token);
+        console.log('📝 Respuesta de creación:', response);
       }
 
       if (response.success) {
         setShowForm(false);
         setSelectedVisita(null);
+        loadVisitas();
         showToast(selectedVisita ? 'Visita actualizada exitosamente' : 'Visita creada exitosamente', 'success');
       } else {
+        console.error('❌ Error en la respuesta:', response);
         showToast('Error: ' + response.error, 'error');
       }
     } catch (error) {
@@ -154,23 +189,36 @@ function VisitasPage() {
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!token) return;
+  const handleRegistrarSalida = (visita: Visita) => {
+    setVisitaToExit(visita);
+    setShowConfirmDialog(true);
+  };
 
-    if (confirm('¿Estás seguro de que deseas cancelar esta visita?')) {
-      try {
-        const response = await visitasService.delete(id, token);
+  const cancelRegistrarSalida = () => {
+    setShowConfirmDialog(false);
+    setVisitaToExit(null);
+  };
 
-        if (response.success) {
-          loadVisitas();
-          showToast('Visita cancelada exitosamente', 'success');
-        } else {
-          showToast('Error: ' + response.error, 'error');
-        }
-      } catch (error) {
-        console.error('Error al cancelar visita:', error);
-        showToast('Error al cancelar la visita', 'error');
+  const confirmRegistrarSalida = async () => {
+    if (!token || !visitaToExit?.id) {
+      showToast('Error: No se pudo obtener la información de la visita', 'error');
+      return;
+    }
+
+    try {
+      const response = await visitasService.registrarSalida(visitaToExit.id, token);
+
+      if (response.success) {
+        setShowConfirmDialog(false);
+        setVisitaToExit(null);
+        loadVisitas();
+        showToast('Salida registrada exitosamente', 'success');
+      } else {
+        showToast('Error: ' + (response.error || 'No se pudo registrar la salida'), 'error');
       }
+    } catch (error) {
+      console.error('Error al registrar salida:', error);
+      showToast('Error al registrar la salida', 'error');
     }
   };
 
@@ -422,21 +470,53 @@ function VisitasPage() {
       ) : (
       <TableContainer 
         component={Paper}
+        data-testid="visitas-table"
         sx={{ 
           overflowX: 'auto',
+          // 📱 OPTIMIZACIONES MOBILE
+          touchAction: 'pan-x', // Permitir scroll horizontal en mobile
+          WebkitOverflowScrolling: 'touch', // Scroll suave en iOS
           '& .MuiTable-root': {
             minWidth: { xs: 800, sm: 'auto' }
-          }
+          },
+          // Mejorar scroll en mobile
+          '&::-webkit-scrollbar': {
+            height: { xs: 6, sm: 8 },
+          },
+          '&::-webkit-scrollbar-track': {
+            backgroundColor: 'rgba(0,0,0,0.1)',
+            borderRadius: 3,
+          },
+          '&::-webkit-scrollbar-thumb': {
+            backgroundColor: 'rgba(0,0,0,0.3)',
+            borderRadius: 3,
+            '&:hover': {
+              backgroundColor: 'rgba(0,0,0,0.5)',
+            },
+          },
         }}
       >
-        <Table>
+        <Table stickyHeader>
           <TableHead>
-            <TableRow>
+            <TableRow sx={{ 
+              bgcolor: 'grey.50',
+              '& .MuiTableCell-head': {
+                bgcolor: 'grey.50',
+                fontWeight: 'bold',
+                fontSize: '0.875rem',
+                color: 'text.primary',
+                borderBottom: '2px solid',
+                borderBottomColor: 'grey.300',
+                py: 2,
+                px: 2
+              }
+            }}>
               <TableCell>Nombre Completo</TableCell>
-              <TableCell>Tipo y Número de Documento</TableCell>
               <TableCell>Departamento</TableCell>
               <TableCell>Vehículo</TableCell>
               <TableCell>Fecha Visita</TableCell>
+              <TableCell>Hora Entrada</TableCell>
+              <TableCell>Hora Salida</TableCell>
               <TableCell>Estado</TableCell>
               <TableCell>Observaciones</TableCell>
               <TableCell align="center">Acciones</TableCell>
@@ -445,7 +525,7 @@ function VisitasPage() {
           <TableBody>
             {visitas.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} align="center" sx={{ py: 8 }}>
+                <TableCell colSpan={9} align="center" sx={{ py: 8 }}>
                   <Typography color="text.secondary" sx={{ mb: 1 }}>
                     No se encontraron visitas
                   </Typography>
@@ -463,12 +543,6 @@ function VisitasPage() {
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
                       {visita.apellido_paterno} {visita.apellido_materno || ''}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2">{visita.tipo_documento}</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {visita.documento_visitante}
                     </Typography>
                   </TableCell>
                   <TableCell>
@@ -491,6 +565,16 @@ function VisitasPage() {
                     <Typography variant="body2">{visita.fecha_visita}</Typography>
                   </TableCell>
                   <TableCell>
+                    <Typography variant="body2">
+                      {(visita as any).hora_entrada || 'No registrada'}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2">
+                      {(visita as any).hora_salida || 'No registrada'}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
                     <Chip
                       label={visita.estado}
                       size="small"
@@ -501,10 +585,28 @@ function VisitasPage() {
                       }
                     />
                   </TableCell>
-                  <TableCell>
-                    <Typography variant="caption" color="text.secondary">
-                      {visita.observaciones || '-'}
-                    </Typography>
+                  <TableCell align="center">
+                    {visita.observaciones ? (
+                      <Tooltip title="Ver observaciones">
+                        <IconButton 
+                          size="small" 
+                          color="primary"
+                          onClick={() => handleVerObservaciones(visita.observaciones)}
+                          sx={{ 
+                            '&:hover': {
+                              backgroundColor: 'primary.light',
+                              color: 'white'
+                            }
+                          }}
+                        >
+                          <VisibilityIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    ) : (
+                      <Typography variant="caption" color="text.secondary">
+                        -
+                      </Typography>
+                    )}
                   </TableCell>
                   <TableCell align="center">
                     <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
@@ -513,15 +615,65 @@ function VisitasPage() {
                           <EditIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="Cancelar">
-                        <IconButton 
-                          size="small" 
-                          color="error"
-                          onClick={() => handleDelete(visita.id!)}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
+                      
+                      {/* Botón de salida que cambia según el estado */}
+                      {(() => {
+                        const estado = visita.estado?.toLowerCase() || '';
+                        
+                        if (estado === 'activa') {
+                          return (
+                            <Tooltip title="Registrar salida">
+                              <IconButton 
+                                size="small" 
+                                color="success"
+                                onClick={() => handleRegistrarSalida(visita)}
+                                sx={{ minWidth: 32, minHeight: 32 }}
+                              >
+                                <ExitToAppIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          );
+                        } else if (estado === 'completada') {
+                          return (
+                            <Tooltip title="Completada">
+                              <IconButton 
+                                size="small" 
+                                color="default"
+                                disabled
+                                sx={{ minWidth: 32, minHeight: 32 }}
+                              >
+                                <CheckCircleIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          );
+                        } else if (estado === 'cancelada') {
+                          return (
+                            <Tooltip title="Cancelada">
+                              <IconButton 
+                                size="small" 
+                                color="error"
+                                disabled
+                                sx={{ minWidth: 32, minHeight: 32 }}
+                              >
+                                <CancelIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          );
+                        } else {
+                          return (
+                            <Tooltip title="Programada">
+                              <IconButton 
+                                size="small" 
+                                color="info"
+                                disabled
+                                sx={{ minWidth: 32, minHeight: 32 }}
+                              >
+                                <BookIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          );
+                        }
+                      })()}
                     </Box>
                   </TableCell>
                 </TableRow>
@@ -548,6 +700,11 @@ function VisitasPage() {
           p: { xs: 2, sm: 3 }
         }}>
           {selectedVisita ? 'Editar Visita' : 'Nueva Visita'}
+          {selectedVisita?.observaciones === 'Sincronizado desde entradasalida' && (
+            <Typography variant="caption" sx={{ display: 'block', mt: 1, opacity: 0.9 }}>
+              ⚠️ Visita sincronizada - Todos los campos son editables
+            </Typography>
+          )}
         </DialogTitle>
         <DialogContent dividers>
           <Box sx={{ 
@@ -561,7 +718,10 @@ function VisitasPage() {
               fullWidth
               label="Nombre *"
               value={formData.nombre_visitante}
-              onChange={(e) => setFormData({ ...formData, nombre_visitante: e.target.value })}
+              onChange={(e) => {
+                console.log('🔍 Campo nombre cambiado:', e.target.value);
+                setFormData({ ...formData, nombre_visitante: e.target.value });
+              }}
               required
             />
             <TextField
@@ -596,7 +756,10 @@ function VisitasPage() {
               fullWidth
               label="Documento de Identidad *"
               value={formData.documento_visitante}
-              onChange={(e) => setFormData({ ...formData, documento_visitante: e.target.value })}
+              onChange={(e) => {
+                console.log('🔍 Campo documento cambiado:', e.target.value);
+                setFormData({ ...formData, documento_visitante: e.target.value });
+              }}
               required
             />
             <TextField
@@ -650,10 +813,132 @@ function VisitasPage() {
             sx={{ mt: { xs: 1.5, sm: 2 } }}
           />
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setShowForm(false)}>CANCELAR</Button>
-          <Button onClick={handleSubmit} variant="contained">
-            {selectedVisita ? 'ACTUALIZAR' : 'REGISTRAR VISITA'}
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
+          <Button 
+            onClick={() => setShowForm(false)} 
+            variant="outlined"
+            sx={{ 
+              minWidth: { xs: '100%', sm: 120 },
+              order: { xs: 2, sm: 1 }
+            }}
+          >
+            CANCELAR
+          </Button>
+          <Button 
+            onClick={handleSubmit} 
+            variant="contained"
+            disabled={!formData.nombre_visitante || !formData.documento_visitante}
+            sx={{ 
+              minWidth: { xs: '100%', sm: 200 }, 
+              bgcolor: 'grey.600', 
+              '&:hover': { bgcolor: 'grey.700' },
+              order: { xs: 1, sm: 2 }
+            }}
+          >
+            {selectedVisita ? 'ACTUALIZAR VISITA' : 'REGISTRAR VISITA'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Modal de Observaciones */}
+      <ObservacionesModal
+        open={showObservacionesModal}
+        onClose={() => setShowObservacionesModal(false)}
+        observaciones={observacionesSeleccionadas}
+        title="Observaciones de la Visita"
+      />
+
+      {/* Modal de Confirmación para Registrar Salida */}
+      <Dialog 
+        open={showConfirmDialog} 
+        onClose={cancelRegistrarSalida}
+        maxWidth="sm"
+        fullWidth
+        sx={{
+          '& .MuiDialog-paper': {
+            borderRadius: 2,
+            boxShadow: '0 8px 32px rgba(0,0,0,0.12)'
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          bgcolor: 'warning.main', 
+          color: 'white', 
+          textAlign: 'center', 
+          py: 2,
+          fontSize: '1.25rem',
+          fontWeight: 'bold'
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+            <ExitToAppIcon />
+            Confirmar Registro de Salida
+          </Box>
+        </DialogTitle>
+        
+        <DialogContent sx={{ p: 3 }}>
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            <AlertTitle>¿Está seguro de registrar la salida?</AlertTitle>
+            Esta acción marcará la visita como completada y registrará la hora de salida actual.
+          </Alert>
+          
+          {visitaToExit && (
+            <Box sx={{ 
+              bgcolor: 'grey.50', 
+              p: 2, 
+              borderRadius: 1,
+              border: '1px solid',
+              borderColor: 'grey.200'
+            }}>
+              <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                Detalles de la visita:
+              </Typography>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Typography variant="body2">
+                  <strong>Visitante:</strong> {visitaToExit.nombre_visitante}
+                </Typography>
+                <Typography variant="body2">
+                  <strong>Estado actual:</strong> {visitaToExit.estado}
+                </Typography>
+              </Box>
+            </Box>
+          )}
+        </DialogContent>
+        
+        <DialogActions sx={{ 
+          p: 3, 
+          gap: 2,
+          justifyContent: 'center'
+        }}>
+          <Button 
+            onClick={cancelRegistrarSalida}
+            variant="outlined"
+            color="inherit"
+            sx={{ 
+              minWidth: 120,
+              borderColor: 'grey.400',
+              color: 'text.secondary'
+            }}
+          >
+            Cancelar
+          </Button>
+          <Button 
+            onClick={confirmRegistrarSalida}
+            variant="contained"
+            color="success"
+            sx={{ 
+              minWidth: 120,
+              bgcolor: 'success.main',
+              '&:hover': {
+                bgcolor: 'success.dark'
+              }
+            }}
+            startIcon={<ExitToAppIcon />}
+          >
+            Registrar Salida
           </Button>
         </DialogActions>
       </Dialog>

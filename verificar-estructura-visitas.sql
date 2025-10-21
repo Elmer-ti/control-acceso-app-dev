@@ -40,3 +40,5 @@ LEFT JOIN information_schema.constraint_column_usage ccu
     AND tc.table_schema = ccu.table_schema
 WHERE tc.table_schema = 'public'
 AND tc.table_name = 'visitas';
+
+

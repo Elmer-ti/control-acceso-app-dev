@@ -214,3 +214,5 @@ $$ LANGUAGE plpgsql;
 -- 4. Se crea una vista y función para facilitar el acceso a los datos del heat map
 -- 5. Los datos se agrupan por día de la semana (0-6) y hora (0-23)
 -- 6. Se mantiene la compatibilidad con el sistema existente
+
+

@@ -89,5 +89,60 @@ export const visitasService = {
   async delete(id: number, token: string) {
     return apiClient.delete(`/api/visitas/${id}`, token);
   },
+
+  /**
+   * Registrar salida de visita
+   */
+  async registrarSalida(id: number, token: string) {
+    return apiClient.patch(
+      `/api/visitas/${id}`,
+      {
+        hora_salida: new Date().toTimeString().split(' ')[0],
+        estado: 'completada',
+      },
+      token
+    );
+  },
+
+  /**
+   * Sincronizar visitas desde entradasalida
+   */
+  async syncFromEntradasalida(token: string) {
+    console.log('🔄 Visitas Service: Sincronizando desde entradasalida...');
+    const response = await apiClient.post<{
+      success: boolean;
+      message: string;
+      data: {
+        visitas_creadas: number;
+        ruts_procesados: number;
+        ruts_totales_entradasalida: number;
+        visitas: any[];
+      };
+    }>('/api/visitas/sync', {}, token);
+    console.log('✅ Sincronización de visitas completada:', response);
+    return response;
+  },
+
+  /**
+   * Obtener estadísticas de sincronización de visitas
+   */
+  async getSyncStats(token: string) {
+    console.log('📊 Visitas Service: Obteniendo estadísticas de sincronización...');
+    const response = await apiClient.get<{
+      success: boolean;
+      data: {
+        estadisticas: {
+          ruts_totales_entradasalida: number;
+          visitas_sincronizadas: number;
+          ruts_pendientes_sincronizacion: number;
+          visitas_pendientes_edicion: number;
+        };
+        ruts_pendientes: string[];
+        visitas_pendientes_edicion: any[];
+      };
+    }>('/api/visitas/sync', token);
+    console.log('📈 Estadísticas de visitas obtenidas:', response);
+    return response;
+  },
 };
 

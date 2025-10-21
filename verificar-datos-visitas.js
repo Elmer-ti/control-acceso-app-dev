@@ -225,3 +225,5 @@ console.log('- crearVisitaPrueba() - Crear visita de prueba');
 console.log('- verificarDatosVisitas() - Verificar datos');
 console.log('- compararDatosFormulario(visita) - Comparar datos');
 console.log('\n💡 Ejecuta verificarCompletamente() para comenzar');
+
+

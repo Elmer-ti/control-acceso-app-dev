@@ -177,3 +177,5 @@ if (typeof window !== 'undefined') {
   console.log('- runAllTests()');
   console.log('\n💡 Ejecuta runAllTests() para probar todo');
 }
+
+

@@ -110,3 +110,5 @@ console.log('- testCompleto() - Prueba completa');
 console.log('- testAPI() - Probar GET');
 console.log('- testCreateVisita() - Probar POST');
 console.log('\n💡 Ejecuta testCompleto() para comenzar');
+
+

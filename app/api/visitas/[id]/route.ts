@@ -30,11 +30,49 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const { id } = await params;
     const body = await request.json();
+    
+    console.log('🔍 API PUT /visitas/[id]:', { id, body });
+    
     const { data, error } = await (supabaseAdmin() as any).from('visitas').update(body).eq('id', parseInt(id)).select().single();
-    if (error) throw error;
+    
+    if (error) {
+      console.error('❌ Error en actualización de visita:', error);
+      throw error;
+    }
+    
+    console.log('✅ Visita actualizada exitosamente:', data);
     return NextResponse.json({ success: true, message: 'Visita actualizada', data });
   } catch (error) {
+    console.error('❌ Error en PUT /visitas/[id]:', error);
     return NextResponse.json({ success: false, message: 'Error al actualizar' }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await params;
+    const body = await request.json();
+    
+    console.log('🔍 PATCH /visitas/[id]:', { id, body });
+    
+    const { data, error } = await (supabaseAdmin() as any).from('visitas').update(body).eq('id', parseInt(id)).select().single();
+    
+    console.log('📝 PATCH resultado:', { data, error });
+    
+    if (error) {
+      console.error('❌ Error en PATCH:', error);
+      throw error;
+    }
+    
+    console.log('✅ PATCH exitoso:', data);
+    return NextResponse.json({ success: true, message: 'Visita actualizada', data });
+  } catch (error) {
+    console.error('❌ Error en PATCH /visitas/[id]:', error);
+    return NextResponse.json({ 
+      success: false, 
+      message: 'Error al actualizar',
+      error: error instanceof Error ? error.message : 'Error desconocido'
+    }, { status: 500 });
   }
 }
 

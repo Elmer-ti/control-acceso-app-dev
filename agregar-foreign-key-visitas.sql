@@ -52,3 +52,5 @@ SELECT
 FROM visitas v
 LEFT JOIN residentes r ON v.residente_id = r.id
 LIMIT 5;
+
+

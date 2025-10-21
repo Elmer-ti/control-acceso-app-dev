@@ -116,3 +116,5 @@ SELECT
     COUNT(CASE WHEN estado = 'completada' THEN 1 END) as visitas_completadas,
     COUNT(CASE WHEN vehiculo_placa IS NOT NULL THEN 1 END) as visitas_con_vehiculo
 FROM visitas;
+
+

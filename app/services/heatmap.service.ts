@@ -37,22 +37,38 @@ export const heatmapService = {
   /**
    * Obtener datos del mapa de calor para la última semana
    */
-  async getHeatMapData(_token: string): Promise<{ success: boolean; data?: HeatMapData[]; stats?: HeatMapStats; error?: string }> {
+  async getHeatMapData(token: string): Promise<{ success: boolean; data?: HeatMapData[]; stats?: HeatMapStats; error?: string }> {
     try {
-      console.log('🔄 Generando datos de ejemplo para el heat map...');
+      console.log('🔄 Obteniendo datos reales del heat map...');
       
-      // Generar datos de ejemplo realistas
-      const heatMapData = this.generateSampleHeatMapData();
-      const stats = this.calculateStats(heatMapData);
+      // Llamar a la API real para obtener datos del mapa de calor
+      const response = await fetch('/api/heatmap?days=7', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
 
-      console.log('✅ Heat map generado con datos de ejemplo:', heatMapData.length, 'celdas');
-      return {
-        success: true,
-        data: heatMapData,
-        stats
-      };
+      if (!response.ok) {
+        throw new Error(`Error HTTP: ${response.status}`);
+      }
+
+      const result = await response.json();
+      
+      if (result.success && result.data) {
+        console.log('✅ Heat map generado con datos reales:', result.data.length, 'celdas');
+        return {
+          success: true,
+          data: result.data,
+          stats: result.stats
+        };
+      } else {
+        console.error('❌ Error en la respuesta de la API:', result.error);
+        return { success: false, error: result.error || 'Error al obtener datos del mapa de calor' };
+      }
     } catch (error) {
-      console.error('❌ Error al generar datos del mapa de calor:', error);
+      console.error('❌ Error al obtener datos del mapa de calor:', error);
       return { success: false, error: `Error interno del servidor: ${error instanceof Error ? error.message : 'Error desconocido'}` };
     }
   },

@@ -192,3 +192,5 @@ console.log('- testVisitasHoy() - Probar visitas de hoy');
 console.log('- testVisitasActivas() - Probar visitas activas');
 console.log('- crearVisitaPrueba() - Crear visita de prueba');
 console.log('\n💡 Ejecuta diagnosticarDashboard() para comenzar');
+
+

@@ -211,24 +211,113 @@ function VisitasTable({
 
   // Vista desktop
   return (
-    <TableContainer component={Paper} sx={{ maxHeight: 600 }}>
+    <TableContainer 
+      component={Paper}
+      data-testid="visitas-table"
+      sx={{ 
+        overflowX: 'auto',
+        // 📱 OPTIMIZACIONES MOBILE
+        touchAction: 'pan-x', // Permitir scroll horizontal en mobile
+        WebkitOverflowScrolling: 'touch', // Scroll suave en iOS
+        '& .MuiTable-root': {
+          minWidth: { xs: 800, sm: 'auto' }
+        },
+        // Mejorar scroll en mobile
+        '&::-webkit-scrollbar': {
+          height: { xs: 6, sm: 8 },
+        },
+        '&::-webkit-scrollbar-track': {
+          backgroundColor: 'rgba(0,0,0,0.1)',
+          borderRadius: 3,
+        },
+        '&::-webkit-scrollbar-thumb': {
+          backgroundColor: 'rgba(0,0,0,0.3)',
+          borderRadius: 3,
+          '&:hover': {
+            backgroundColor: 'rgba(0,0,0,0.5)',
+          },
+        },
+      }}
+    >
       <Table stickyHeader>
         <TableHead>
           <TableRow>
-            <TableCell>Visitante</TableCell>
-            <TableCell>Residente</TableCell>
-            <TableCell>Fecha</TableCell>
-            <TableCell>Hora Entrada</TableCell>
-            <TableCell>Hora Salida</TableCell>
-            <TableCell>Estado</TableCell>
-            <TableCell>Vehículo</TableCell>
-            <TableCell align="center">Acciones</TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Nombre Completo
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Tipo y Número de Documento
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Departamento
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Vehículo
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Fecha Visita
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Hora Entrada
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Hora Salida
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Estado
+            </TableCell>
+            <TableCell sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Observaciones
+            </TableCell>
+            <TableCell align="center" sx={{ 
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              fontWeight: 600,
+              py: { xs: 1, sm: 1.5 }
+            }}>
+              Acciones
+            </TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
           {visitas.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+              <TableCell colSpan={10} align="center" sx={{ py: 4 }}>
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                   <PersonIcon sx={{ fontSize: 48, color: 'text.secondary' }} />
                   <Typography variant="h6" color="text.secondary">
@@ -243,82 +332,106 @@ function VisitasTable({
           ) : (
             visitas.map((visita) => (
               <TableRow key={visita.id} hover>
-                <TableCell>
-                  <Box>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                      {visita.nombre_visitante}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {visita.tipo_documento} {visita.documento_visitante}
-                    </Typography>
-                    {visita.telefono_visitante && (
-                      <Typography variant="caption" color="text.secondary" display="block">
-                        📞 {visita.telefono_visitante}
-                      </Typography>
-                    )}
-                  </Box>
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Typography 
+                    variant="body2" 
+                    sx={{ 
+                      fontWeight: 500,
+                      fontSize: '0.875rem'
+                    }}
+                  >
+                    {visita.nombre_visitante}
+                  </Typography>
                 </TableCell>
-                <TableCell>
-                  <Box>
-                    <Typography variant="body2">
-                      {visita.residente?.nombre} {visita.residente?.apellido_paterno}
-                      {visita.residente?.apellido_materno && ` ${visita.residente.apellido_materno}`}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {visita.residente?.numero_residencia || visita.residente?.direccion_residencia || 'Sin dirección'}
-                    </Typography>
-                  </Box>
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Typography 
+                    variant="body2"
+                    sx={{ 
+                      fontSize: '0.875rem'
+                    }}
+                  >
+                    {visita.tipo_documento} {visita.documento_visitante}
+                  </Typography>
                 </TableCell>
-                <TableCell>
-                  <Typography variant="body2">
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Typography 
+                    variant="body2"
+                    sx={{ 
+                      fontSize: '0.875rem'
+                    }}
+                  >
+                    {visita.residente?.numero_residencia || '-'}
+                  </Typography>
+                </TableCell>
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Typography 
+                    variant="body2"
+                    sx={{ 
+                      fontSize: '0.875rem'
+                    }}
+                  >
+                    {visita.vehiculo_placa ? 'Sí' : 'No'}
+                  </Typography>
+                </TableCell>
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Typography 
+                    variant="body2"
+                    sx={{ 
+                      fontSize: '0.875rem'
+                    }}
+                  >
                     {formatDate(visita.fecha_visita)}
                   </Typography>
                 </TableCell>
-                <TableCell>
-                  <Typography variant="body2">
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Typography 
+                    variant="body2"
+                    sx={{ 
+                      fontSize: '0.875rem'
+                    }}
+                  >
                     {formatTime(visita.hora_entrada)}
                   </Typography>
                 </TableCell>
-                <TableCell>
-                  <Typography variant="body2">
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Typography 
+                    variant="body2"
+                    sx={{ 
+                      fontSize: '0.875rem'
+                    }}
+                  >
                     {formatTime(visita.hora_salida)}
                   </Typography>
                 </TableCell>
-                <TableCell>
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
                   <Chip
                     label={getEstadoLabel(visita.estado)}
                     color={getEstadoColor(visita.estado)}
                     size="small"
+                    sx={{ 
+                      fontSize: '0.75rem'
+                    }}
                   />
                 </TableCell>
-                <TableCell>
-                  {visita.vehiculo_placa ? (
-                    <Box>
-                      <Typography variant="body2">
-                        {visita.vehiculo_placa}
-                      </Typography>
-                      {visita.vehiculo_modelo && (
-                        <Typography variant="caption" color="text.secondary">
-                          {visita.vehiculo_modelo}
-                          {visita.vehiculo_color && ` (${visita.vehiculo_color})`}
-                        </Typography>
-                      )}
-                    </Box>
-                  ) : (
-                    <Typography variant="body2" color="text.secondary">
-                      Sin vehículo
-                    </Typography>
-                  )}
+                <TableCell sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Typography 
+                    variant="body2"
+                    sx={{ 
+                      fontSize: '0.875rem'
+                    }}
+                  >
+                    {visita.observaciones || '-'}
+                  </Typography>
                 </TableCell>
-                <TableCell align="center">
-                  <Box sx={{ display: 'flex', gap: 0.5 }}>
+                <TableCell align="center" sx={{ py: { xs: 1, sm: 1.5 } }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.5 }}>
                     <Tooltip title="Ver detalles">
                       <IconButton
                         size="small"
+                        color="primary"
                         onClick={() => onEdit(visita)}
-                        sx={{ color: 'primary.main' }}
                       >
-                        <VisibilityIcon />
+                        <VisibilityIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
                     
@@ -326,10 +439,10 @@ function VisitasTable({
                       <Tooltip title="Registrar salida">
                         <IconButton
                           size="small"
+                          color="success"
                           onClick={() => onRegistrarSalida(visita.id!)}
-                          sx={{ color: 'success.main' }}
                         >
-                          <ExitToAppIcon />
+                          <ExitToAppIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
                     )}

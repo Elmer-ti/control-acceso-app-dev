@@ -138,3 +138,5 @@ ORDER BY ordinal_position;
 
 -- Mostrar estructura de la tabla
 \d entregas_servicios;
+
+

@@ -189,3 +189,5 @@ console.log('- testGetVisitas() - Probar obtención');
 console.log('- testGetResidentes() - Probar residentes');
 console.log('- testTableStructure() - Probar estructura');
 console.log('\n💡 Ejecuta diagnosticarVisitas() para comenzar');
+
+

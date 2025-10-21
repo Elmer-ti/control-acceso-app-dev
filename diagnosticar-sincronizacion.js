@@ -243,3 +243,5 @@ console.log('- crearVisitaConDatos() - Crear visita con datos específicos');
 console.log('- verificarDatosEnTabla() - Verificar datos en la tabla');
 console.log('- compararFormularioConBaseDatos() - Comparar formulario con BD');
 console.log('\n💡 Ejecuta diagnosticarSincronizacion() para comenzar');
+
+

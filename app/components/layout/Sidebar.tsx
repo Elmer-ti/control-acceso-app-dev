@@ -15,10 +15,9 @@ const menuItems = [
   { icon: <DashboardIcon />, label: 'Dashboard', href: '/dashboard' },
   { icon: <PeopleIcon />, label: 'Usuarios', href: '/usuarios' },
   { icon: <HomeIcon />, label: 'Residentes', href: '/residentes' },
-  { icon: <BookIcon />, label: 'Visitas', href: '/visitas' },
+  { icon: <BookIcon />, label: 'Libro de Visitas', href: '/visitas' },
   { icon: <MeetingRoomIcon />, label: 'Entregas y Servicios', href: '/entregas-servicios' },
   { icon: <AssessmentIcon />, label: 'Bitácora', href: '/bitacora' },
-  { icon: <SecurityIcon />, label: 'Enrolamiento', href: '/enrolamiento' },
   { icon: <BarChartIcon />, label: 'Reportería', href: '/reporteria' },
   { icon: <SettingsIcon />, label: 'Configuración', href: '/configuracion' },
 ];

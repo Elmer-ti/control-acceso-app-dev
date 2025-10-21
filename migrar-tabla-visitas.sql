@@ -123,3 +123,5 @@ SELECT
     COUNT(CASE WHEN departamento_visita IS NOT NULL THEN 1 END) as con_departamento,
     COUNT(CASE WHEN ingreso_vehiculo = true THEN 1 END) as con_vehiculo
 FROM visitas;
+
+

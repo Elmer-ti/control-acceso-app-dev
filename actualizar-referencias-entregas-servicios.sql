@@ -107,3 +107,5 @@ SELECT
     COUNT(*) as cantidad
 FROM entregas_servicios
 WHERE estado = 'cancelada';
+
+

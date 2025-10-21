@@ -7,9 +7,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabase';
 
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
+    const { searchParams } = new URL(_request.url);
     const days = parseInt(searchParams.get('days') || '7');
     
     console.log('🔄 Obteniendo datos del heat map para los últimos', days, 'días...');
@@ -22,46 +22,32 @@ export async function GET(request: NextRequest) {
     
     console.log('📅 Rango de fechas:', startDate.toISOString(), 'a', new Date().toISOString());
     
-    // Obtener visitas de los últimos días
-    const { data: visitas, error: visitasError } = await supabase
-      .from('visitas')
-      .select('id, created_at, updated_at')
+    // Obtener datos de accesos reales de la tabla entradasalida
+    const { data: accesos, error: accesosError } = await supabase
+      .from('entradasalida')
+      .select('id, rut, fecha, i_o, created_at')
       .gte('created_at', startDate.toISOString())
       .order('created_at', { ascending: false });
     
-    if (visitasError) {
-      console.error('❌ Error al obtener visitas:', visitasError);
-    }
-    
-    // Obtener entregas de los últimos días
-    const { data: entregas, error: entregasError } = await supabase
-      .from('entregas_servicios')
-      .select('id, created_at, updated_at')
-      .gte('created_at', startDate.toISOString())
-      .order('created_at', { ascending: false });
-    
-    if (entregasError) {
-      console.error('❌ Error al obtener entregas:', entregasError);
-    }
-    
-    // Obtener residentes de los últimos días
-    const { data: residentes, error: residentesError } = await supabase
-      .from('residentes')
-      .select('id, created_at, updated_at')
-      .gte('created_at', startDate.toISOString())
-      .order('created_at', { ascending: false });
-    
-    if (residentesError) {
-      console.error('❌ Error al obtener residentes:', residentesError);
+    if (accesosError) {
+      console.error('❌ Error al obtener accesos:', accesosError);
     }
     
     console.log('📊 Datos obtenidos:');
-    console.log(`   📋 Visitas: ${visitas?.length || 0}`);
-    console.log(`   📦 Entregas: ${entregas?.length || 0}`);
-    console.log(`   👥 Residentes: ${residentes?.length || 0}`);
+    console.log(`   🚪 Accesos totales: ${accesos?.length || 0}`);
     
-    // Procesar datos para el heat map
-    const heatMapData = processHeatMapData(visitas || [], entregas || [], residentes || []);
+    // Debug: Mostrar algunos accesos para verificar
+    if (accesos && accesos.length > 0) {
+      console.log('🔍 Primeros 3 accesos:');
+      accesos.slice(0, 3).forEach((acceso, index) => {
+        console.log(`   ${index + 1}. ID: ${acceso.id}, RUT: ${acceso.rut}, Fecha: ${acceso.fecha}, Created: ${acceso.created_at}, I/O: ${acceso.i_o}`);
+      });
+    } else {
+      console.log('⚠️ No se encontraron accesos en el rango de fechas');
+    }
+    
+    // Procesar datos para el heat map usando datos reales de accesos
+    const heatMapData = processHeatMapDataFromAccesos(accesos || []);
     
     // Calcular estadísticas
     const stats = calculateHeatMapStats(heatMapData);
@@ -76,9 +62,7 @@ export async function GET(request: NextRequest) {
         days,
         startDate: startDate.toISOString(),
         endDate: new Date().toISOString(),
-        totalVisitas: visitas?.length || 0,
-        totalEntregas: entregas?.length || 0,
-        totalResidentes: residentes?.length || 0
+        totalAccesos: accesos?.length || 0
       }
     });
     
@@ -93,9 +77,9 @@ export async function GET(request: NextRequest) {
 }
 
 /**
- * Procesar datos para generar el heat map
+ * Procesar datos de accesos reales para generar el heat map
  */
-function processHeatMapData(visitas: any[], entregas: any[], residentes: any[]): any[] {
+function processHeatMapDataFromAccesos(accesos: any[]): any[] {
   const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   const timeBlocks = [
     { start: 0, end: 4, period: '00:00-03:59' },
@@ -116,18 +100,22 @@ function processHeatMapData(visitas: any[], entregas: any[], residentes: any[]):
         timeBlock: block.period,
         activity: 0,
         period: block.period,
-        visitas: 0,
-        entregas: 0,
-        residentes: 0
+        accesos: 0
       });
     });
   });
 
-  // Procesar visitas usando timestamps reales
-  visitas.forEach((visita) => {
-    const timestamp = new Date(visita.created_at || visita.updated_at);
+  // Procesar accesos reales usando timestamps de la tabla entradasalida
+  accesos.forEach((acceso, index) => {
+    // Usar created_at como timestamp principal, con fallback a fecha
+    const timestamp = new Date(acceso.created_at || acceso.fecha);
     const dayOfWeek = timestamp.getDay(); // 0 = Domingo, 1 = Lunes, etc.
     const hour = timestamp.getHours();
+    
+    // Debug: Mostrar los primeros 5 accesos procesados
+    if (index < 5) {
+      console.log(`🔍 Procesando acceso ${index + 1}: ${acceso.rut} - ${timestamp.toISOString()} - Día: ${dayOfWeek}, Hora: ${hour}`);
+    }
     
     // Convertir día de la semana (0-6) a índice del array (0-6)
     const dayIndex = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // Domingo = 6, Lunes = 0
@@ -138,58 +126,33 @@ function processHeatMapData(visitas: any[], entregas: any[], residentes: any[]):
     if (blockIndex !== -1) {
       const cellIndex = dayIndex * timeBlocks.length + blockIndex;
       if (heatMapData[cellIndex]) {
-        heatMapData[cellIndex].visitas++;
+        heatMapData[cellIndex].accesos++;
         heatMapData[cellIndex].activity++;
+        
+        // Debug: Mostrar cuando se agrega actividad
+        if (index < 5) {
+          console.log(`   ✅ Agregado a celda: ${heatMapData[cellIndex].day} ${heatMapData[cellIndex].period} (índice: ${cellIndex})`);
+        }
       }
-    }
-  });
-
-  // Procesar entregas usando timestamps reales
-  entregas.forEach((entrega) => {
-    const timestamp = new Date(entrega.created_at || entrega.updated_at);
-    const dayOfWeek = timestamp.getDay();
-    const hour = timestamp.getHours();
-    
-    const dayIndex = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-    const blockIndex = timeBlocks.findIndex(block => hour >= block.start && hour < block.end);
-    
-    if (blockIndex !== -1) {
-      const cellIndex = dayIndex * timeBlocks.length + blockIndex;
-      if (heatMapData[cellIndex]) {
-        heatMapData[cellIndex].entregas++;
-        heatMapData[cellIndex].activity++;
-      }
-    }
-  });
-
-  // Procesar residentes usando timestamps reales
-  residentes.forEach((residente) => {
-    const timestamp = new Date(residente.created_at || residente.updated_at);
-    const dayOfWeek = timestamp.getDay();
-    const hour = timestamp.getHours();
-    
-    const dayIndex = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-    const blockIndex = timeBlocks.findIndex(block => hour >= block.start && hour < block.end);
-    
-    if (blockIndex !== -1) {
-      const cellIndex = dayIndex * timeBlocks.length + blockIndex;
-      if (heatMapData[cellIndex]) {
-        heatMapData[cellIndex].residentes++;
-        heatMapData[cellIndex].activity++;
+    } else {
+      // Debug: Mostrar si no se encuentra bloque
+      if (index < 5) {
+        console.log(`   ⚠️ No se encontró bloque para hora ${hour}`);
       }
     }
   });
 
   // Log de resultados para debugging
-  console.log('📊 Resultados del heat map:');
+  console.log('📊 Resultados del heat map con datos reales:');
   heatMapData.forEach((cell) => {
     if (cell.activity > 0) {
-      console.log(`📈 ${cell.day} ${cell.period}: ${cell.activity} accesos (${cell.visitas} visitas, ${cell.entregas} entregas, ${cell.residentes} residentes)`);
+      console.log(`📈 ${cell.day} ${cell.period}: ${cell.activity} accesos`);
     }
   });
 
   return heatMapData;
 }
+
 
 /**
  * Calcular estadísticas del heat map
