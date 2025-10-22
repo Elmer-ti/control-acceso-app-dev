@@ -1,6 +1,7 @@
 /**
  * API Route: Sincronización de Visitas desde entradasalida
  * Sincroniza RUTs de la tabla entradasalida hacia la tabla visitas
+ * Maneja tanto creación como actualización de visitas
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -10,7 +11,9 @@ export async function POST(_request: NextRequest) {
   try {
     const supabase = supabaseAdmin();
 
-    // PASO 1: Obtener RUTs únicos de entradasalida que no existen en visitas
+    console.log('🔄 Iniciando sincronización de visitas desde entradasalida...');
+
+    // PASO 1: Obtener RUTs únicos de entradasalida
     const { data: rutsEntradasalida, error: errorEntradasalida } = await supabase
       .from('entradasalida')
       .select('rut, fecha')
@@ -25,7 +28,7 @@ export async function POST(_request: NextRequest) {
     // PASO 2: Obtener RUTs que ya existen en visitas
     const { data: rutsExistentes, error: errorVisitas } = await supabase
       .from('visitas')
-      .select('documento_visitante');
+      .select('documento_visitante, fecha_visita, hora_entrada');
 
     if (errorVisitas) {
       console.error('Error obteniendo RUTs existentes:', errorVisitas);
@@ -37,49 +40,85 @@ export async function POST(_request: NextRequest) {
     const rutsUnicos = [...new Set(rutsEntradasalida?.map(e => e.rut) || [])]
       .filter(rut => !rutsExistentesSet.has(rut));
 
-    if (rutsUnicos.length === 0) {
-      return NextResponse.json({
-        success: true,
-        message: 'No hay nuevos RUTs para sincronizar en visitas',
-        data: {
-          visitas_creadas: 0,
-          ruts_procesados: rutsUnicos.length,
-          ruts_totales_entradasalida: rutsEntradasalida?.length || 0
-        }
+    // PASO 4: Identificar visitas que necesitan actualización
+    const visitasParaActualizar = rutsExistentes?.filter(visita => {
+      const entradaOriginal = rutsEntradasalida?.find(e => e.rut === visita.documento_visitante);
+      if (!entradaOriginal) return false;
+      
+      const fechaEntrada = new Date(entradaOriginal.fecha);
+      const fechaVisita = new Date(visita.fecha_visita);
+      const horaEntrada = new Date(entradaOriginal.fecha).toTimeString().split(' ')[0];
+      
+      return fechaEntrada.getTime() !== fechaVisita.getTime() || 
+             visita.hora_entrada !== horaEntrada;
+    }) || [];
+
+    console.log(`📊 RUTs únicos para crear: ${rutsUnicos.length}`);
+    console.log(`📊 Visitas para actualizar: ${visitasParaActualizar.length}`);
+
+    let visitasCreadas = [];
+    let visitasActualizadas = [];
+
+    // PASO 5: Crear nuevas visitas
+    if (rutsUnicos.length > 0) {
+      const visitasParaCrear = rutsUnicos.map(rut => {
+        const entradaOriginal = rutsEntradasalida?.find(e => e.rut === rut);
+        return {
+          residente_id: 1, // ID temporal, se puede ajustar después
+          nombre_visitante: 'Visitante',
+          documento_visitante: rut,
+          tipo_documento: 'RUN',
+          telefono_visitante: '',
+          fecha_visita: entradaOriginal?.fecha ? new Date(entradaOriginal.fecha).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+          hora_entrada: entradaOriginal?.fecha ? new Date(entradaOriginal.fecha).toTimeString().split(' ')[0] : new Date().toTimeString().split(' ')[0],
+          estado: 'activa',
+          observaciones: 'Sincronizado desde entradasalida',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
       });
+
+      const { data: visitasCreadasData, error: errorCreacion } = await supabase
+        .from('visitas')
+        .insert(visitasParaCrear)
+        .select();
+
+      if (errorCreacion) {
+        console.error('Error creando visitas:', errorCreacion);
+        throw errorCreacion;
+      }
+
+      visitasCreadas = visitasCreadasData || [];
     }
 
-    // PASO 4: Crear visitas para los RUTs únicos
-    const visitasParaCrear = rutsUnicos.map(rut => {
-      const entradaOriginal = rutsEntradasalida?.find(e => e.rut === rut);
-      return {
-        residente_id: 1, // ID temporal, se puede ajustar después
-        nombre_visitante: 'Visitante',
-        documento_visitante: rut,
-        tipo_documento: 'RUN',
-        telefono_visitante: '',
-        fecha_visita: entradaOriginal?.fecha ? new Date(entradaOriginal.fecha).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-        hora_entrada: entradaOriginal?.fecha ? new Date(entradaOriginal.fecha).toTimeString().split(' ')[0] : new Date().toTimeString().split(' ')[0],
-        estado: 'programada',
-        observaciones: 'Sincronizado desde entradasalida',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-    });
+    // PASO 6: Actualizar visitas existentes
+    if (visitasParaActualizar.length > 0) {
+      for (const visita of visitasParaActualizar) {
+        const entradaOriginal = rutsEntradasalida?.find(e => e.rut === visita.documento_visitante);
+        if (!entradaOriginal) continue;
 
-    const { data: visitasCreadas, error: errorCreacion } = await supabase
-      .from('visitas')
-      .insert(visitasParaCrear)
-      .select();
+        const { data: visitaActualizada, error: errorActualizacion } = await supabase
+          .from('visitas')
+          .update({
+            fecha_visita: new Date(entradaOriginal.fecha).toISOString().split('T')[0],
+            hora_entrada: new Date(entradaOriginal.fecha).toTimeString().split(' ')[0],
+            updated_at: new Date().toISOString()
+          })
+          .eq('documento_visitante', visita.documento_visitante)
+          .select()
+          .single();
 
-    if (errorCreacion) {
-      console.error('Error creando visitas:', errorCreacion);
-      throw errorCreacion;
+        if (!errorActualizacion && visitaActualizada) {
+          visitasActualizadas.push(visitaActualizada);
+        } else if (errorActualizacion) {
+          console.error(`Error actualizando visita ${visita.documento_visitante}:`, errorActualizacion);
+        }
+      }
     }
 
-    // PASO 5: Obtener estadísticas de entradas para cada visita creada
+    // PASO 7: Obtener estadísticas finales
     const estadisticasVisitas = await Promise.all(
-      visitasCreadas.map(async (visita) => {
+      [...visitasCreadas, ...visitasActualizadas].map(async (visita) => {
         const { data: entradas, error: errorEntradas } = await supabase
           .from('entradasalida')
           .select('fecha, i_o')
@@ -103,11 +142,14 @@ export async function POST(_request: NextRequest) {
       })
     );
 
+    console.log(`✅ Sincronización completada: ${visitasCreadas.length} creadas, ${visitasActualizadas.length} actualizadas`);
+
     return NextResponse.json({
       success: true,
-      message: `Se sincronizaron ${visitasCreadas.length} visitas desde entradasalida`,
+      message: `Sincronización completada: ${visitasCreadas.length} visitas creadas, ${visitasActualizadas.length} visitas actualizadas`,
       data: {
         visitas_creadas: visitasCreadas.length,
+        visitas_actualizadas: visitasActualizadas.length,
         ruts_procesados: rutsUnicos.length,
         ruts_totales_entradasalida: rutsEntradasalida?.length || 0,
         visitas: estadisticasVisitas
@@ -131,6 +173,8 @@ export async function GET(_request: NextRequest) {
   try {
     const supabase = supabaseAdmin();
 
+    console.log('📊 Obteniendo estadísticas de sincronización de visitas...');
+
     // Obtener estadísticas de sincronización
     const { data: rutsEntradasalida, error: errorEntradasalida } = await supabase
       .from('entradasalida')
@@ -140,13 +184,13 @@ export async function GET(_request: NextRequest) {
 
     const { data: visitasSincronizadas, error: errorVisitas } = await supabase
       .from('visitas')
-      .select('id, documento_visitante, nombre_visitante, created_at')
+      .select('id, documento_visitante, nombre_visitante, created_at, updated_at')
       .eq('nombre_visitante', 'Visitante')
       .eq('observaciones', 'Sincronizado desde entradasalida');
 
     const { data: visitasPendientes, error: errorPendientes } = await supabase
       .from('visitas')
-      .select('id, documento_visitante, created_at')
+      .select('id, documento_visitante, created_at, updated_at')
       .eq('nombre_visitante', 'Visitante')
       .eq('observaciones', 'Sincronizado desde entradasalida')
       .order('created_at', { ascending: false });
@@ -161,6 +205,10 @@ export async function GET(_request: NextRequest) {
       rut => !rutsSincronizados.includes(rut)
     );
 
+    const porcentajeSincronizacion = rutsUnicosEntradasalida.length > 0 
+      ? Math.round((rutsSincronizados.length / rutsUnicosEntradasalida.length) * 100)
+      : 0;
+
     return NextResponse.json({
       success: true,
       data: {
@@ -168,7 +216,8 @@ export async function GET(_request: NextRequest) {
           ruts_totales_entradasalida: rutsUnicosEntradasalida.length,
           visitas_sincronizadas: visitasSincronizadas?.length || 0,
           ruts_pendientes_sincronizacion: rutsPendientesSincronizacion.length,
-          visitas_pendientes_edicion: visitasPendientes?.length || 0
+          visitas_pendientes_edicion: visitasPendientes?.length || 0,
+          porcentaje_sincronizacion: porcentajeSincronizacion
         },
         ruts_pendientes: rutsPendientesSincronizacion,
         visitas_pendientes_edicion: visitasPendientes

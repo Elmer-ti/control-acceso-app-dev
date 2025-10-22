@@ -30,7 +30,7 @@ function VisitaForm({ open, visita, residentes, onSubmit, onCancel, loading = fa
     telefono_visitante: '',
     fecha_visita: new Date().toISOString().split('T')[0],
     hora_entrada: new Date().toTimeString().split(' ')[0].substring(0, 5),
-    estado: 'programada',
+    estado: 'activa',
     observaciones: '',
     vehiculo_placa: '',
     vehiculo_modelo: '',
@@ -49,7 +49,7 @@ function VisitaForm({ open, visita, residentes, onSubmit, onCancel, loading = fa
         telefono_visitante: '',
         fecha_visita: new Date().toISOString().split('T')[0],
         hora_entrada: new Date().toTimeString().split(' ')[0].substring(0, 5),
-        estado: 'programada',
+        estado: 'activa',
         observaciones: '',
         vehiculo_placa: '',
         vehiculo_modelo: '',
@@ -208,7 +208,6 @@ function VisitaForm({ open, visita, residentes, onSubmit, onCancel, loading = fa
                     label="Estado"
                     disabled={loading}
                   >
-                    <MenuItem value="programada">Programada</MenuItem>
                     <MenuItem value="activa">Activa</MenuItem>
                     <MenuItem value="completada">Completada</MenuItem>
                     <MenuItem value="cancelada">Cancelada</MenuItem>

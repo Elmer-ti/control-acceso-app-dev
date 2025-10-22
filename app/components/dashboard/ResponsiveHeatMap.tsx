@@ -1,7 +1,9 @@
 'use client';
-import { Box, Typography, Tooltip, Alert, useTheme, useMediaQuery, Chip } from '@mui/material';
+import { Box, Typography, Tooltip, Alert, useTheme, useMediaQuery, Chip, IconButton } from '@mui/material';
+import { Refresh as RefreshIcon } from '@mui/icons-material';
 import { useEffect, useState, memo } from 'react';
 import { heatmapService, HeatMapData, HeatMapStats } from '@/app/services/heatmap.service';
+import { obtenerIntensidadColor, obtenerClaseColor } from '@/app/utils/heatmap.utils';
 interface ResponsiveHeatMapProps {
   token: string;
 }
@@ -13,6 +15,8 @@ interface ResponsiveHeatMapProps {
  * Optimizado para mobile, tablet y desktop
  */
 const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveHeatMapProps) {
+  console.log('🎯 ResponsiveHeatMap renderizado, token:', token ? 'presente' : 'ausente');
+  
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   
@@ -20,9 +24,135 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
   const [stats, setStats] = useState<HeatMapStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
-  // Días de la semana
+  // Días de la semana con fechas reales
   const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  
+  // Obtener fechas de los datos del heatmap
+  const obtenerFechasDelHeatmap = () => {
+    if (heatMapData.length === 0) {
+      return days.map((dia, index) => ({
+        dia,
+        fecha: '',
+        fechaFormateada: ''
+      }));
+    }
+    
+    // Obtener fechas únicas de los datos del heatmap, ordenadas por día
+    const fechasPorDia = {};
+    heatMapData.forEach(item => {
+      if (!fechasPorDia[item.day]) {
+        fechasPorDia[item.day] = {
+          fecha: item.fechaReal,
+          fechaFormateada: item.fechaFormateada
+        };
+      }
+    });
+    
+    return days.map(dia => ({
+      dia,
+      fecha: fechasPorDia[dia]?.fecha || '',
+      fechaFormateada: fechasPorDia[dia]?.fechaFormateada || ''
+    }));
+  };
+  
+  const fechasSemana = obtenerFechasDelHeatmap();
+  
+  // Debug: Monitorear cambios en el token
+  useEffect(() => {
+    console.log('🔍 Token cambió:', token ? 'presente' : 'ausente');
+  }, [token]);
+
+  // Debug: Monitorear cambios en los datos del heatmap
+  useEffect(() => {
+    if (heatMapData.length > 0) {
+      console.log('🔍 [HEATMAP] Datos del heatmap actualizados:', heatMapData.length, 'celdas');
+      
+      // Mostrar datos del miércoles en el bloque 20:00-23:59
+      const datosMiercoles = heatMapData.filter(d => d.day === 'Mié' && d.timeBlock === '20:00-23:59');
+      if (datosMiercoles.length > 0) {
+        console.log('🔍 [DEBUG] Datos del miércoles 20:00-23:59:', datosMiercoles[0]);
+      }
+      
+      // Mostrar fechas calculadas
+      console.log('🔍 [HEATMAP] Fechas calculadas:', fechasSemana);
+    }
+  }, [heatMapData]);
+
+  // Función principal de actualización del heatmap
+  const actualizarHeatmapAccesos = async () => {
+    try {
+      console.log('🔄 [HEATMAP] Iniciando actualización automática...');
+      
+      if (!token) {
+        console.warn('⚠️ [HEATMAP] No hay token disponible');
+        return;
+      }
+
+      setLoading(true);
+      const response = await heatmapService.getHeatMapData(token);
+      
+      if (response.success && response.data) {
+        setHeatMapData(response.data);
+        setStats(response.stats || null);
+        setError(false);
+        setLastUpdate(new Date());
+        console.log('✅ [HEATMAP] Actualización automática completada');
+      } else {
+        console.error('❌ [HEATMAP] Error en respuesta:', response.error);
+        setError(true);
+      }
+    } catch (error) {
+      console.error('❌ [HEATMAP] Error en actualización automática:', error);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Función para recargar manualmente con actualización automática
+  const handleManualRefresh = async () => {
+    if (!token) {
+      console.log('⚠️ [HEATMAP] No hay token, saltando recarga manual');
+      return;
+    }
+    
+    try {
+      setRefreshing(true);
+      console.log('🔄 [HEATMAP] Recarga manual iniciada...');
+      console.log('🔍 [HEATMAP] Token presente:', !!token);
+      
+      const response = await heatmapService.getHeatMapData(token);
+      
+      if (response.success && response.data) {
+        console.log('📊 [HEATMAP] Datos recibidos en recarga manual:', response.data.length, 'celdas');
+        console.log('📊 [HEATMAP] Stats recibidos:', response.stats);
+        
+        // Verificar si hay cambios en los datos
+        const celdasConActividad = response.data.filter(cell => cell.activity > 0);
+        console.log('🔍 [HEATMAP] Celdas con actividad en recarga manual:', celdasConActividad.length);
+        
+        setHeatMapData(response.data);
+        setStats(response.stats || null);
+        setError(false);
+        setLastUpdate(new Date());
+        console.log('✅ [HEATMAP] Recarga manual exitosa:', response.data.length, 'celdas');
+        console.log('📊 [HEATMAP] Total accesos:', response.stats?.totalAccesos || 0);
+        console.log('🕐 [HEATMAP] Última actualización manual:', new Date().toISOString());
+      } else {
+        console.error('❌ [HEATMAP] Error al recargar:', response.error);
+        setError(true);
+      }
+    } catch (error) {
+      console.error('❌ [HEATMAP] Error al recargar:', error);
+      setError(true);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   
   // Bloques de tiempo responsivos
   const timeBlocks = isMobile ? [
@@ -39,11 +169,18 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
     { start: 20, end: 24, period: '20:00-23:59' },
   ];
 
+  // Cargar datos al montar el componente
   useEffect(() => {
+    console.log('🔍 [HEATMAP] ResponsiveHeatMap useEffect ejecutado, token:', token ? 'presente' : 'ausente');
+    
     const loadHeatMapData = async () => {
-      if (!token) return;
+      if (!token) {
+        console.log('⚠️ [HEATMAP] No hay token, saltando carga del heatmap');
+        return;
+      }
 
       try {
+        console.log('🔄 [HEATMAP] Cargando datos del heatmap...');
         setLoading(true);
         const response = await heatmapService.getHeatMapData(token);
         
@@ -51,20 +188,57 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
           setHeatMapData(response.data);
           setStats(response.stats || null);
           setError(false);
+          setLastUpdate(new Date());
+          console.log('✅ [HEATMAP] Heatmap cargado exitosamente con', response.data.length, 'celdas');
+          console.log('📊 [HEATMAP] Total accesos:', response.stats?.totalAccesos || 0);
         } else {
-          console.error('Error al cargar datos del mapa de calor:', response.error);
+          console.error('❌ [HEATMAP] Error al cargar datos del mapa de calor:', response.error);
           setError(true);
         }
       } catch (error) {
-        console.error('Error al cargar datos del mapa de calor:', error);
+        console.error('❌ [HEATMAP] Error al cargar datos del mapa de calor:', error);
         setError(true);
       } finally {
         setLoading(false);
       }
     };
 
+    // Cargar inicialmente
+    console.log('🚀 [HEATMAP] Cargando heatmap inicialmente...');
     loadHeatMapData();
   }, [token]);
+
+  // Actualización automática cada 10 segundos (para pruebas)
+  useEffect(() => {
+    if (!token) {
+      console.log('⚠️ [HEATMAP] No hay token, saltando configuración de actualización automática');
+      return;
+    }
+
+    console.log('⏰ [HEATMAP] Configurando actualización automática cada 60 segundos...');
+    console.log('🔍 [HEATMAP] Token presente para actualización automática:', !!token);
+    
+    const intervalo = setInterval(() => {
+      console.log('🔄 [HEATMAP] Ejecutando actualización automática...');
+      console.log('🕐 [HEATMAP] Timestamp de actualización automática:', new Date().toISOString());
+      actualizarHeatmapAccesos();
+    }, 60000); // 60000ms = 60 segundos
+    
+    return () => {
+      console.log('🧹 [HEATMAP] Limpiando intervalo de actualización automática');
+      clearInterval(intervalo);
+    };
+  }, [token]);
+
+  // Función para obtener clase de color según la intensidad (especificación exacta)
+  const obtenerClaseColor = (valor: number): string => {
+    if (valor === 0) return 'color-0';
+    if (valor <= 20) return 'color-20';
+    if (valor <= 50) return 'color-50';
+    if (valor <= 100) return 'color-100';
+    if (valor <= 150) return 'color-150';
+    return 'color-200';
+  };
 
   const getIntensityColor = (activity: number) => {
     if (activity === 0) return '#f8f9fa';
@@ -78,6 +252,24 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
 
   const getTextColor = (activity: number) => {
     return activity > 100 ? '#ffffff' : '#333333';
+  };
+
+  // Función mejorada para colores del heatmap usando utilidades
+  const getHeatmapColor = (activity: number, maxActivity: number) => {
+    const intensidad = obtenerIntensidadColor(activity, maxActivity);
+    const clase = obtenerClaseColor(activity);
+    
+    // Mapear clases a colores específicos
+    const colores = {
+      'color-0': '#f8f9fa',
+      'color-20': '#e3f2fd',
+      'color-50': '#bbdefb',
+      'color-100': '#90caf9',
+      'color-150': '#64b5f6',
+      'color-200': '#2196f3'
+    };
+    
+    return colores[clase as keyof typeof colores] || '#f8f9fa';
   };
 
   if (loading) {
@@ -126,7 +318,7 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
         >
           {isMobile ? 'Actividad Semanal' : 'Mapa de Calor - Accesos por Bloque de Tiempo'}
         </Typography>
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
           {stats && (
             <Chip 
               label={`${stats.totalAccesos} accesos`}
@@ -139,6 +331,42 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
               }} 
             />
           )}
+          {lastUpdate && (
+            <Typography 
+              variant="caption" 
+              color="text.secondary"
+              sx={{ fontSize: '0.7rem' }}
+            >
+              Actualizado: {lastUpdate.toLocaleTimeString()}
+            </Typography>
+          )}
+          <Tooltip title="Recargar datos del heatmap">
+            <IconButton 
+              size="small" 
+              onClick={handleManualRefresh}
+              disabled={refreshing || loading}
+              sx={{ 
+                width: 24, 
+                height: 24,
+                color: 'primary.main',
+                '&:hover': {
+                  backgroundColor: 'primary.light',
+                  color: 'white'
+                }
+              }}
+            >
+              <RefreshIcon 
+                fontSize="small" 
+                sx={{ 
+                  animation: refreshing ? 'spin 1s linear infinite' : 'none',
+                  '@keyframes spin': {
+                    '0%': { transform: 'rotate(0deg)' },
+                    '100%': { transform: 'rotate(360deg)' }
+                  }
+                }}
+              />
+            </IconButton>
+          </Tooltip>
           <Chip 
             label="Última semana" 
             size="small" 
@@ -197,18 +425,31 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
             mb: { xs: 0.25, sm: 0.5 }
           }}>
             <Box></Box>
-            {days.map((day) => (
+            {fechasSemana.map((diaInfo, index) => (
               <Box 
-                key={day} 
+                key={diaInfo.dia} 
                 sx={{ 
                   textAlign: 'center', 
                   fontWeight: 600, 
                   py: { xs: 0.25, sm: 0.5 },
                   fontSize: { xs: '0.7rem', sm: '0.75rem' },
                   color: 'text.secondary',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 0.25
                 }}
               >
-                {day}
+                <Box sx={{ fontWeight: 600 }}>
+                  {diaInfo.dia}
+                </Box>
+                <Box sx={{ 
+                  fontSize: { xs: '0.6rem', sm: '0.65rem' },
+                  color: 'text.disabled',
+                  fontWeight: 500
+                }}>
+                  {diaInfo.fechaFormateada}
+                </Box>
               </Box>
             ))}
           </Box>
@@ -249,25 +490,39 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
                         <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
                           {day} - {block.period}
                         </Typography>
-                        <Typography variant="body2">
-                          {activity} accesos totales
-                        </Typography>
-                        {data && (
-                          <>
-                            <Typography variant="caption" display="block">
-                              • {data.visitas} visitas
+                        {data && data.detalles ? (
+                          <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 0.5 }}>
+                              Total: {data.detalles.total} accesos
                             </Typography>
                             <Typography variant="caption" display="block">
-                              • {data.entregas} entregas
+                              {data.detalles.entradasalida} accesos automáticos
                             </Typography>
                             <Typography variant="caption" display="block">
-                              • {data.residentes} accesos residentes
+                              {data.detalles.visita} visitas
                             </Typography>
-                          </>
+                            <Typography variant="caption" display="block">
+                              {data.detalles.entrega_servicio} entregas
+                            </Typography>
+                            {data.detalles.sincronizados > 0 && (
+                              <Typography variant="caption" display="block" sx={{ color: 'success.main', fontWeight: 'bold' }}>
+                                {data.detalles.sincronizados} sincronizados
+                              </Typography>
+                            )}
+                          </Box>
+                        ) : (
+                          <Typography variant="body2">
+                            {activity} accesos totales
+                          </Typography>
                         )}
                       </Box>
                     }
                     arrow
+                    enterDelay={300}
+                    leaveDelay={100}
+                    disableHoverListener={false}
+                    disableFocusListener={false}
+                    disableTouchListener={false}
                   >
                     <Box
                       sx={{

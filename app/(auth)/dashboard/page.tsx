@@ -1,6 +1,6 @@
 'use client';
-import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon } from '@mui/icons-material';
-import { Box, Paper, Card, Typography, useTheme, useMediaQuery } from '@mui/material';
+import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon, Refresh as RefreshIcon, CheckCircle as CheckCircleIcon } from '@mui/icons-material';
+import { Box, Paper, Card, Typography, useTheme, useMediaQuery, Chip, Fade, Zoom, CircularProgress } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
 
 import dynamic from 'next/dynamic';
@@ -24,39 +24,183 @@ export default function DashboardPage() {
     visitasExternasActivas: 0,
   });
   const [loadingStats, setLoadingStats] = useState(true);
+  const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState<'idle' | 'updating' | 'success' | 'error'>('idle');
 
   // 🚀 Optimización: Cargar stats y actividad por separado (no bloquear)
   useEffect(() => {
-    const loadStats = async () => {
+    const loadStats = async (isAutoUpdate = false) => {
       if (!token) return;
 
       try {
+        if (isAutoUpdate) {
+          setIsUpdating(true);
+          setUpdateStatus('updating');
+        }
+
         const response = await dashboardService.getStats(token);
         
         if (response.success && response.data) {
+          console.log('📊 Datos recibidos del dashboard service:', response.data);
           setStats(response.data);
+          setLastUpdate(new Date());
+          setUpdateStatus('success');
+          
+          // Mostrar estado de éxito por 2 segundos
+          if (isAutoUpdate) {
+            setTimeout(() => setUpdateStatus('idle'), 2000);
+          }
+        } else {
+          console.error('❌ Error en respuesta del dashboard service:', response);
+          setUpdateStatus('error');
+          setTimeout(() => setUpdateStatus('idle'), 3000);
         }
       } catch (error) {
         console.error('Error al cargar stats:', error);
+        setUpdateStatus('error');
+        setTimeout(() => setUpdateStatus('idle'), 3000);
       } finally {
         setLoadingStats(false);
+        setIsUpdating(false);
       }
     };
 
     // Cargar inicialmente
     loadStats();
 
-    // 🚀 Sincronización automática cada 15 segundos
+    // 🚀 Sincronización automática cada 10 segundos
     const interval = setInterval(() => {
       if (token) {
-        loadStats();
+        console.log('🔄 Actualizando stats del dashboard...');
+        loadStats(true); // Marcar como actualización automática
       }
-    }, 15000); // 15 segundos
+    }, 10000); // 10 segundos
 
     // Limpiar intervalo al desmontar
     return () => clearInterval(interval);
   }, [token]);
 
+
+  // Componente de Card con indicadores visuales
+  const StatCard = ({ title, value, subtitle, icon, color, bgColor, isUpdating }: any) => {
+    console.log(`📋 Card "${title}": value=${value}, subtitle=${subtitle}`);
+    return (
+    <Zoom in={true} timeout={500}>
+      <Card sx={{
+        p: 2,
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        position: 'relative',
+        overflow: 'hidden',
+        transition: 'all 0.3s ease',
+        transform: isUpdating ? 'scale(1.02)' : 'scale(1)',
+        boxShadow: isUpdating ? 4 : 2,
+        '&:hover': {
+          transform: 'scale(1.02)',
+          boxShadow: 4,
+        }
+      }}>
+        {/* Indicador de actualización */}
+        {isUpdating && (
+          <Box sx={{
+            position: 'absolute',
+            top: 8,
+            right: 8,
+            zIndex: 1
+          }}>
+            <CircularProgress size={16} thickness={4} />
+          </Box>
+        )}
+        
+        {/* Indicador de estado */}
+        {updateStatus === 'success' && !isUpdating && (
+          <Fade in={true}>
+            <Box sx={{
+              position: 'absolute',
+              top: 8,
+              right: 8,
+              zIndex: 1
+            }}>
+              <CheckCircleIcon sx={{ color: '#4caf50', fontSize: 16 }} />
+            </Box>
+          </Fade>
+        )}
+
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+          <Box sx={{
+            p: 1,
+            borderRadius: '50%',
+            backgroundColor: bgColor,
+            color: color,
+            mr: 1.5,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: isUpdating ? 0.7 : 1,
+            transition: 'opacity 0.3s ease'
+          }}>
+            {icon}
+          </Box>
+          <Typography variant="h6" sx={{ 
+            fontWeight: 'bold', 
+            color: '#333',
+            opacity: isUpdating ? 0.7 : 1,
+            transition: 'opacity 0.3s ease'
+          }}>
+            {title}
+          </Typography>
+        </Box>
+
+        <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <Typography variant="h3" sx={{ 
+            fontWeight: 'bold', 
+            color: color,
+            mb: 0.5,
+            opacity: isUpdating ? 0.7 : 1,
+            transition: 'opacity 0.3s ease'
+          }}>
+            {loadingStats ? '...' : value}
+          </Typography>
+          
+          {subtitle && (
+            <Typography variant="body2" sx={{ 
+              color: 'text.secondary',
+              opacity: isUpdating ? 0.7 : 1,
+              transition: 'opacity 0.3s ease'
+            }}>
+              {subtitle}
+            </Typography>
+          )}
+        </Box>
+
+        {/* Barra de progreso de actualización */}
+        {isUpdating && (
+          <Box sx={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: 3,
+            backgroundColor: 'rgba(0,0,0,0.1)',
+            overflow: 'hidden'
+          }}>
+            <Box sx={{
+              height: '100%',
+              backgroundColor: color,
+              animation: 'loading 2s ease-in-out infinite',
+              '@keyframes loading': {
+                '0%': { transform: 'translateX(-100%)' },
+                '100%': { transform: 'translateX(100%)' }
+              }
+            }} />
+          </Box>
+        )}
+      </Card>
+    </Zoom>
+    );
+  };
 
   // 🚀 OPTIMIZACIÓN: Memoizar las estadísticas para evitar re-renderizados
   const statsCards = useMemo(() => [
@@ -105,6 +249,7 @@ export default function DashboardPage() {
       }),
     }}>
 
+
       {/* Estadísticas Responsivas */}
       <Box sx={{ 
         display: 'grid', 
@@ -146,57 +291,16 @@ export default function DashboardPage() {
           </>
         ) : (
           statsCards.map((card, index) => (
-            <Card key={index} sx={{ p: { xs: 2, sm: 3 } }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Box>
-                  <Typography 
-                    variant="body2" 
-                    color="text.secondary" 
-                    sx={{ 
-                      mb: 1,
-                      fontSize: { xs: '0.75rem', sm: '0.875rem' }
-                    }}
-                  >
-                    {card.title}
-                  </Typography>
-                  <Typography 
-                    variant="h4" 
-                    sx={{ 
-                      fontWeight: 'bold', 
-                      mb: 0.5,
-                      fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
-                    }}
-                  >
-                    {card.value}
-                  </Typography>
-                  {card.subtitle && (
-                    <Typography 
-                      variant="caption" 
-                      color="text.secondary"
-                      sx={{ 
-                        fontSize: { xs: '0.65rem', sm: '0.75rem' },
-                        display: 'block',
-                        mt: 0.5
-                      }}
-                    >
-                      {card.subtitle}
-                    </Typography>
-                  )}
-                </Box>
-                <Box sx={{ 
-                  width: { xs: 48, sm: 56 }, 
-                  height: { xs: 48, sm: 56 }, 
-                  borderRadius: 2, 
-                  bgcolor: card.bgColor, 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  color: card.color
-                }}>
-                  {card.icon}
-                </Box>
-              </Box>
-            </Card>
+            <StatCard
+              key={index}
+              title={card.title}
+              value={card.value}
+              subtitle={card.subtitle}
+              icon={card.icon}
+              color={card.color}
+              bgColor={card.bgColor}
+              isUpdating={isUpdating}
+            />
           ))
         )}
       </Box>

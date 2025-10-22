@@ -35,40 +35,53 @@ export interface HeatMapStats {
 
 export const heatmapService = {
   /**
-   * Obtener datos del mapa de calor para la última semana
+   * Obtener datos del mapa de calor con actualización automática
+   * Implementa la lógica exacta especificada en los requerimientos
    */
   async getHeatMapData(token: string): Promise<{ success: boolean; data?: HeatMapData[]; stats?: HeatMapStats; error?: string }> {
     try {
-      console.log('🔄 Obteniendo datos reales del heat map...');
+      console.log('🔄 [HEATMAP SERVICE] Obteniendo datos actualizados del heat map...');
+      console.log('🔍 [HEATMAP SERVICE] Token recibido:', token ? 'presente' : 'ausente');
       
-      // Llamar a la API real para obtener datos del mapa de calor
-      const response = await fetch('/api/heatmap?days=7', {
+      // Llamar a la API optimizada para obtener datos del mapa de calor
+      // Agregar timestamp para evitar caché y forzar actualización
+      const timestamp = Date.now();
+      const response = await fetch(`/api/heatmap?days=7&t=${timestamp}`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
         }
       });
+
+      console.log('📡 [HEATMAP SERVICE] Respuesta HTTP:', response.status, response.statusText);
 
       if (!response.ok) {
         throw new Error(`Error HTTP: ${response.status}`);
       }
 
       const result = await response.json();
+      console.log('📊 [HEATMAP SERVICE] Resultado de la API:', result);
       
       if (result.success && result.data) {
-        console.log('✅ Heat map generado con datos reales:', result.data.length, 'celdas');
+        console.log('✅ [HEATMAP SERVICE] Heat map actualizado con datos reales:', result.data.length, 'celdas');
+        console.log('📊 [HEATMAP SERVICE] Total de accesos:', result.stats?.totalAccesos || 0);
+        console.log('🕐 [HEATMAP SERVICE] Última actualización:', result.meta?.ultimaActualizacion);
+        
         return {
           success: true,
           data: result.data,
           stats: result.stats
         };
       } else {
-        console.error('❌ Error en la respuesta de la API:', result.error);
+        console.error('❌ [HEATMAP SERVICE] Error en la respuesta de la API:', result.error);
         return { success: false, error: result.error || 'Error al obtener datos del mapa de calor' };
       }
     } catch (error) {
-      console.error('❌ Error al obtener datos del mapa de calor:', error);
+      console.error('❌ [HEATMAP SERVICE] Error al obtener datos del mapa de calor:', error);
       return { success: false, error: `Error interno del servidor: ${error instanceof Error ? error.message : 'Error desconocido'}` };
     }
   },

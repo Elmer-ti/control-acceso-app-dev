@@ -16,11 +16,28 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const { id } = await params;
     const body = await request.json();
+    
+    console.log('🔍 API PUT entregas-servicios:', {
+      id: id,
+      body: body
+    });
+    
     const { data, error } = await (supabaseAdmin() as any).from('entregas_servicios').update(body).eq('id', parseInt(id)).select().single();
-    if (error) throw error;
+    
+    if (error) {
+      console.error('❌ Error en actualización:', error);
+      throw error;
+    }
+    
+    console.log('✅ Actualización exitosa:', data);
     return NextResponse.json({ success: true, message: 'Entrega/servicio actualizado', data });
   } catch (error) {
-    return NextResponse.json({ success: false, message: 'Error al actualizar' }, { status: 500 });
+    console.error('❌ Error completo en PUT:', error);
+    return NextResponse.json({ 
+      success: false, 
+      message: 'Error al actualizar', 
+      error: error instanceof Error ? error.message : 'Error desconocido' 
+    }, { status: 500 });
   }
 }
 

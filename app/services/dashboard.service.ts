@@ -31,7 +31,7 @@ export interface ActividadReciente {
 class DashboardService {
   private cache = new Map<string, { data: any; timestamp: number }>();
   private requestCache = new Map<string, Promise<any>>();
-  private readonly CACHE_TIME = 10 * 1000; // 10 segundos para actualización más frecuente
+  private readonly CACHE_TIME = 5 * 1000; // 5 segundos para actualización más frecuente
 
   /**
    * Obtener estadísticas generales del dashboard
@@ -72,8 +72,24 @@ class DashboardService {
     try {
       const supabase = supabaseAdmin();
       
+      // Calcular fechas de hoy usando zona horaria local
+      const hoy = new Date();
+      const startDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate(), 0, 0, 0, 0);
+      const endDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1, 0, 0, 0, 0);
+      
+      // Convertir a ISO string manteniendo la zona horaria local
+      const startDateISO = startDate.toISOString();
+      const endDateISO = endDate.toISOString();
+
+      console.log('📅 Fechas calculadas para dashboard:', { 
+        startDate: startDateISO, 
+        endDate: endDateISO,
+        hoyLocal: hoy.toLocaleDateString(),
+        hoyISO: hoy.toISOString()
+      });
+
       // 🚀 OPTIMIZACIÓN: Consultas directas a Supabase para mejor rendimiento
-      const [usuariosResult, residentesResult, _visitasResult, _visitasExternasResult] = await Promise.all([
+      const [usuariosResult, residentesResult, visitasHoyResult, visitasActivasResult, visitasExternasHoyResult, visitasExternasActivasResult] = await Promise.all([
         // Usuarios activos
         supabase
           .from('usuarios')
@@ -85,29 +101,12 @@ class DashboardService {
           .from('residentes')
           .select('*', { count: 'exact' }),
         
-        // Visitas
-        supabase
-          .from('visitas')
-          .select('*', { count: 'exact' }),
-        
-        // Entregas y servicios
-        supabase
-          .from('entregas_servicios')
-          .select('*', { count: 'exact' })
-      ]);
-
-      // Calcular visitas de hoy
-      const hoy = new Date();
-      const startDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).toISOString();
-      const endDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1).toISOString();
-
-      const [visitasHoyResult, visitasActivasResult, visitasExternasHoyResult, visitasExternasActivasResult] = await Promise.all([
-        // Visitas de hoy
+        // Visitas de hoy - usando fechas corregidas
         supabase
           .from('visitas')
           .select('*', { count: 'exact' })
-          .gte('fecha_visita', startDate)
-          .lt('fecha_visita', endDate),
+          .gte('fecha_visita', startDateISO)
+          .lt('fecha_visita', endDateISO),
         
         // Visitas activas
         supabase
@@ -115,12 +114,12 @@ class DashboardService {
           .select('*', { count: 'exact' })
           .eq('estado', 'activa'),
         
-        // Entregas y servicios de hoy
+        // Entregas y servicios de hoy - usando fechas corregidas
         supabase
           .from('entregas_servicios')
           .select('*', { count: 'exact' })
-          .gte('fecha_entrada', startDate)
-          .lt('fecha_entrada', endDate),
+          .gte('fecha_entrada', startDateISO)
+          .lt('fecha_entrada', endDateISO),
         
         // Entregas y servicios activos
         supabase
@@ -128,6 +127,16 @@ class DashboardService {
           .select('*', { count: 'exact' })
           .eq('estado', 'activa')
       ]);
+
+      // Log para debugging
+      console.log('📊 Resultados del dashboard:', {
+        usuarios: usuariosResult.count,
+        residentes: residentesResult.count,
+        visitasHoy: visitasHoyResult.count,
+        visitasActivas: visitasActivasResult.count,
+        entregasHoy: visitasExternasHoyResult.count,
+        entregasActivas: visitasExternasActivasResult.count
+      });
 
       // 🚀 OPTIMIZACIÓN: Usar totales de las consultas directas
       const stats: DashboardStats = {
@@ -228,9 +237,19 @@ class DashboardService {
   invalidateCache(key?: string) {
     if (key) {
       this.cache.delete(key);
+      this.requestCache.delete(key);
     } else {
       this.cache.clear();
+      this.requestCache.clear();
     }
+    console.log('🗑️ Caché invalidado:', key || 'todos');
+  }
+
+  /**
+   * 🚀 OPTIMIZACIÓN: Invalidar caché automáticamente después de operaciones
+   */
+  invalidateStatsCache() {
+    this.invalidateCache('stats');
   }
 }
 

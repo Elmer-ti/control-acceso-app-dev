@@ -44,16 +44,25 @@ export async function GET(request: NextRequest) {
       query = query.gte('fecha_visita', startDate).lt('fecha_visita', endDate.toISOString());
     }
 
-    const { data, error, count } = await query
+    // Primero obtener el conteo total sin paginación
+    const { count } = await query.select('*', { count: 'exact', head: true });
+    
+    // Luego obtener los datos con paginación
+    const { data, error } = await query
       .order('fecha_visita', { ascending: false })
       .range(offset, offset + limit - 1);
 
     if (error) throw error;
 
+    console.log(`🔍 API Visitas - Total: ${count}, Página: ${page}, Límite: ${limit}, Datos devueltos: ${data?.length || 0}`);
+
     return NextResponse.json({
       success: true,
       data,
       total: count || 0,
+      page,
+      limit,
+      totalPages: Math.ceil((count || 0) / limit),
       pagination: { total: count || 0, page, pages: Math.ceil((count || 0) / limit) },
     });
   } catch (error) {
@@ -65,16 +74,34 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    console.log('🔍 POST /api/visitas - Datos recibidos:', body);
+    
     const supabase = supabaseAdmin();
+
+    // Validar campos requeridos
+    if (!body.nombre_visitante || !body.documento_visitante || !body.residente_id) {
+      return NextResponse.json({ 
+        success: false, 
+        message: 'Faltan campos requeridos: nombre_visitante, documento_visitante, residente_id' 
+      }, { status: 400 });
+    }
 
     const { data, error } = await supabase.from('visitas').insert(body).select().single();
 
-    if (error) throw error;
+    if (error) {
+      console.error('❌ Error en Supabase:', error);
+      throw error;
+    }
 
+    console.log('✅ Visita creada exitosamente:', data);
     return NextResponse.json({ success: true, message: 'Visita creada exitosamente', data }, { status: 201 });
   } catch (error) {
     console.error('Error en POST /api/visitas:', error);
-    return NextResponse.json({ success: false, message: 'Error al crear visita' }, { status: 500 });
+    return NextResponse.json({ 
+      success: false, 
+      message: 'Error al crear visita',
+      error: error instanceof Error ? error.message : 'Error desconocido'
+    }, { status: 500 });
   }
 }
 

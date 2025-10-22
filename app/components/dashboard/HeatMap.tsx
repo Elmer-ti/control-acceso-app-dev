@@ -2,6 +2,7 @@
 import { Box, Typography, Tooltip, Alert } from '@mui/material';
 
 import { useEffect, useState, memo } from 'react';
+import { heatmapService } from '@/app/services/heatmap.service';
 
 interface HeatMapProps {
   token: string;
@@ -38,38 +39,17 @@ const HeatMap = memo(function HeatMap({ token }: HeatMapProps) {
       if (!token) return;
 
       try {
-        // Simular datos del mapa de calor con datos realistas como en la imagen
-        const mockData: HeatMapData[] = [];
+        setLoading(true);
+        const response = await heatmapService.getHeatMapData(token);
         
-        // Datos de ejemplo basados en la imagen
-        const sampleData = [
-          // 00:00-03:59
-          [8, 4, 12, 7, 15, 3, 1],
-          // 04:00-07:59
-          [25, 25, 26, 29, 33, 11, 7],
-          // 08:00-11:59
-          [189, 201, 185, 210, 217, 60, 45],
-          // 12:00-15:59
-          [178, 189, 168, 183, 200, 53, 35],
-          // 16:00-19:59
-          [177, 185, 173, 196, 217, 55, 42],
-          // 20:00-23:59
-          [51, 61, 42, 68, 83, 16, 11]
-        ];
-
-        timeBlocks.forEach((block, blockIndex) => {
-          days.forEach((day, dayIndex) => {
-            mockData.push({
-              day,
-              timeBlock: block.period,
-              activity: sampleData[blockIndex][dayIndex],
-              period: block.period
-            });
-          });
-        });
-
-        setHeatMapData(mockData);
-        setError(false);
+        if (response.success && response.data) {
+          setHeatMapData(response.data);
+          setError(false);
+          console.log('🔄 Heatmap actualizado automáticamente');
+        } else {
+          console.error('Error al cargar datos del mapa de calor:', response.error);
+          setError(true);
+        }
       } catch (error) {
         console.error('Error al cargar datos del mapa de calor:', error);
         setError(true);
@@ -78,7 +58,19 @@ const HeatMap = memo(function HeatMap({ token }: HeatMapProps) {
       }
     };
 
+    // Cargar inicialmente
     loadHeatMapData();
+
+    // 🚀 Actualización automática cada 30 segundos
+    const interval = setInterval(() => {
+      if (token) {
+        console.log('🔄 Actualizando heatmap automáticamente...');
+        loadHeatMapData();
+      }
+    }, 30000); // 30 segundos
+
+    // Limpiar intervalo al desmontar
+    return () => clearInterval(interval);
   }, [token]);
 
   const getIntensityColor = (activity: number) => {

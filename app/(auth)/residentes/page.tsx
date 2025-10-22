@@ -1,5 +1,5 @@
 'use client';
-import { Search as SearchIcon, Email as EmailIcon, Home as HomeIcon, CheckCircle as CheckCircleIcon, Apartment as ApartmentIcon, Phone as PhoneIcon, Edit as EditIcon, Delete as DeleteIcon, Refresh as RefreshIcon, Sync as SyncIcon, FirstPage as FirstPageIcon, LastPage as LastPageIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from '@mui/icons-material';
+import { Search as SearchIcon, Email as EmailIcon, Home as HomeIcon, CheckCircle as CheckCircleIcon, Apartment as ApartmentIcon, Phone as PhoneIcon, Edit as EditIcon, Delete as DeleteIcon, Refresh as RefreshIcon, FirstPage as FirstPageIcon, LastPage as LastPageIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from '@mui/icons-material';
 import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Avatar, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem, Pagination } from '@mui/material';
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 
@@ -19,13 +19,10 @@ function ResidentesPage() {
   const [showForm, setShowForm] = useState(false);
   const [selectedResidente, setSelectedResidente] = useState<Residente | null>(null);
   const [initialLoad, setInitialLoad] = useState(false); // 🚀 OPTIMIZACIÓN: Control de carga inicial
-  const [syncing, setSyncing] = useState(false); // Estado para sincronización
   
   // Estados de paginación
   const [currentPage, setCurrentPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [totalResidentes, setTotalResidentes] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(5);
   
   // Form data
   const [formData, setFormData] = useState({
@@ -47,37 +44,32 @@ function ResidentesPage() {
   });
 
   // 🚀 OPTIMIZACIÓN: useCallback para evitar re-creación
-  const loadResidentes = useCallback(async (page = currentPage, limit = rowsPerPage) => {
+  const loadResidentes = useCallback(async (searchTerm = '') => {
     if (!token) return;
 
     try {
       setLoading(true);
-      console.log('🔍 Cargando residentes...', { token: !!token, search: debouncedSearch, page, limit });
+      console.log('🔍 Cargando residentes...', { token: !!token, search: searchTerm });
       
-      const response = await residentesService.getAll(token, page, limit, debouncedSearch);
+      // Cargar todos los datos sin paginación del servidor
+      const response = await residentesService.getAll(token, 1, 1000, searchTerm);
 
       console.log('📊 Respuesta de residentes:', response);
       if (response.success && response.data) {
         console.log('✅ Datos de residentes recibidos:', response.data);
-        setResidentes(response.data.data || []);
-        setTotalResidentes(response.data.total || 0);
-        setTotalPages(response.data.totalPages || 0);
+        setResidentes(Array.isArray(response.data.data) ? response.data.data : []);
       } else {
         console.log('❌ Error en respuesta de residentes:', response.error);
         setResidentes([]); // 🚀 OPTIMIZACIÓN: Asegurar array vacío si no hay datos
-        setTotalResidentes(0);
-        setTotalPages(0);
       }
     } catch (error) {
       console.error('❌ Error al cargar residentes:', error);
       showToast('Error al cargar residentes', 'error');
       setResidentes([]); // 🚀 OPTIMIZACIÓN: Limpiar datos en caso de error
-      setTotalResidentes(0);
-      setTotalPages(0);
     } finally {
       setLoading(false);
     }
-  }, [token, debouncedSearch, showToast, currentPage, rowsPerPage]);
+  }, [token, showToast]);
 
   // 🚀 OPTIMIZACIÓN: Cargar automáticamente al entrar a la sección
   useEffect(() => {
@@ -87,12 +79,12 @@ function ResidentesPage() {
     }
   }, [token]);
 
-  // 🚀 OPTIMIZACIÓN: Cargar automáticamente cuando hay búsqueda (solo si cambió)
+  // 🚀 OPTIMIZACIÓN: Búsqueda con debounce
   useEffect(() => {
-    if (initialLoad && debouncedSearch !== '') {
-      loadResidentes(1, rowsPerPage); // Reset a página 1 en búsquedas
+    if (initialLoad && debouncedSearch !== undefined) {
+      loadResidentes(debouncedSearch);
     }
-  }, [debouncedSearch]);
+  }, [debouncedSearch, initialLoad]);
 
 
 
@@ -178,80 +170,52 @@ function ResidentesPage() {
     }
   };
 
-  const handleSync = async () => {
-    if (!token) return;
 
-    try {
-      setSyncing(true);
-      console.log('🔄 Iniciando sincronización desde entradasalida...');
-      
-      const response = await residentesService.syncFromEntradasalida(token);
-      
-      if (response.success) {
-        console.log('✅ Sincronización exitosa:', response.data);
-        showToast(
-          `Sincronización completada exitosamente`, 
-          'success'
-        );
-        await loadResidentes(); // Recargar la lista
-      } else {
-        console.log('❌ Error en sincronización:', response.error);
-        showToast('Error en la sincronización: ' + response.error, 'error');
-      }
-    } catch (error) {
-      console.error('❌ Error al sincronizar:', error);
-      showToast('Error al sincronizar residentes', 'error');
-    } finally {
-      setSyncing(false);
-    }
-  };
+  // Lógica de paginación local
+  const totalResidentes = residentes.length;
+  const totalPages = Math.ceil(totalResidentes / rowsPerPage);
+  const indexOfFirstRow = (currentPage - 1) * rowsPerPage;
+  const indexOfLastRow = Math.min(indexOfFirstRow + rowsPerPage, totalResidentes);
+  const currentResidentes = residentes.slice(indexOfFirstRow, indexOfLastRow);
 
   // Funciones para manejar paginación
   const handleChangePage = (_event: unknown, newPage: number) => {
-    setCurrentPage(newPage + 1); // Material-UI usa índice base 0, nosotros base 1
-    loadResidentes(newPage + 1, rowsPerPage);
+    setCurrentPage(newPage);
   };
 
-  const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChangeRowsPerPage = (event: any) => {
     const newRowsPerPage = parseInt(event.target.value, 10);
     setRowsPerPage(newRowsPerPage);
     setCurrentPage(1); // Reset a la primera página
-    loadResidentes(1, newRowsPerPage);
   };
 
   const handleFirstPage = () => {
     setCurrentPage(1);
-    loadResidentes(1, rowsPerPage);
   };
 
   const handleLastPage = () => {
     setCurrentPage(totalPages);
-    loadResidentes(totalPages, rowsPerPage);
   };
 
   const handlePreviousPage = () => {
     if (currentPage > 1) {
-      const newPage = currentPage - 1;
-      setCurrentPage(newPage);
-      loadResidentes(newPage, rowsPerPage);
+      setCurrentPage(currentPage - 1);
     }
   };
 
   const handleNextPage = () => {
     if (currentPage < totalPages) {
-      const newPage = currentPage + 1;
-      setCurrentPage(newPage);
-      loadResidentes(newPage, rowsPerPage);
+      setCurrentPage(currentPage + 1);
     }
   };
 
   // 🚀 Optimización: useMemo para stats
   const stats = useMemo(() => ({
-    total: totalResidentes, // Usar el total real de la base de datos
+    total: residentes.length,
     activos: residentes.filter(r => r.estado === 'activo').length,
     propietarios: residentes.filter(r => r.tipo_residente === 'propietario').length,
     arrendatarios: residentes.filter(r => r.tipo_residente === 'arrendatario').length,
-  }), [residentes, totalResidentes]);
+  }), [residentes]);
 
   return (
     <Box sx={{ 
@@ -454,31 +418,6 @@ function ResidentesPage() {
               ),
             }}
           />
-          <Tooltip title="Sincronizar desde entradasalida">
-            <IconButton
-              onClick={handleSync}
-              disabled={syncing || loading}
-              sx={{ 
-                bgcolor: 'success.main',
-                color: 'white',
-                '&:hover': {
-                  bgcolor: 'success.dark',
-                },
-                '&:disabled': {
-                  bgcolor: 'action.disabled',
-                  color: 'action.disabled',
-                }
-              }}
-            >
-              <SyncIcon sx={{ 
-                animation: syncing ? 'spin 1s linear infinite' : 'none',
-                '@keyframes spin': {
-                  '0%': { transform: 'rotate(0deg)' },
-                  '100%': { transform: 'rotate(360deg)' }
-                }
-              }} />
-            </IconButton>
-          </Tooltip>
           <Tooltip title="Actualizar lista">
             <IconButton
               onClick={() => loadResidentes()}
@@ -564,7 +503,7 @@ function ResidentesPage() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {residentes.length === 0 ? (
+            {currentResidentes.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} align="center" sx={{ py: 8 }}>
                   <Typography color="text.secondary">
@@ -573,7 +512,7 @@ function ResidentesPage() {
                 </TableCell>
               </TableRow>
             ) : (
-              residentes.map((residente) => (
+              currentResidentes.map((residente) => (
                 <TableRow 
                   key={residente.id} 
                   hover
@@ -686,7 +625,7 @@ function ResidentesPage() {
           {/* Información de paginación */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Typography variant="body2" color="text.secondary">
-              Mostrando {((currentPage - 1) * rowsPerPage) + 1} - {Math.min(currentPage * rowsPerPage, totalResidentes)} de {totalResidentes} residentes
+              Mostrando {indexOfFirstRow + 1} - {indexOfLastRow} de {totalResidentes} residentes
             </Typography>
             <FormControl size="small" sx={{ minWidth: 80 }}>
               <InputLabel>Filas</InputLabel>

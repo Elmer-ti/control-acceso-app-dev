@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Visual del Heatmap - ControlAcceso V2</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .title {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .heatmap-container {
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+        
+        .heatmap {
+            display: grid;
+            grid-template-columns: 80px repeat(7, 1fr);
+            gap: 4px;
+            min-width: 600px;
+        }
+        
+        .header {
+            display: contents;
+        }
+        
+        .time-label {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 8px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        
+        .day-header {
+            background: #e9ecef;
+            border: 1px solid #dee2e6;
+            padding: 8px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 600;
+            font-size: 12px;
+            min-height: 40px;
+        }
+        
+        .cell:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .cell-0 { background-color: #f8f9fa; color: #333; }
+        .cell-1 { background-color: #e3f2fd; color: #333; }
+        .cell-2 { background-color: #bbdefb; color: #333; }
+        .cell-3 { background-color: #90caf9; color: #333; }
+        .cell-4 { background-color: #64b5f6; color: #333; }
+        .cell-5 { background-color: #42a5f5; color: #333; }
+        .cell-6 { background-color: #2196f3; color: white; }
+        .cell-7 { background-color: #1976d2; color: white; }
+        .cell-8 { background-color: #1565c0; color: white; }
+        .cell-9 { background-color: #0d47a1; color: white; }
+        
+        .legend {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .legend-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .legend-items {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            width: 28px;
+            height: 24px;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 600;
+        }
+        
+        .stats {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+        
+        .stats h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+        
+        .stat-item {
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+        
+        .stat-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">🔥 Heatmap de Accesos - ControlAcceso V2</h1>
+        <p style="text-align: center; color: #666; margin-bottom: 30px;">
+            Mapa de calor mostrando accesos por día de la semana y bloque horario
+        </p>
+        
+        <div class="stats">
+            <h3>📊 Estadísticas</h3>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-label">Total de Accesos</div>
+                    <div class="stat-value" id="totalAccesos">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Celdas con Actividad</div>
+                    <div class="stat-value" id="celdasActivas">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Máxima Actividad</div>
+                    <div class="stat-value" id="maxActividad">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Período</div>
+                    <div class="stat-value">Última Semana</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="heatmap-container">
+            <div class="heatmap" id="heatmap">
+                <!-- Se generará dinámicamente -->
+            </div>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-title">Leyenda de Intensidad</div>
+            <div class="legend-items">
+                <div class="legend-item cell-0">0</div>
+                <div class="legend-item cell-1">1</div>
+                <div class="legend-item cell-2">2</div>
+                <div class="legend-item cell-3">3</div>
+                <div class="legend-item cell-4">4</div>
+                <div class="legend-item cell-5">5</div>
+                <div class="legend-item cell-6">6+</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Datos del heatmap (simulando la respuesta de la API)
+        const heatmapData = [
+            // Lunes
+            { day: 'Lun', timeBlock: '00:00-03:59', activity: 0 },
+            { day: 'Lun', timeBlock: '04:00-07:59', activity: 0 },
+            { day: 'Lun', timeBlock: '08:00-11:59', activity: 0 },
+            { day: 'Lun', timeBlock: '12:00-15:59', activity: 0 },
+            { day: 'Lun', timeBlock: '16:00-19:59', activity: 0 },
+            { day: 'Lun', timeBlock: '20:00-23:59', activity: 0 },
+            
+            // Martes
+            { day: 'Mar', timeBlock: '00:00-03:59', activity: 2 },
+            { day: 'Mar', timeBlock: '04:00-07:59', activity: 0 },
+            { day: 'Mar', timeBlock: '08:00-11:59', activity: 0 },
+            { day: 'Mar', timeBlock: '12:00-15:59', activity: 5 },
+            { day: 'Mar', timeBlock: '16:00-19:59', activity: 1 },
+            { day: 'Mar', timeBlock: '20:00-23:59', activity: 4 },
+            
+            // Miércoles
+            { day: 'Mié', timeBlock: '00:00-03:59', activity: 0 },
+            { day: 'Mié', timeBlock: '04:00-07:59', activity: 0 },
+            { day: 'Mié', timeBlock: '08:00-11:59', activity: 0 },
+            { day: 'Mié', timeBlock: '12:00-15:59', activity: 0 },
+            { day: 'Mié', timeBlock: '16:00-19:59', activity: 0 },
+            { day: 'Mié', timeBlock: '20:00-23:59', activity: 2 },
+            
+            // Jueves
+            { day: 'Jue', timeBlock: '00:00-03:59', activity: 0 },
+            { day: 'Jue', timeBlock: '04:00-07:59', activity: 0 },
+            { day: 'Jue', timeBlock: '08:00-11:59', activity: 0 },
+            { day: 'Jue', timeBlock: '12:00-15:59', activity: 0 },
+            { day: 'Jue', timeBlock: '16:00-19:59', activity: 0 },
+            { day: 'Jue', timeBlock: '20:00-23:59', activity: 0 },
+            
+            // Viernes
+            { day: 'Vie', timeBlock: '00:00-03:59', activity: 0 },
+            { day: 'Vie', timeBlock: '04:00-07:59', activity: 0 },
+            { day: 'Vie', timeBlock: '08:00-11:59', activity: 0 },
+            { day: 'Vie', timeBlock: '12:00-15:59', activity: 0 },
+            { day: 'Vie', timeBlock: '16:00-19:59', activity: 0 },
+            { day: 'Vie', timeBlock: '20:00-23:59', activity: 0 },
+            
+            // Sábado
+            { day: 'Sáb', timeBlock: '00:00-03:59', activity: 0 },
+            { day: 'Sáb', timeBlock: '04:00-07:59', activity: 0 },
+            { day: 'Sáb', timeBlock: '08:00-11:59', activity: 0 },
+            { day: 'Sáb', timeBlock: '12:00-15:59', activity: 0 },
+            { day: 'Sáb', timeBlock: '16:00-19:59', activity: 0 },
+            { day: 'Sáb', timeBlock: '20:00-23:59', activity: 0 },
+            
+            // Domingo
+            { day: 'Dom', timeBlock: '00:00-03:59', activity: 0 },
+            { day: 'Dom', timeBlock: '04:00-07:59', activity: 0 },
+            { day: 'Dom', timeBlock: '08:00-11:59', activity: 0 },
+            { day: 'Dom', timeBlock: '12:00-15:59', activity: 0 },
+            { day: 'Dom', timeBlock: '16:00-19:59', activity: 0 },
+            { day: 'Dom', timeBlock: '20:00-23:59', activity: 0 }
+        ];
+
+        const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+        const timeBlocks = ['00:00-03:59', '04:00-07:59', '08:00-11:59', '12:00-15:59', '16:00-19:59', '20:00-23:59'];
+
+        function getIntensityClass(activity) {
+            if (activity === 0) return 'cell-0';
+            if (activity <= 1) return 'cell-1';
+            if (activity <= 2) return 'cell-2';
+            if (activity <= 3) return 'cell-3';
+            if (activity <= 4) return 'cell-4';
+            if (activity <= 5) return 'cell-5';
+            if (activity <= 6) return 'cell-6';
+            if (activity <= 7) return 'cell-7';
+            if (activity <= 8) return 'cell-8';
+            return 'cell-9';
+        }
+
+        function renderHeatmap() {
+            const heatmapElement = document.getElementById('heatmap');
+            
+            // Crear encabezados
+            heatmapElement.innerHTML = '';
+            
+            // Espacio vacío para etiquetas de tiempo
+            const emptyHeader = document.createElement('div');
+            emptyHeader.className = 'time-label';
+            heatmapElement.appendChild(emptyHeader);
+            
+            // Encabezados de días
+            days.forEach(day => {
+                const dayHeader = document.createElement('div');
+                dayHeader.className = 'day-header';
+                dayHeader.textContent = day;
+                heatmapElement.appendChild(dayHeader);
+            });
+            
+            // Filas de tiempo
+            timeBlocks.forEach(timeBlock => {
+                // Etiqueta de tiempo
+                const timeLabel = document.createElement('div');
+                timeLabel.className = 'time-label';
+                timeLabel.textContent = timeBlock;
+                heatmapElement.appendChild(timeLabel);
+                
+                // Celdas de datos
+                days.forEach(day => {
+                    const data = heatmapData.find(d => d.day === day && d.timeBlock === timeBlock);
+                    const activity = data?.activity || 0;
+                    
+                    const cell = document.createElement('div');
+                    cell.className = `cell ${getIntensityClass(activity)}`;
+                    cell.textContent = activity;
+                    cell.title = `${day} ${timeBlock}: ${activity} accesos`;
+                    heatmapElement.appendChild(cell);
+                });
+            });
+        }
+
+        function updateStats() {
+            const totalAccesos = heatmapData.reduce((sum, item) => sum + item.activity, 0);
+            const celdasActivas = heatmapData.filter(item => item.activity > 0).length;
+            const maxActividad = Math.max(...heatmapData.map(item => item.activity), 0);
+            
+            document.getElementById('totalAccesos').textContent = totalAccesos;
+            document.getElementById('celdasActivas').textContent = celdasActivas;
+            document.getElementById('maxActividad').textContent = maxActividad;
+        }
+
+        // Inicializar
+        renderHeatmap();
+        updateStats();
+        
+        console.log('🔥 Heatmap renderizado correctamente');
+        console.log('📊 Datos mostrados:', heatmapData.filter(d => d.activity > 0));
+    </script>
+</body>
+</html>

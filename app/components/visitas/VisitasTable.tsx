@@ -24,7 +24,6 @@ function VisitasTable({
 
   const getEstadoLabel = (estado: string) => {
     const labels: { [key: string]: string } = {
-      'programada': 'Programada',
       'activa': 'Activa',
       'completada': 'Completada',
       'cancelada': 'Cancelada'
@@ -34,7 +33,6 @@ function VisitasTable({
 
   const getEstadoColor = (estado: string) => {
     const colors: { [key: string]: 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning' } = {
-      'programada': 'info',
       'activa': 'warning',
       'completada': 'success',
       'cancelada': 'error'
