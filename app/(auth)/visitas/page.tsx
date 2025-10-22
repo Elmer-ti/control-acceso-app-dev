@@ -211,6 +211,7 @@ function VisitasPage() {
       observaciones: visita.observaciones || '', // Mapear observaciones directamente como en entregas-servicios
       hora_entrada: visita.hora_entrada || '',
       hora_salida: visita.hora_salida || '',
+      residente_id: (visita as any).residente_id || 0,
     });
     
     console.log('🔍 handleEdit - FormData configurado:', {

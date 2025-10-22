@@ -1,6 +1,6 @@
 'use client';
 import { Search as SearchIcon, MeetingRoom as MeetingRoomIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, ExitToApp as ExitToAppIcon, Refresh as RefreshIcon, Edit as EditIcon, Visibility as VisibilityIcon, FirstPage as FirstPageIcon, LastPage as LastPageIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from '@mui/icons-material';
-import { Box, Button, Card, Chip, CircularProgress, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Select, MenuItem, FormControl, InputLabel, Dialog, DialogTitle, DialogContent, DialogActions, Alert, AlertTitle, Pagination } from '@mui/material';
+import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Select, MenuItem, FormControl, InputLabel, Dialog, DialogTitle, DialogContent, DialogActions, Alert, AlertTitle, Pagination } from '@mui/material';
 import { useEffect, useState, useCallback, useMemo, memo } from 'react';
 
 import { useAuth } from '@/app/context/AuthContext';
@@ -157,13 +157,13 @@ function EntregasServiciosPage() {
       email: entrega.email || '',
       telefono: entrega.telefono || '',
       placa: entrega.vehiculo_placa || '',
-      motivo_entrega: entrega.motivo_visita || entrega.motivo_entrega || '', // Usar motivo_visita como principal
+      motivo_entrega: entrega.motivo_entrega || '', // Usar motivo_entrega
       observaciones: entrega.observaciones || '',
       requiere_autorizacion: entrega.requiere_autorizacion || false,
       tipo_autorizacion: entrega.tipo_autorizacion || '',
       nombre_autoriza: entrega.nombre_autoriza || entrega.autorizado_por || '',
       ingreso_vehiculo: entrega.ingreso_vehiculo || false,
-      tipo_entrega: entrega.tipo_visita || entrega.tipo_entrega || '', // Usar tipo_visita como principal
+      tipo_entrega: entrega.tipo_entrega || '', // Usar tipo_entrega
       requiere_equipamiento: entrega.requiere_equipamiento || false,
       estado: entrega.estado || 'activa',
       fecha_salida: entrega.fecha_salida || '',

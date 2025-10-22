@@ -44,11 +44,8 @@ export async function GET(request: NextRequest) {
       query = query.gte('fecha_visita', startDate).lt('fecha_visita', endDate.toISOString());
     }
 
-    // Primero obtener el conteo total sin paginación
-    const { count } = await query.select('*', { count: 'exact', head: true });
-    
-    // Luego obtener los datos con paginación
-    const { data, error } = await query
+    // Obtener datos con paginación y conteo
+    const { data, error, count } = await query
       .order('fecha_visita', { ascending: false })
       .range(offset, offset + limit - 1);
 

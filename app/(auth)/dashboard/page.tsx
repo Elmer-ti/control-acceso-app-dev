@@ -1,6 +1,6 @@
 'use client';
-import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon, Refresh as RefreshIcon, CheckCircle as CheckCircleIcon } from '@mui/icons-material';
-import { Box, Paper, Card, Typography, useTheme, useMediaQuery, Chip, Fade, Zoom, CircularProgress } from '@mui/material';
+import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon, CheckCircle as CheckCircleIcon } from '@mui/icons-material';
+import { Box, Paper, Card, Typography, useTheme, useMediaQuery, Fade, Zoom, CircularProgress } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
 
 import dynamic from 'next/dynamic';
@@ -24,7 +24,6 @@ export default function DashboardPage() {
     visitasExternasActivas: 0,
   });
   const [loadingStats, setLoadingStats] = useState(true);
-  const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<'idle' | 'updating' | 'success' | 'error'>('idle');
 
@@ -44,7 +43,6 @@ export default function DashboardPage() {
         if (response.success && response.data) {
           console.log('📊 Datos recibidos del dashboard service:', response.data);
           setStats(response.data);
-          setLastUpdate(new Date());
           setUpdateStatus('success');
           
           // Mostrar estado de éxito por 2 segundos

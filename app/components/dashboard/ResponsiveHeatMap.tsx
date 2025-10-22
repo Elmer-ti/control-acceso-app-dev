@@ -3,7 +3,6 @@ import { Box, Typography, Tooltip, Alert, useTheme, useMediaQuery, Chip, IconBut
 import { Refresh as RefreshIcon } from '@mui/icons-material';
 import { useEffect, useState, memo } from 'react';
 import { heatmapService, HeatMapData, HeatMapStats } from '@/app/services/heatmap.service';
-import { obtenerIntensidadColor, obtenerClaseColor } from '@/app/utils/heatmap.utils';
 interface ResponsiveHeatMapProps {
   token: string;
 }
@@ -33,7 +32,7 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
   // Obtener fechas de los datos del heatmap
   const obtenerFechasDelHeatmap = () => {
     if (heatMapData.length === 0) {
-      return days.map((dia, index) => ({
+      return days.map((dia) => ({
         dia,
         fecha: '',
         fechaFormateada: ''
@@ -45,8 +44,8 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
     heatMapData.forEach(item => {
       if (!fechasPorDia[item.day]) {
         fechasPorDia[item.day] = {
-          fecha: item.fechaReal,
-          fechaFormateada: item.fechaFormateada
+          fecha: (item as any).fechaReal || (item as any).date || '',
+          fechaFormateada: (item as any).fechaFormateada || ''
         };
       }
     });
@@ -230,16 +229,6 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
     };
   }, [token]);
 
-  // Función para obtener clase de color según la intensidad (especificación exacta)
-  const obtenerClaseColor = (valor: number): string => {
-    if (valor === 0) return 'color-0';
-    if (valor <= 20) return 'color-20';
-    if (valor <= 50) return 'color-50';
-    if (valor <= 100) return 'color-100';
-    if (valor <= 150) return 'color-150';
-    return 'color-200';
-  };
-
   const getIntensityColor = (activity: number) => {
     if (activity === 0) return '#f8f9fa';
     if (activity <= 20) return '#e3f2fd';
@@ -252,24 +241,6 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
 
   const getTextColor = (activity: number) => {
     return activity > 100 ? '#ffffff' : '#333333';
-  };
-
-  // Función mejorada para colores del heatmap usando utilidades
-  const getHeatmapColor = (activity: number, maxActivity: number) => {
-    const intensidad = obtenerIntensidadColor(activity, maxActivity);
-    const clase = obtenerClaseColor(activity);
-    
-    // Mapear clases a colores específicos
-    const colores = {
-      'color-0': '#f8f9fa',
-      'color-20': '#e3f2fd',
-      'color-50': '#bbdefb',
-      'color-100': '#90caf9',
-      'color-150': '#64b5f6',
-      'color-200': '#2196f3'
-    };
-    
-    return colores[clase as keyof typeof colores] || '#f8f9fa';
   };
 
   if (loading) {
@@ -425,7 +396,7 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
             mb: { xs: 0.25, sm: 0.5 }
           }}>
             <Box></Box>
-            {fechasSemana.map((diaInfo, index) => (
+            {fechasSemana.map((diaInfo) => (
               <Box 
                 key={diaInfo.dia} 
                 sx={{ 
@@ -490,23 +461,23 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
                         <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
                           {day} - {block.period}
                         </Typography>
-                        {data && data.detalles ? (
+                        {data && (data as any).detalles ? (
                           <Box>
                             <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 0.5 }}>
-                              Total: {data.detalles.total} accesos
+                              Total: {(data as any).detalles.total} accesos
                             </Typography>
                             <Typography variant="caption" display="block">
-                              {data.detalles.entradasalida} accesos automáticos
+                              {(data as any).detalles.entradasalida} accesos automáticos
                             </Typography>
                             <Typography variant="caption" display="block">
-                              {data.detalles.visita} visitas
+                              {(data as any).detalles.visita} visitas
                             </Typography>
                             <Typography variant="caption" display="block">
-                              {data.detalles.entrega_servicio} entregas
+                              {(data as any).detalles.entrega_servicio} entregas
                             </Typography>
-                            {data.detalles.sincronizados > 0 && (
+                            {(data as any).detalles.sincronizados > 0 && (
                               <Typography variant="caption" display="block" sx={{ color: 'success.main', fontWeight: 'bold' }}>
-                                {data.detalles.sincronizados} sincronizados
+                                {(data as any).detalles.sincronizados} sincronizados
                               </Typography>
                             )}
                           </Box>
