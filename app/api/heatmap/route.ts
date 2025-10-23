@@ -11,7 +11,11 @@ export async function GET(request: NextRequest) {
     
     console.log(`📊 [HEATMAP API] Consultando datos de los últimos ${days} días`);
     
+    // Verificar conexión a Supabase
+    console.log('🔍 [HEATMAP API] Verificando conexión a Supabase...');
+    
     // Usar el servicio de actualización del heatmap
+    console.log('🔄 [HEATMAP API] Llamando a actualizarHeatmapAccesos...');
     const result = await actualizarHeatmapAccesos();
     
     console.log('✅ [HEATMAP API] Heat map actualizado con', result.heatMapData.length, 'celdas');
@@ -24,6 +28,7 @@ export async function GET(request: NextRequest) {
       meta: result.meta
     };
 
+    console.log('📤 [HEATMAP API] Enviando respuesta exitosa');
     return NextResponse.json(response, {
       status: 200,
       headers: {
@@ -34,12 +39,18 @@ export async function GET(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('❌ [HEATMAP API] Error:', error);
+    console.error('❌ [HEATMAP API] Error detallado:', {
+      message: error instanceof Error ? error.message : 'Error desconocido',
+      stack: error instanceof Error ? error.stack : undefined,
+      name: error instanceof Error ? error.name : undefined
+    });
+    
     return NextResponse.json(
       { 
         success: false, 
         error: 'Error interno del servidor',
-        details: error instanceof Error ? error.message : 'Error desconocido'
+        details: error instanceof Error ? error.message : 'Error desconocido',
+        timestamp: new Date().toISOString()
       },
       { status: 500 }
     );

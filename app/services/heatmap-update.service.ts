@@ -44,6 +44,7 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
     console.log('🔄 [HEATMAP] Iniciando actualización del heatmap...');
     
     // 1. Calcular rango de fechas (últimos 7 días)
+    console.log('📅 [HEATMAP] Calculando fechas de la semana...');
     const { fechaInicio, fechaFin, lunesEstaSemana } = calcularFechasSemana();
     
     console.log('📅 [HEATMAP] Rango de fechas:', {
@@ -52,6 +53,7 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
     });
     
     // 2. Consultar accesos desde la base de datos
+    console.log('🔍 [HEATMAP] Consultando accesos de la base de datos...');
     const accesosCombinados = await obtenerAccesosCombinados(fechaInicio, fechaFin);
     
     console.log('📊 [HEATMAP] Accesos obtenidos:', accesosCombinados.length);
@@ -69,6 +71,7 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
     }
     
     // 3. Inicializar matriz vacía
+    console.log('🔧 [HEATMAP] Inicializando matriz de datos...');
     const datosHeatmap = inicializarMatriz();
     
     // 4. Procesar cada acceso con detalles por tipo
@@ -122,9 +125,11 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
     });
     
     // 5. Convertir matriz a formato de array para el componente
+    console.log('🔄 [HEATMAP] Convirtiendo matriz a formato de array...');
     const heatMapData = convertirMatrizAArray(datosHeatmap, lunesEstaSemana, detallesPorCelda);
     
     // 6. Calcular estadísticas
+    console.log('📊 [HEATMAP] Calculando estadísticas...');
     const stats = calcularEstadisticasHeatmap(heatMapData);
     
     // 7. Preparar metadatos
@@ -143,6 +148,7 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
       maxActivity: stats.maxActivity
     });
     
+    console.log('✅ [HEATMAP] Actualización completada exitosamente');
     return {
       datosHeatmap,
       heatMapData,
@@ -151,7 +157,11 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
     };
     
   } catch (error) {
-    console.error('❌ [HEATMAP] Error en actualización:', error);
+    console.error('❌ [HEATMAP] Error detallado en actualización:', {
+      message: error instanceof Error ? error.message : 'Error desconocido',
+      stack: error instanceof Error ? error.stack : undefined,
+      name: error instanceof Error ? error.name : undefined
+    });
     throw error;
   }
 };
