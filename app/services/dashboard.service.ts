@@ -31,7 +31,7 @@ export interface ActividadReciente {
 class DashboardService {
   private cache = new Map<string, { data: any; timestamp: number }>();
   private requestCache = new Map<string, Promise<any>>();
-  private readonly CACHE_TIME = 15 * 1000; // 15 segundos para reducir actualizaciones
+  private readonly CACHE_TIME = 5 * 1000; // 5 segundos para actualizaciones más frecuentes
 
   /**
    * Obtener estadísticas generales del dashboard

@@ -4,6 +4,7 @@
  */
 
 import { supabaseAdmin } from '@/app/lib/supabase';
+import { dashboardService } from '@/app/services/dashboard.service';
 
 export interface SyncStats {
   totalSyncs: number;
@@ -194,6 +195,20 @@ class SyncAutomaticoService {
       this.stats.visitasCreadas += visitasCreadas;
       this.stats.visitasActualizadas += visitasActualizadas;
       this.stats.lastSync = new Date();
+
+      // 🚀 NUEVA FUNCIONALIDAD: Invalidar caché del dashboard si se crearon visitas
+      if (visitasCreadas > 0) {
+        console.log('🔄 Invalidando caché del dashboard por nuevas visitas creadas');
+        dashboardService.invalidateStatsCache();
+        
+        // También notificar via API para asegurar invalidación
+        try {
+          await fetch('/api/dashboard/refresh', { method: 'POST' });
+          console.log('✅ Caché del dashboard invalidado via API');
+        } catch (error) {
+          console.log('⚠️ No se pudo invalidar caché via API (normal en servidor)');
+        }
+      }
 
       console.log(`   📊 Sincronización completada:`);
       console.log(`      ✅ Visitas creadas: ${visitasCreadas}`);

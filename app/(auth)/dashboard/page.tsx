@@ -67,13 +67,13 @@ export default function DashboardPage() {
     // Cargar inicialmente
     loadStats();
 
-    // 🚀 Sincronización automática cada 30 segundos (reducida frecuencia)
+    // 🚀 Sincronización automática cada 10 segundos para mejor sincronización
     const interval = setInterval(() => {
       if (token) {
         console.log('🔄 Actualizando stats del dashboard...');
         loadStats(true); // Marcar como actualización automática
       }
-    }, 30000); // 30 segundos
+    }, 10000); // 10 segundos
 
     // Limpiar intervalo al desmontar
     return () => clearInterval(interval);
