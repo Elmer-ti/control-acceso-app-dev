@@ -89,7 +89,7 @@ class DashboardService {
       });
 
       // 🚀 OPTIMIZACIÓN: Consultas directas a Supabase para mejor rendimiento
-      const [usuariosResult, residentesResult, visitasHoyResult, visitasActivasResult, visitasExternasHoyResult, visitasExternasActivasResult] = await Promise.all([
+      const [usuariosResult, residentesResult, visitasHoyResult, visitasActivasResult, visitasExternasHoyResult, visitasExternasActivasResult, accesosEntradasalidaHoyResult] = await Promise.all([
         // Usuarios activos
         supabase
           .from('usuarios')
@@ -125,7 +125,14 @@ class DashboardService {
         supabase
           .from('entregas_servicios')
           .select('*', { count: 'exact' })
-          .eq('estado', 'activa')
+          .eq('estado', 'activa'),
+        
+        // Accesos de entradasalida de hoy - para incluir en el total de visitas
+        supabase
+          .from('entradasalida')
+          .select('*', { count: 'exact' })
+          .gte('fecha', startDateISO)
+          .lt('fecha', endDateISO)
       ]);
 
       // Log para debugging
@@ -135,14 +142,24 @@ class DashboardService {
         visitasHoy: visitasHoyResult.count,
         visitasActivas: visitasActivasResult.count,
         entregasHoy: visitasExternasHoyResult.count,
-        entregasActivas: visitasExternasActivasResult.count
+        entregasActivas: visitasExternasActivasResult.count,
+        accesosEntradasalidaHoy: accesosEntradasalidaHoyResult.count
       });
 
       // 🚀 OPTIMIZACIÓN: Usar totales de las consultas directas
+      // Calcular total de visitas incluyendo accesos de entradasalida
+      const totalVisitasHoy = (visitasHoyResult.count || 0) + (accesosEntradasalidaHoyResult.count || 0);
+      
+      console.log('🔍 Desglose de visitas hoy:', {
+        visitasManuales: visitasHoyResult.count || 0,
+        accesosEntradasalida: accesosEntradasalidaHoyResult.count || 0,
+        totalVisitasHoy: totalVisitasHoy
+      });
+      
       const stats: DashboardStats = {
         totalUsuarios: usuariosResult.count || 0,
         totalResidentes: residentesResult.count || 0,
-        visitasHoy: visitasHoyResult.count || 0,
+        visitasHoy: totalVisitasHoy, // Incluir accesos de entradasalida
         visitasActivas: visitasActivasResult.count || 0,
         visitasExternasHoy: visitasExternasHoyResult.count || 0,
         visitasExternasActivas: visitasExternasActivasResult.count || 0,
