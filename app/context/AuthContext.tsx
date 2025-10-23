@@ -45,6 +45,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      // Si ya estamos en la página de login, no verificar autenticación
+      if (typeof window !== 'undefined' && window.location.pathname.includes('/login')) {
+        setLoading(false);
+        return;
+      }
+
       try {
         const response = await apiClient.get('/api/auth/verify', storedToken);
         
@@ -61,22 +67,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         console.error('❌ Error al verificar autenticación:', error);
         
-        // Si es error 401, limpiar token y redirigir
-        if (error && typeof error === 'object' && 'status' in error && error.status === 401) {
-          console.log('🔄 Error 401, limpiando token y redirigiendo...');
-          localStorage.removeItem('token');
-          setToken(null);
-          setUser(null);
-          
-          // Redirigir a login si no estamos ya ahí
-          if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-            window.location.href = '/login';
-          }
-        } else {
-          // Otros errores, solo limpiar
-          localStorage.removeItem('token');
-          setToken(null);
-          setUser(null);
+        // Limpiar datos de autenticación en caso de error
+        localStorage.removeItem('token');
+        setToken(null);
+        setUser(null);
+        
+        // Solo redirigir si no estamos en login y no es un error de red
+        if (typeof window !== 'undefined' && 
+            !window.location.pathname.includes('/login') &&
+            error && typeof error === 'object' && 'status' in error && error.status === 401) {
+          console.log('🔄 Error 401, redirigiendo a login...');
+          window.location.href = '/login';
         }
       } finally {
         setLoading(false);
