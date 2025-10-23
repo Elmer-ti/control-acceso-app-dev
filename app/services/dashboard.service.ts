@@ -59,7 +59,19 @@ class DashboardService {
     const requestPromise = this._fetchStats(token)
       .then(data => {
         console.log('✅ [DASHBOARD SERVICE] _fetchStats completado, guardando en caché');
-        this.cache.set(cacheKey, { data, timestamp: Date.now() });
+        
+        // Verificar si los datos han cambiado para evitar actualizaciones innecesarias
+        const previousData = this.cache.get(cacheKey)?.data;
+        const hasChanged = !previousData || JSON.stringify(previousData) !== JSON.stringify(data);
+        
+        if (hasChanged) {
+          console.log('📊 [DASHBOARD SERVICE] Datos han cambiado, actualizando caché');
+          this.cache.set(cacheKey, { data, timestamp: Date.now() });
+        } else {
+          console.log('📊 [DASHBOARD SERVICE] Datos sin cambios, manteniendo caché');
+          this.cache.set(cacheKey, { data, timestamp: Date.now() });
+        }
+        
         this.requestCache.delete(cacheKey);
         return data;
       })

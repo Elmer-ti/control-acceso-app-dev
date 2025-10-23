@@ -45,12 +45,22 @@ export default function DashboardPage() {
       
       if (response.success && response.data) {
         console.log('📊 Datos recibidos del dashboard service:', response.data);
-        setStats(response.data);
-        setUpdateStatus('success');
         
-        // Mostrar estado de éxito por 2 segundos
-        if (isAutoUpdate) {
-          setTimeout(() => setUpdateStatus('idle'), 2000);
+        // Verificar si los datos han cambiado para evitar actualizaciones visuales innecesarias
+        const hasChanged = JSON.stringify(stats) !== JSON.stringify(response.data);
+        
+        if (hasChanged) {
+          console.log('📊 Datos han cambiado, actualizando estado');
+          setStats(response.data);
+          setUpdateStatus('success');
+          
+          // Mostrar estado de éxito por 2 segundos solo si hay cambios
+          if (isAutoUpdate) {
+            setTimeout(() => setUpdateStatus('idle'), 2000);
+          }
+        } else {
+          console.log('📊 Datos sin cambios, no actualizando estado visual');
+          setUpdateStatus('idle');
         }
       } else {
         console.error('❌ Error en respuesta del dashboard service:', response);
@@ -71,13 +81,13 @@ export default function DashboardPage() {
     // Cargar inicialmente
     loadStats();
 
-    // 🚀 Sincronización automática cada 10 segundos para mejor sincronización
+    // 🚀 Sincronización automática cada 30 segundos para evitar actualizaciones excesivas
     const interval = setInterval(() => {
       if (token) {
         console.log('🔄 Actualizando stats del dashboard...');
         loadStats(true); // Marcar como actualización automática
       }
-    }, 10000); // 10 segundos
+    }, 30000); // 30 segundos
 
     // Limpiar intervalo al desmontar
     return () => clearInterval(interval);
@@ -88,7 +98,7 @@ export default function DashboardPage() {
   const StatCard = memo(({ title, value, subtitle, icon, color, bgColor, isUpdating }: any) => {
     console.log(`📋 Card "${title}": value=${value}, subtitle=${subtitle}`);
     return (
-    <Zoom in={true} timeout={300}>
+    <Zoom in={true} timeout={200}>
       <Card sx={{
         p: 2,
         height: '100%',
@@ -96,9 +106,9 @@ export default function DashboardPage() {
         flexDirection: 'column',
         position: 'relative',
         overflow: 'hidden',
-        transition: 'all 0.2s ease',
-        transform: isUpdating ? 'scale(1.01)' : 'scale(1)',
-        boxShadow: isUpdating ? 3 : 2,
+        transition: 'all 0.1s ease',
+        transform: isUpdating ? 'scale(1.005)' : 'scale(1)',
+        boxShadow: isUpdating ? 2.5 : 2,
         '&:hover': {
           transform: 'scale(1.02)',
           boxShadow: 4,
