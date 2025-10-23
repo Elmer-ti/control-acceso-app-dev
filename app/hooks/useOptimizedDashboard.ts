@@ -37,20 +37,16 @@ export function useOptimizedDashboard(token: string | null) {
   // Función optimizada para cargar stats
   const loadStats = useCallback(async (isAutoUpdate = false) => {
     if (!token) {
-      console.log('⚠️ [DASHBOARD] No hay token disponible');
       return;
     }
 
     // Evitar actualizaciones muy frecuentes
     const now = Date.now();
     if (isAutoUpdate && now - lastUpdateTime.current < 30000) {
-      console.log('⏰ [DASHBOARD] Saltando actualización automática - muy reciente');
       return;
     }
 
     try {
-      console.log('🔄 [DASHBOARD] Cargando estadísticas...', { isAutoUpdate });
-      
       // Solo mostrar indicadores visuales en la carga inicial
       if (!isAutoUpdate && isInitialLoad.current) {
         setIsUpdating(true);
@@ -60,36 +56,29 @@ export function useOptimizedDashboard(token: string | null) {
       const response = await dashboardService.getStats(token);
       
       if (response.success && response.data) {
-        console.log('📊 Datos recibidos del dashboard service:', response.data);
-        
-        // Verificar si los datos han cambiado para evitar actualizaciones visuales innecesarias
-        const hasChanged = JSON.stringify(stats) !== JSON.stringify(response.data);
-        
-        if (hasChanged) {
-          console.log('📊 Datos han cambiado, actualizando estado');
-          setStats(response.data);
-          lastUpdateTime.current = now;
-          
-          // Solo mostrar indicadores de éxito en carga inicial
-          if (!isAutoUpdate && isInitialLoad.current) {
-            setUpdateStatus('success');
-            setTimeout(() => setUpdateStatus('idle'), 1000);
+        // Actualizar estado sin verificar cambios para evitar loops
+        setStats(prevStats => {
+          // Solo actualizar si realmente hay cambios
+          const hasChanged = JSON.stringify(prevStats) !== JSON.stringify(response.data);
+          if (hasChanged) {
+            lastUpdateTime.current = now;
+            return response.data;
           }
-        } else {
-          console.log('📊 Datos sin cambios, no actualizando estado visual');
-          if (!isAutoUpdate && isInitialLoad.current) {
-            setUpdateStatus('idle');
-          }
+          return prevStats;
+        });
+        
+        // Solo mostrar indicadores de éxito en carga inicial
+        if (!isAutoUpdate && isInitialLoad.current) {
+          setUpdateStatus('success');
+          setTimeout(() => setUpdateStatus('idle'), 1000);
         }
       } else {
-        console.error('❌ Error en respuesta del dashboard service:', response);
         if (!isAutoUpdate && isInitialLoad.current) {
           setUpdateStatus('error');
           setTimeout(() => setUpdateStatus('idle'), 3000);
         }
       }
     } catch (error) {
-      console.error('Error al cargar stats:', error);
       if (!isAutoUpdate && isInitialLoad.current) {
         setUpdateStatus('error');
         setTimeout(() => setUpdateStatus('idle'), 3000);
@@ -99,21 +88,20 @@ export function useOptimizedDashboard(token: string | null) {
       setIsUpdating(false);
       isInitialLoad.current = false;
     }
-  }, [token, stats]);
+  }, [token]);
 
   // Cargar datos inicialmente
   useEffect(() => {
     if (token) {
       loadStats();
     }
-  }, [token]);
+  }, [token, loadStats]);
 
   // Actualización automática silenciosa
   useEffect(() => {
     if (!token) return;
 
     const interval = setInterval(() => {
-      console.log('🔄 Actualizando stats del dashboard silenciosamente...');
       loadStats(true); // Actualización automática silenciosa
     }, 60000); // 60 segundos
 

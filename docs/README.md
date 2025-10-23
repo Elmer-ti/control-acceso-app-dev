@@ -47,3 +47,4 @@ Para encontrar documentación específica:
 - Actualizar documentación cuando se implementen cambios
 - Mantener consistencia en el formato
 - Incluir ejemplos de código cuando sea relevante
+

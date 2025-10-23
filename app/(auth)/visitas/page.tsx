@@ -10,6 +10,7 @@ import { visitasService, Visita } from '@/app/services/visitas.service';
 import { dashboardService } from '@/app/services/dashboard.service';
 import TableSkeleton from '@/app/components/common/TableSkeleton';
 import ObservacionesModal from '@/app/components/common/ObservacionesModal';
+import { useSincronizacionVisitas, useSincronizacionEntradasalida } from '@/app/hooks/useSincronizacionVisitas';
 
 function VisitasPage() {
   const { token } = useAuth();
@@ -121,23 +122,76 @@ function VisitasPage() {
     }
   }, [token]); // Solo token como dependencia
 
-  // 🚀 Sincronización automática cada 30 segundos
+  // 🚀 Sincronización en tiempo real con Supabase Realtime
+  const handleNewVisita = useCallback((visita: Visita) => {
+    console.log('✅ Nueva visita recibida en tiempo real:', visita);
+    setVisitas(prevVisitas => {
+      // Evitar duplicados
+      const exists = prevVisitas.some(v => v.id === visita.id);
+      if (exists) return prevVisitas;
+      
+      // Agregar al inicio de la lista
+      return [visita, ...prevVisitas];
+    });
+    showToast('Nueva visita sincronizada automáticamente', 'success');
+  }, [showToast]);
+
+  const handleVisitaUpdate = useCallback((visita: Visita) => {
+    setVisitas(prevVisitas => 
+      prevVisitas.map(v => v.id === visita.id ? visita : v)
+    );
+    showToast('Visita actualizada automáticamente', 'info');
+  }, [showToast]);
+
+  const handleVisitaDelete = useCallback((id: number) => {
+    setVisitas(prevVisitas => prevVisitas.filter(v => v.id !== id));
+    showToast('Visita eliminada', 'warning');
+  }, [showToast]);
+
+  // Configurar sincronización para visitas
+  useSincronizacionVisitas({
+    token,
+    onNewVisita: handleNewVisita,
+    onVisitaUpdate: handleVisitaUpdate,
+    onVisitaDelete: handleVisitaDelete,
+    onVisitasChange: () => {
+      // Recargar datos cuando se detecten cambios
+      loadVisitas(search, true);
+    },
+    pollingInterval: 3000 // 3 segundos - ULTRA AGRESIVO
+  });
+
+  // Configurar sincronización para entradasalida (para detectar nuevas entradas)
+  const handleEntradasalidaChange = useCallback(() => {
+    // Cuando hay cambios en entradasalida, recargar visitas después de un breve delay
+    // para permitir que el trigger de la base de datos procese la sincronización
+    setTimeout(() => {
+      loadVisitas(search, true);
+    }, 2000); // 2 segundos de delay
+  }, [loadVisitas, search]);
+
+  useSincronizacionEntradasalida({
+    token,
+    onEntradasalidaChange: handleEntradasalidaChange,
+    pollingInterval: 3000 // 3 segundos - ULTRA AGRESIVO
+  });
+
+  // 🚀 Sincronización automática ULTRA AGRESIVA
   useEffect(() => {
     if (!token) return;
-
+    
+    // Polling cada 2 segundos para detectar cambios INMEDIATAMENTE
     const interval = setInterval(() => {
-      console.log('🔄 Actualizando visitas automáticamente...');
-      // 🚀 OPTIMIZACIÓN: Usar búsqueda actual y marcar como actualización automática
       loadVisitas(search, true);
-    }, 30000); // 30 segundos
+    }, 2000); // 2 segundos - MUY AGRESIVO
 
-    // Limpiar intervalo al desmontar
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+    };
   }, [token, search, loadVisitas]);
 
   // 🚀 OPTIMIZACIÓN: Búsqueda con debounce
   useEffect(() => {
-    console.log('🔄 useEffect búsqueda - token:', !!token, 'debouncedSearch:', debouncedSearch);
     if (token && debouncedSearch !== undefined) {
       loadVisitas(debouncedSearch);
     }
@@ -574,6 +628,8 @@ function VisitasPage() {
 
 
       </Box>
+
+
 
 
       {/* Search and Actions */}

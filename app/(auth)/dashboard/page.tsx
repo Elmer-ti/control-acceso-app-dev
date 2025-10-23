@@ -1,11 +1,11 @@
 'use client';
-import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon, CheckCircle as CheckCircleIcon } from '@mui/icons-material';
-import { Box, Paper, Card, Typography, useTheme, useMediaQuery, Fade, Zoom, CircularProgress } from '@mui/material';
+import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon } from '@mui/icons-material';
+import { Box, Paper, Card, Typography, useTheme, useMediaQuery } from '@mui/material';
 import { useMemo, memo } from 'react';
 
 import dynamic from 'next/dynamic';
 import { useAuth } from '@/app/context/AuthContext';
-import { useOptimizedDashboard } from '@/app/hooks/useOptimizedDashboard';
+import { useStableDashboard } from '@/app/hooks/useStableDashboard';
 // Lazy-load del HeatMap responsivo
 const ResponsiveHeatMap = dynamic(() => import('@/app/components/dashboard/ResponsiveHeatMap'), { ssr: false });
 
@@ -15,55 +15,27 @@ export default function DashboardPage() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   
-  // 🚀 OPTIMIZACIÓN: Usar hook optimizado para evitar re-renders innecesarios
-  const { stats, loadingStats, isUpdating, updateStatus } = useOptimizedDashboard(token);
+  // 🚀 OPTIMIZACIÓN: Usar hook estable para evitar parpadeo
+  const { stats, loadingStats } = useStableDashboard(token);
 
 
-  // Componente de Card con indicadores visuales - MEMOIZADO
-  const StatCard = memo(({ title, value, subtitle, icon, color, bgColor, isUpdating }: any) => {
-    console.log(`📋 Card "${title}": value=${value}, subtitle=${subtitle}`);
+  // Componente de Card ultra optimizado - MEMOIZADO
+  const StatCard = memo(({ title, value, subtitle, icon, color, bgColor }: any) => {
     return (
-    <Zoom in={true} timeout={200}>
-      <Card sx={{
-        p: 2,
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        position: 'relative',
-        overflow: 'hidden',
-        transition: 'all 0.3s ease',
-        // Remover transformaciones visuales que causan parpadeo
-        '&:hover': {
-          transform: 'scale(1.02)',
-          boxShadow: 4,
-        }
-      }}>
-        {/* Indicador de actualización - solo mostrar en carga inicial */}
-        {isUpdating && !loadingStats && (
-          <Box sx={{
-            position: 'absolute',
-            top: 8,
-            right: 8,
-            zIndex: 1,
-            opacity: 0.6
-          }}>
-            <CircularProgress size={12} thickness={3} />
-          </Box>
-        )}
-        
-        {/* Indicador de estado - solo mostrar brevemente */}
-        {updateStatus === 'success' && !isUpdating && (
-          <Fade in={true} timeout={500}>
-            <Box sx={{
-              position: 'absolute',
-              top: 8,
-              right: 8,
-              zIndex: 1
-            }}>
-              <CheckCircleIcon sx={{ color: '#4caf50', fontSize: 14 }} />
-            </Box>
-          </Fade>
-        )}
+    <Card sx={{
+      p: 2,
+      height: '100%',
+      display: 'flex',
+      flexDirection: 'column',
+      position: 'relative',
+      overflow: 'hidden',
+      transition: 'all 0.3s ease',
+      // Remover transformaciones visuales que causan parpadeo
+      '&:hover': {
+        transform: 'scale(1.02)',
+        boxShadow: 4,
+      }
+    }}>
 
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
           <Box sx={{
@@ -111,7 +83,6 @@ export default function DashboardPage() {
 
         {/* Remover barra de progreso que causa parpadeo visual */}
       </Card>
-    </Zoom>
     );
   });
 
@@ -212,7 +183,6 @@ export default function DashboardPage() {
               icon={card.icon}
               color={card.color}
               bgColor={card.bgColor}
-              isUpdating={isUpdating}
             />
           ))
         )}
