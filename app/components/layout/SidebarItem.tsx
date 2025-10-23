@@ -1,8 +1,7 @@
 'use client';
 import { ListItem, ListItemButton, ListItemIcon, ListItemText } from '@mui/material';
 import { memo, useCallback } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 interface SidebarItemProps {
   icon: React.ReactNode;
   label: string;
@@ -23,19 +22,26 @@ function SidebarItem({
   isActive = false 
 }: SidebarItemProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const isCurrentActive = isActive || pathname === href;
 
-  const handleClick = useCallback(() => {
+  const handleClick = useCallback((event: React.MouseEvent) => {
+    event.preventDefault();
+    
+    // Navegar primero
+    router.push(href);
+    
+    // Luego ejecutar onClick si existe
     if (onClick) {
-      onClick();
+      setTimeout(() => {
+        onClick();
+      }, 50);
     }
-  }, [onClick]);
+  }, [href, router, onClick]);
 
   return (
     <ListItem disablePadding>
       <ListItemButton
-        component={Link}
-        href={href}
         onClick={handleClick}
         sx={{
           borderRadius: 1,
