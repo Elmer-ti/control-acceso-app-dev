@@ -31,7 +31,7 @@ export interface ActividadReciente {
 class DashboardService {
   private cache = new Map<string, { data: any; timestamp: number }>();
   private requestCache = new Map<string, Promise<any>>();
-  private readonly CACHE_TIME = 5 * 1000; // 5 segundos para actualizaciones más frecuentes
+  private readonly CACHE_TIME = 30 * 1000; // 30 segundos para evitar requests excesivas
 
   /**
    * Obtener estadísticas generales del dashboard
@@ -68,8 +68,8 @@ class DashboardService {
           console.log('📊 [DASHBOARD SERVICE] Datos han cambiado, actualizando caché');
           this.cache.set(cacheKey, { data, timestamp: Date.now() });
         } else {
-          console.log('📊 [DASHBOARD SERVICE] Datos sin cambios, manteniendo caché');
-          this.cache.set(cacheKey, { data, timestamp: Date.now() });
+          console.log('📊 [DASHBOARD SERVICE] Datos sin cambios, manteniendo caché existente');
+          // NO actualizar timestamp si los datos no han cambiado para mantener caché más tiempo
         }
         
         this.requestCache.delete(cacheKey);

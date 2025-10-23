@@ -80,25 +80,33 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
     }
   }, [heatMapData]);
 
-  // Función principal de actualización del heatmap
+  // Función principal de actualización del heatmap - SILENCIOSA
   const actualizarHeatmapAccesos = async () => {
     try {
-      console.log('🔄 [HEATMAP] Iniciando actualización automática...');
+      console.log('🔄 [HEATMAP] Iniciando actualización automática silenciosa...');
       
       if (!token) {
         console.warn('⚠️ [HEATMAP] No hay token disponible');
         return;
       }
 
-      setLoading(true);
+      // NO mostrar loading en actualizaciones automáticas para evitar parpadeo
       const response = await heatmapService.getHeatMapData(token);
       
       if (response.success && response.data) {
-        setHeatMapData(response.data);
-        setStats(response.stats || null);
-        setError(false);
-        setLastUpdate(new Date());
-        console.log('✅ [HEATMAP] Actualización automática completada');
+        // Verificar si los datos han cambiado para evitar actualizaciones innecesarias
+        const hasChanged = JSON.stringify(heatMapData) !== JSON.stringify(response.data);
+        
+        if (hasChanged) {
+          console.log('📊 [HEATMAP] Datos han cambiado, actualizando silenciosamente');
+          setHeatMapData(response.data);
+          setStats(response.stats || null);
+          setError(false);
+          setLastUpdate(new Date());
+          console.log('✅ [HEATMAP] Actualización automática silenciosa completada');
+        } else {
+          console.log('📊 [HEATMAP] Datos sin cambios, no actualizando');
+        }
       } else {
         console.error('❌ [HEATMAP] Error en respuesta:', response.error);
         setError(true);
@@ -106,8 +114,6 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
     } catch (error) {
       console.error('❌ [HEATMAP] Error en actualización automática:', error);
       setError(true);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -207,21 +213,21 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
     loadHeatMapData();
   }, [token]);
 
-  // Actualización automática cada 10 segundos (para pruebas)
+  // Actualización automática silenciosa cada 2 minutos
   useEffect(() => {
     if (!token) {
       console.log('⚠️ [HEATMAP] No hay token, saltando configuración de actualización automática');
       return;
     }
 
-    console.log('⏰ [HEATMAP] Configurando actualización automática cada 60 segundos...');
+    console.log('⏰ [HEATMAP] Configurando actualización automática silenciosa cada 2 minutos...');
     console.log('🔍 [HEATMAP] Token presente para actualización automática:', !!token);
     
     const intervalo = setInterval(() => {
-      console.log('🔄 [HEATMAP] Ejecutando actualización automática...');
+      console.log('🔄 [HEATMAP] Ejecutando actualización automática silenciosa...');
       console.log('🕐 [HEATMAP] Timestamp de actualización automática:', new Date().toISOString());
       actualizarHeatmapAccesos();
-    }, 60000); // 60000ms = 60 segundos
+    }, 120000); // 120000ms = 2 minutos - menos frecuente para evitar recargas visuales
     
     return () => {
       console.log('🧹 [HEATMAP] Limpiando intervalo de actualización automática');

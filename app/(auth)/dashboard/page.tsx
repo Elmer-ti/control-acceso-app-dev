@@ -1,11 +1,11 @@
 'use client';
 import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon, CheckCircle as CheckCircleIcon } from '@mui/icons-material';
 import { Box, Paper, Card, Typography, useTheme, useMediaQuery, Fade, Zoom, CircularProgress } from '@mui/material';
-import { useEffect, useMemo, useState, memo, useCallback } from 'react';
+import { useMemo, memo } from 'react';
 
 import dynamic from 'next/dynamic';
 import { useAuth } from '@/app/context/AuthContext';
-import { dashboardService } from '@/app/services/dashboard.service';
+import { useOptimizedDashboard } from '@/app/hooks/useOptimizedDashboard';
 // Lazy-load del HeatMap responsivo
 const ResponsiveHeatMap = dynamic(() => import('@/app/components/dashboard/ResponsiveHeatMap'), { ssr: false });
 
@@ -15,83 +15,8 @@ export default function DashboardPage() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   
-  const [stats, setStats] = useState({
-    totalUsuarios: 0,
-    totalResidentes: 0,
-    visitasHoy: 0,
-    visitasActivas: 0,
-    visitasExternasHoy: 0,
-    visitasExternasActivas: 0,
-  });
-  const [loadingStats, setLoadingStats] = useState(true);
-  const [isUpdating, setIsUpdating] = useState(false);
-  const [updateStatus, setUpdateStatus] = useState<'idle' | 'updating' | 'success' | 'error'>('idle');
-
-  // 🚀 Optimización: Cargar stats y actividad por separado (no bloquear)
-  const loadStats = useCallback(async (isAutoUpdate = false) => {
-    if (!token) {
-      console.log('⚠️ [DASHBOARD] No hay token disponible');
-      return;
-    }
-
-    try {
-      console.log('🔄 [DASHBOARD] Cargando estadísticas...', { isAutoUpdate });
-      if (isAutoUpdate) {
-        setIsUpdating(true);
-        setUpdateStatus('updating');
-      }
-
-      const response = await dashboardService.getStats(token);
-      
-      if (response.success && response.data) {
-        console.log('📊 Datos recibidos del dashboard service:', response.data);
-        
-        // Verificar si los datos han cambiado para evitar actualizaciones visuales innecesarias
-        const hasChanged = JSON.stringify(stats) !== JSON.stringify(response.data);
-        
-        if (hasChanged) {
-          console.log('📊 Datos han cambiado, actualizando estado');
-          setStats(response.data);
-          setUpdateStatus('success');
-          
-          // Mostrar estado de éxito por 2 segundos solo si hay cambios
-          if (isAutoUpdate) {
-            setTimeout(() => setUpdateStatus('idle'), 2000);
-          }
-        } else {
-          console.log('📊 Datos sin cambios, no actualizando estado visual');
-          setUpdateStatus('idle');
-        }
-      } else {
-        console.error('❌ Error en respuesta del dashboard service:', response);
-        setUpdateStatus('error');
-        setTimeout(() => setUpdateStatus('idle'), 3000);
-      }
-    } catch (error) {
-      console.error('Error al cargar stats:', error);
-      setUpdateStatus('error');
-      setTimeout(() => setUpdateStatus('idle'), 3000);
-    } finally {
-      setLoadingStats(false);
-      setIsUpdating(false);
-    }
-  }, [token]);
-
-  useEffect(() => {
-    // Cargar inicialmente
-    loadStats();
-
-    // 🚀 Sincronización automática cada 30 segundos para evitar actualizaciones excesivas
-    const interval = setInterval(() => {
-      if (token) {
-        console.log('🔄 Actualizando stats del dashboard...');
-        loadStats(true); // Marcar como actualización automática
-      }
-    }, 30000); // 30 segundos
-
-    // Limpiar intervalo al desmontar
-    return () => clearInterval(interval);
-  }, [token, loadStats]);
+  // 🚀 OPTIMIZACIÓN: Usar hook optimizado para evitar re-renders innecesarios
+  const { stats, loadingStats, isUpdating, updateStatus } = useOptimizedDashboard(token);
 
 
   // Componente de Card con indicadores visuales - MEMOIZADO
@@ -106,36 +31,36 @@ export default function DashboardPage() {
         flexDirection: 'column',
         position: 'relative',
         overflow: 'hidden',
-        transition: 'all 0.1s ease',
-        transform: isUpdating ? 'scale(1.005)' : 'scale(1)',
-        boxShadow: isUpdating ? 2.5 : 2,
+        transition: 'all 0.3s ease',
+        // Remover transformaciones visuales que causan parpadeo
         '&:hover': {
           transform: 'scale(1.02)',
           boxShadow: 4,
         }
       }}>
-        {/* Indicador de actualización */}
-        {isUpdating && (
+        {/* Indicador de actualización - solo mostrar en carga inicial */}
+        {isUpdating && !loadingStats && (
           <Box sx={{
             position: 'absolute',
             top: 8,
             right: 8,
-            zIndex: 1
+            zIndex: 1,
+            opacity: 0.6
           }}>
-            <CircularProgress size={16} thickness={4} />
+            <CircularProgress size={12} thickness={3} />
           </Box>
         )}
         
-        {/* Indicador de estado */}
+        {/* Indicador de estado - solo mostrar brevemente */}
         {updateStatus === 'success' && !isUpdating && (
-          <Fade in={true}>
+          <Fade in={true} timeout={500}>
             <Box sx={{
               position: 'absolute',
               top: 8,
               right: 8,
               zIndex: 1
             }}>
-              <CheckCircleIcon sx={{ color: '#4caf50', fontSize: 16 }} />
+              <CheckCircleIcon sx={{ color: '#4caf50', fontSize: 14 }} />
             </Box>
           </Fade>
         )}
@@ -150,16 +75,15 @@ export default function DashboardPage() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            opacity: isUpdating ? 0.8 : 1,
-            transition: 'opacity 0.2s ease'
+            // Remover cambios de opacidad que causan parpadeo
+            transition: 'all 0.3s ease'
           }}>
             {icon}
           </Box>
           <Typography variant="h6" sx={{ 
             fontWeight: 'bold', 
             color: '#333',
-            opacity: isUpdating ? 0.8 : 1,
-            transition: 'opacity 0.2s ease'
+            transition: 'all 0.3s ease'
           }}>
             {title}
           </Typography>
@@ -170,8 +94,7 @@ export default function DashboardPage() {
             fontWeight: 'bold', 
             color: color,
             mb: 0.5,
-            opacity: isUpdating ? 0.8 : 1,
-            transition: 'opacity 0.2s ease'
+            transition: 'all 0.3s ease'
           }}>
             {loadingStats ? '...' : value}
           </Typography>
@@ -179,36 +102,14 @@ export default function DashboardPage() {
           {subtitle && (
             <Typography variant="body2" sx={{ 
               color: 'text.secondary',
-              opacity: isUpdating ? 0.7 : 1,
-              transition: 'opacity 0.3s ease'
+              transition: 'all 0.3s ease'
             }}>
               {subtitle}
             </Typography>
           )}
         </Box>
 
-        {/* Barra de progreso de actualización */}
-        {isUpdating && (
-          <Box sx={{
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: 3,
-            backgroundColor: 'rgba(0,0,0,0.1)',
-            overflow: 'hidden'
-          }}>
-            <Box sx={{
-              height: '100%',
-              backgroundColor: color,
-              animation: 'loading 2s ease-in-out infinite',
-              '@keyframes loading': {
-                '0%': { transform: 'translateX(-100%)' },
-                '100%': { transform: 'translateX(100%)' }
-              }
-            }} />
-          </Box>
-        )}
+        {/* Remover barra de progreso que causa parpadeo visual */}
       </Card>
     </Zoom>
     );
