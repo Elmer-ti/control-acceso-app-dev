@@ -79,6 +79,13 @@ async function fetchWithErrorHandling<T = any>(
       if (response.status === 401) {
         errorMessage = 'No autorizado. Por favor, inicia sesión nuevamente.';
         errorCode = 'UNAUTHORIZED';
+        
+        // Limpiar token expirado y redirigir a login
+        if (typeof window !== 'undefined') {
+          console.log('🔄 Token expirado, limpiando y redirigiendo a login...');
+          document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+          window.location.href = '/login';
+        }
       } else if (response.status === 403) {
         errorMessage = 'Acceso denegado. No tienes permisos para esta acción.';
         errorCode = 'FORBIDDEN';

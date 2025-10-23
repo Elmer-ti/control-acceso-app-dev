@@ -75,8 +75,16 @@ export function verifyToken(token: string): JWTPayload | null {
     const decoded = jwt.verify(token, JWT_SECRET as jwt.Secret) as JWTPayload;
     return decoded;
   } catch (error) {
-    console.error('Error verificando token:', error);
-    return null;
+    if (error instanceof jwt.TokenExpiredError) {
+      console.log('⚠️ Token expirado, redirigiendo a login');
+      return null;
+    } else if (error instanceof jwt.JsonWebTokenError) {
+      console.log('⚠️ Token inválido, redirigiendo a login');
+      return null;
+    } else {
+      console.error('❌ Error verificando token:', error);
+      return null;
+    }
   }
 }
 

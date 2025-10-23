@@ -60,10 +60,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } catch (error) {
         console.error('❌ Error al verificar autenticación:', error);
-        // Limpiar datos de autenticación en caso de error
-        localStorage.removeItem('token');
-        setToken(null);
-        setUser(null);
+        
+        // Si es error 401, limpiar token y redirigir
+        if (error && typeof error === 'object' && 'status' in error && error.status === 401) {
+          console.log('🔄 Error 401, limpiando token y redirigiendo...');
+          localStorage.removeItem('token');
+          setToken(null);
+          setUser(null);
+          
+          // Redirigir a login si no estamos ya ahí
+          if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+            window.location.href = '/login';
+          }
+        } else {
+          // Otros errores, solo limpiar
+          localStorage.removeItem('token');
+          setToken(null);
+          setUser(null);
+        }
       } finally {
         setLoading(false);
       }
