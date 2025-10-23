@@ -77,7 +77,7 @@ class DashboardService {
       const startDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate(), 0, 0, 0, 0);
       const endDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1, 0, 0, 0, 0);
       
-      // Usar fechas en formato YYYY-MM-DD para comparaciones de fecha
+      // Usar fechas en formato YYYY-MM-DD para comparaciones de fecha (evita problemas de UTC)
       const startDateStr = startDate.toISOString().split('T')[0];
       const endDateStr = endDate.toISOString().split('T')[0];
 
@@ -85,7 +85,9 @@ class DashboardService {
         startDate: startDateStr, 
         endDate: endDateStr,
         hoyLocal: hoy.toLocaleDateString(),
-        hoyISO: hoy.toISOString()
+        hoyISO: hoy.toISOString(),
+        startDateLocal: startDate.toLocaleString(),
+        endDateLocal: endDate.toLocaleString()
       });
 
       // 🚀 OPTIMIZACIÓN: Consultas directas a Supabase para mejor rendimiento
@@ -101,12 +103,11 @@ class DashboardService {
           .from('residentes')
           .select('*', { count: 'exact' }),
         
-        // Visitas de hoy - usando fechas corregidas
+        // Visitas de hoy - usando fechas en formato YYYY-MM-DD
         supabase
           .from('visitas')
           .select('*', { count: 'exact' })
-          .gte('fecha_visita', startDateStr)
-          .lt('fecha_visita', endDateStr),
+          .eq('fecha_visita', startDateStr),
         
         // Visitas activas
         supabase
@@ -114,12 +115,11 @@ class DashboardService {
           .select('*', { count: 'exact' })
           .eq('estado', 'activa'),
         
-        // Entregas y servicios de hoy - usando fechas corregidas
+        // Entregas y servicios de hoy - usando fechas en formato YYYY-MM-DD
         supabase
           .from('entregas_servicios')
           .select('*', { count: 'exact' })
-          .gte('fecha_entrada', startDateStr)
-          .lt('fecha_entrada', endDateStr),
+          .eq('fecha_entrada', startDateStr),
         
         // Entregas y servicios activos
         supabase
@@ -127,15 +127,15 @@ class DashboardService {
           .select('*', { count: 'exact' })
           .eq('estado', 'activa'),
         
-        // Accesos de entradasalida de hoy - para incluir en el total de visitas
+        // Accesos de entradasalida de hoy - usando fechas con timestamp
         supabase
           .from('entradasalida')
           .select('*', { count: 'exact' })
-          .gte('fecha', startDateStr)
-          .lt('fecha', endDateStr)
+          .gte('fecha', startDateStr + 'T00:00:00')
+          .lt('fecha', endDateStr + 'T00:00:00')
       ]);
 
-      // Log para debugging
+      // Log detallado para debugging
       console.log('📊 Resultados del dashboard:', {
         usuarios: usuariosResult.count,
         residentes: residentesResult.count,
@@ -144,6 +144,13 @@ class DashboardService {
         entregasHoy: visitasExternasHoyResult.count,
         entregasActivas: visitasExternasActivasResult.count,
         accesosEntradasalidaHoy: accesosEntradasalidaHoyResult.count
+      });
+
+      // Log detallado de cada consulta
+      console.log('🔍 Detalles de consultas:', {
+        visitasHoy: { count: visitasHoyResult.count, error: visitasHoyResult.error },
+        entregasHoy: { count: visitasExternasHoyResult.count, error: visitasExternasHoyResult.error },
+        accesosHoy: { count: accesosEntradasalidaHoyResult.count, error: accesosEntradasalidaHoyResult.error }
       });
 
       // 🚀 OPTIMIZACIÓN: Usar totales de las consultas directas
