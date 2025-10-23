@@ -77,13 +77,13 @@ class DashboardService {
       const startDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate(), 0, 0, 0, 0);
       const endDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1, 0, 0, 0, 0);
       
-      // Convertir a ISO string manteniendo la zona horaria local
-      const startDateISO = startDate.toISOString();
-      const endDateISO = endDate.toISOString();
+      // Usar fechas en formato YYYY-MM-DD para comparaciones de fecha
+      const startDateStr = startDate.toISOString().split('T')[0];
+      const endDateStr = endDate.toISOString().split('T')[0];
 
       console.log('📅 Fechas calculadas para dashboard:', { 
-        startDate: startDateISO, 
-        endDate: endDateISO,
+        startDate: startDateStr, 
+        endDate: endDateStr,
         hoyLocal: hoy.toLocaleDateString(),
         hoyISO: hoy.toISOString()
       });
@@ -105,8 +105,8 @@ class DashboardService {
         supabase
           .from('visitas')
           .select('*', { count: 'exact' })
-          .gte('fecha_visita', startDateISO)
-          .lt('fecha_visita', endDateISO),
+          .gte('fecha_visita', startDateStr)
+          .lt('fecha_visita', endDateStr),
         
         // Visitas activas
         supabase
@@ -118,8 +118,8 @@ class DashboardService {
         supabase
           .from('entregas_servicios')
           .select('*', { count: 'exact' })
-          .gte('fecha_entrada', startDateISO)
-          .lt('fecha_entrada', endDateISO),
+          .gte('fecha_entrada', startDateStr)
+          .lt('fecha_entrada', endDateStr),
         
         // Entregas y servicios activos
         supabase
@@ -131,8 +131,8 @@ class DashboardService {
         supabase
           .from('entradasalida')
           .select('*', { count: 'exact' })
-          .gte('fecha', startDateISO)
-          .lt('fecha', endDateISO)
+          .gte('fecha', startDateStr)
+          .lt('fecha', endDateStr)
       ]);
 
       // Log para debugging
@@ -153,8 +153,17 @@ class DashboardService {
       console.log('🔍 Desglose de visitas hoy:', {
         visitasManuales: visitasHoyResult.count || 0,
         accesosEntradasalida: accesosEntradasalidaHoyResult.count || 0,
-        totalVisitasHoy: totalVisitasHoy
+        totalVisitasHoy: totalVisitasHoy,
+        fechaConsulta: startDateStr
       });
+      
+      // Debug adicional: verificar errores en las consultas
+      if (visitasHoyResult.error) {
+        console.error('❌ Error en consulta de visitas:', visitasHoyResult.error);
+      }
+      if (accesosEntradasalidaHoyResult.error) {
+        console.error('❌ Error en consulta de entradasalida:', accesosEntradasalidaHoyResult.error);
+      }
       
       const stats: DashboardStats = {
         totalUsuarios: usuariosResult.count || 0,
