@@ -37,12 +37,14 @@ class DashboardService {
    * Obtener estadísticas generales del dashboard
    */
   async getStats(token: string) {
+    console.log('🔄 [DASHBOARD SERVICE] getStats llamado');
     const cacheKey = 'stats';
     
     // 🚀 OPTIMIZACIÓN: Retornar si está en caché y es válido
     if (this.cache.has(cacheKey)) {
       const { data, timestamp } = this.cache.get(cacheKey)!;
       if (Date.now() - timestamp < this.CACHE_TIME) {
+        console.log('📊 [DASHBOARD SERVICE] Retornando datos desde caché');
         return data;
       }
     }
@@ -53,13 +55,16 @@ class DashboardService {
     }
 
     // Hacer la request
+    console.log('🔄 [DASHBOARD SERVICE] Ejecutando _fetchStats');
     const requestPromise = this._fetchStats(token)
       .then(data => {
+        console.log('✅ [DASHBOARD SERVICE] _fetchStats completado, guardando en caché');
         this.cache.set(cacheKey, { data, timestamp: Date.now() });
         this.requestCache.delete(cacheKey);
         return data;
       })
       .catch(err => {
+        console.error('❌ [DASHBOARD SERVICE] Error en _fetchStats:', err);
         this.requestCache.delete(cacheKey);
         throw err;
       });

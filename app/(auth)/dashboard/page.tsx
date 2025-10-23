@@ -29,9 +29,13 @@ export default function DashboardPage() {
 
   // 🚀 Optimización: Cargar stats y actividad por separado (no bloquear)
   const loadStats = useCallback(async (isAutoUpdate = false) => {
-    if (!token) return;
+    if (!token) {
+      console.log('⚠️ [DASHBOARD] No hay token disponible');
+      return;
+    }
 
     try {
+      console.log('🔄 [DASHBOARD] Cargando estadísticas...', { isAutoUpdate });
       if (isAutoUpdate) {
         setIsUpdating(true);
         setUpdateStatus('updating');
