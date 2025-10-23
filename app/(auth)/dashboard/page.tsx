@@ -1,7 +1,7 @@
 'use client';
 import { People as PeopleIcon, Home as HomeIcon, Book as BookIcon, MeetingRoom as MeetingRoomIcon, CheckCircle as CheckCircleIcon } from '@mui/icons-material';
 import { Box, Paper, Card, Typography, useTheme, useMediaQuery, Fade, Zoom, CircularProgress } from '@mui/material';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, memo, useCallback } from 'react';
 
 import dynamic from 'next/dynamic';
 import { useAuth } from '@/app/context/AuthContext';
@@ -28,63 +28,63 @@ export default function DashboardPage() {
   const [updateStatus, setUpdateStatus] = useState<'idle' | 'updating' | 'success' | 'error'>('idle');
 
   // 🚀 Optimización: Cargar stats y actividad por separado (no bloquear)
-  useEffect(() => {
-    const loadStats = async (isAutoUpdate = false) => {
-      if (!token) return;
+  const loadStats = useCallback(async (isAutoUpdate = false) => {
+    if (!token) return;
 
-      try {
-        if (isAutoUpdate) {
-          setIsUpdating(true);
-          setUpdateStatus('updating');
-        }
+    try {
+      if (isAutoUpdate) {
+        setIsUpdating(true);
+        setUpdateStatus('updating');
+      }
 
-        const response = await dashboardService.getStats(token);
+      const response = await dashboardService.getStats(token);
+      
+      if (response.success && response.data) {
+        console.log('📊 Datos recibidos del dashboard service:', response.data);
+        setStats(response.data);
+        setUpdateStatus('success');
         
-        if (response.success && response.data) {
-          console.log('📊 Datos recibidos del dashboard service:', response.data);
-          setStats(response.data);
-          setUpdateStatus('success');
-          
-          // Mostrar estado de éxito por 2 segundos
-          if (isAutoUpdate) {
-            setTimeout(() => setUpdateStatus('idle'), 2000);
-          }
-        } else {
-          console.error('❌ Error en respuesta del dashboard service:', response);
-          setUpdateStatus('error');
-          setTimeout(() => setUpdateStatus('idle'), 3000);
+        // Mostrar estado de éxito por 2 segundos
+        if (isAutoUpdate) {
+          setTimeout(() => setUpdateStatus('idle'), 2000);
         }
-      } catch (error) {
-        console.error('Error al cargar stats:', error);
+      } else {
+        console.error('❌ Error en respuesta del dashboard service:', response);
         setUpdateStatus('error');
         setTimeout(() => setUpdateStatus('idle'), 3000);
-      } finally {
-        setLoadingStats(false);
-        setIsUpdating(false);
       }
-    };
+    } catch (error) {
+      console.error('Error al cargar stats:', error);
+      setUpdateStatus('error');
+      setTimeout(() => setUpdateStatus('idle'), 3000);
+    } finally {
+      setLoadingStats(false);
+      setIsUpdating(false);
+    }
+  }, [token]);
 
+  useEffect(() => {
     // Cargar inicialmente
     loadStats();
 
-    // 🚀 Sincronización automática cada 10 segundos
+    // 🚀 Sincronización automática cada 30 segundos (reducida frecuencia)
     const interval = setInterval(() => {
       if (token) {
         console.log('🔄 Actualizando stats del dashboard...');
         loadStats(true); // Marcar como actualización automática
       }
-    }, 10000); // 10 segundos
+    }, 30000); // 30 segundos
 
     // Limpiar intervalo al desmontar
     return () => clearInterval(interval);
-  }, [token]);
+  }, [token, loadStats]);
 
 
-  // Componente de Card con indicadores visuales
-  const StatCard = ({ title, value, subtitle, icon, color, bgColor, isUpdating }: any) => {
+  // Componente de Card con indicadores visuales - MEMOIZADO
+  const StatCard = memo(({ title, value, subtitle, icon, color, bgColor, isUpdating }: any) => {
     console.log(`📋 Card "${title}": value=${value}, subtitle=${subtitle}`);
     return (
-    <Zoom in={true} timeout={500}>
+    <Zoom in={true} timeout={300}>
       <Card sx={{
         p: 2,
         height: '100%',
@@ -92,9 +92,9 @@ export default function DashboardPage() {
         flexDirection: 'column',
         position: 'relative',
         overflow: 'hidden',
-        transition: 'all 0.3s ease',
-        transform: isUpdating ? 'scale(1.02)' : 'scale(1)',
-        boxShadow: isUpdating ? 4 : 2,
+        transition: 'all 0.2s ease',
+        transform: isUpdating ? 'scale(1.01)' : 'scale(1)',
+        boxShadow: isUpdating ? 3 : 2,
         '&:hover': {
           transform: 'scale(1.02)',
           boxShadow: 4,
@@ -136,16 +136,16 @@ export default function DashboardPage() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            opacity: isUpdating ? 0.7 : 1,
-            transition: 'opacity 0.3s ease'
+            opacity: isUpdating ? 0.8 : 1,
+            transition: 'opacity 0.2s ease'
           }}>
             {icon}
           </Box>
           <Typography variant="h6" sx={{ 
             fontWeight: 'bold', 
             color: '#333',
-            opacity: isUpdating ? 0.7 : 1,
-            transition: 'opacity 0.3s ease'
+            opacity: isUpdating ? 0.8 : 1,
+            transition: 'opacity 0.2s ease'
           }}>
             {title}
           </Typography>
@@ -156,8 +156,8 @@ export default function DashboardPage() {
             fontWeight: 'bold', 
             color: color,
             mb: 0.5,
-            opacity: isUpdating ? 0.7 : 1,
-            transition: 'opacity 0.3s ease'
+            opacity: isUpdating ? 0.8 : 1,
+            transition: 'opacity 0.2s ease'
           }}>
             {loadingStats ? '...' : value}
           </Typography>
@@ -198,7 +198,7 @@ export default function DashboardPage() {
       </Card>
     </Zoom>
     );
-  };
+  });
 
   // 🚀 OPTIMIZACIÓN: Memoizar las estadísticas para evitar re-renderizados
   const statsCards = useMemo(() => [

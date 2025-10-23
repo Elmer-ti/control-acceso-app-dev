@@ -8,6 +8,8 @@ export interface ApiResponse<T = any> {
   data?: T;
   message?: string;
   error?: string;
+  code?: string;
+  status?: number;
 }
 
 export interface ApiError {
@@ -69,10 +71,31 @@ async function fetchWithErrorHandling<T = any>(
     if (!response.ok) {
       console.error('❌ ApiClient: Respuesta no OK:', response.status, response.statusText);
       console.error('❌ ApiClient: Datos de error:', data);
+      
+      // Manejar diferentes tipos de errores
+      let errorMessage = 'Error en la petición';
+      let errorCode = 'UNKNOWN_ERROR';
+      
+      if (response.status === 401) {
+        errorMessage = 'No autorizado. Por favor, inicia sesión nuevamente.';
+        errorCode = 'UNAUTHORIZED';
+      } else if (response.status === 403) {
+        errorMessage = 'Acceso denegado. No tienes permisos para esta acción.';
+        errorCode = 'FORBIDDEN';
+      } else if (response.status === 404) {
+        errorMessage = 'Recurso no encontrado.';
+        errorCode = 'NOT_FOUND';
+      } else if (response.status >= 500) {
+        errorMessage = 'Error interno del servidor.';
+        errorCode = 'SERVER_ERROR';
+      }
+      
       return {
         success: false,
-        error: data.error || data.message || 'Error en la petición',
-        message: data.message || 'Ocurrió un error',
+        error: data?.error || data?.message || errorMessage,
+        message: data?.message || errorMessage,
+        code: errorCode,
+        status: response.status,
       };
     }
 

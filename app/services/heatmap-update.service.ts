@@ -71,7 +71,19 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
     // 3. Inicializar matriz vacía
     const datosHeatmap = inicializarMatriz();
     
-    // 4. Procesar cada acceso
+    // 4. Procesar cada acceso con detalles por tipo
+    const detallesPorCelda: { [key: string]: { [key: string]: { entradasalida: number; visita: number; entrega_servicio: number; } } } = {};
+    
+    // Inicializar detalles
+    const dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const bloques = ['00:00-03:59', '04:00-07:59', '08:00-11:59', '12:00-15:59', '16:00-19:59', '20:00-23:59'];
+    dias.forEach(dia => {
+      detallesPorCelda[dia] = {};
+      bloques.forEach(bloque => {
+        detallesPorCelda[dia][bloque] = { entradasalida: 0, visita: 0, entrega_servicio: 0 };
+      });
+    });
+    
     accesosCombinados.forEach(acceso => {
       try {
         const fecha = new Date(acceso.fecha);
@@ -89,9 +101,20 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
           console.log(`   - Nombre: ${acceso.nombre}`);
         }
         
-        // Incrementar contador
+        // Incrementar contador total
         if (datosHeatmap[dia] && datosHeatmap[dia][bloque] !== undefined) {
           datosHeatmap[dia][bloque]++;
+        }
+        
+        // Incrementar contador por tipo
+        if (detallesPorCelda[dia] && detallesPorCelda[dia][bloque]) {
+          if (acceso.tipo === 'entradasalida') {
+            detallesPorCelda[dia][bloque].entradasalida++;
+          } else if (acceso.tipo === 'visita') {
+            detallesPorCelda[dia][bloque].visita++;
+          } else if (acceso.tipo === 'entrega_servicio') {
+            detallesPorCelda[dia][bloque].entrega_servicio++;
+          }
         }
       } catch (error) {
         console.error('❌ [HEATMAP] Error procesando acceso:', error, acceso);
@@ -99,7 +122,7 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
     });
     
     // 5. Convertir matriz a formato de array para el componente
-    const heatMapData = convertirMatrizAArray(datosHeatmap, lunesEstaSemana);
+    const heatMapData = convertirMatrizAArray(datosHeatmap, lunesEstaSemana, detallesPorCelda);
     
     // 6. Calcular estadísticas
     const stats = calcularEstadisticasHeatmap(heatMapData);
@@ -243,7 +266,11 @@ async function obtenerAccesosCombinados(fechaInicio: Date, fechaFin: Date): Prom
 /**
  * Convertir matriz a formato de array para el componente
  */
-function convertirMatrizAArray(datosHeatmap: { [key: string]: { [key: string]: number } }, lunesEstaSemana: Date) {
+function convertirMatrizAArray(
+  datosHeatmap: { [key: string]: { [key: string]: number } }, 
+  lunesEstaSemana: Date,
+  detallesPorCelda?: { [key: string]: { [key: string]: { entradasalida: number; visita: number; entrega_servicio: number; } } }
+) {
   const heatMapData: any[] = [];
   const dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   const bloques = [
@@ -257,22 +284,25 @@ function convertirMatrizAArray(datosHeatmap: { [key: string]: { [key: string]: n
     fechaReal.setDate(lunesEstaSemana.getDate() + index);
     
     bloques.forEach(bloque => {
+      const totalAccesos = datosHeatmap[dia][bloque];
+      const detalles = detallesPorCelda?.[dia]?.[bloque] || { entradasalida: 0, visita: 0, entrega_servicio: 0 };
+      
       heatMapData.push({
         day: dia,
         timeBlock: bloque,
-        activity: datosHeatmap[dia][bloque],
+        activity: totalAccesos,
         period: bloque,
-        accesos: datosHeatmap[dia][bloque],
+        accesos: totalAccesos,
         fechaReal: fechaReal.toISOString().split('T')[0], // YYYY-MM-DD
         fechaFormateada: fechaReal.toLocaleDateString('es-ES', {
           day: '2-digit',
           month: '2-digit'
         }), // DD/MM
         detalles: {
-          entradasalida: 0, // Se puede calcular si es necesario
-          visita: 0,
-          entrega_servicio: 0,
-          total: datosHeatmap[dia][bloque]
+          entradasalida: detalles.entradasalida,
+          visita: detalles.visita,
+          entrega_servicio: detalles.entrega_servicio,
+          total: totalAccesos
         }
       });
     });

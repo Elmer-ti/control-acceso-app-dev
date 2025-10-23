@@ -44,7 +44,7 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
     heatMapData.forEach(item => {
       if (!fechasPorDia[item.day]) {
         fechasPorDia[item.day] = {
-          fecha: (item as any).fechaReal || (item as any).date || '',
+          fecha: (item as any).fechaReal || '',
           fechaFormateada: (item as any).fechaFormateada || ''
         };
       }
@@ -229,6 +229,7 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
     };
   }, [token]);
 
+
   const getIntensityColor = (activity: number) => {
     if (activity === 0) return '#f8f9fa';
     if (activity <= 20) return '#e3f2fd';
@@ -242,6 +243,7 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
   const getTextColor = (activity: number) => {
     return activity > 100 ? '#ffffff' : '#333333';
   };
+
 
   if (loading) {
     return (

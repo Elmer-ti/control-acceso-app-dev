@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabase';
+import { parseEntradasalidaDate } from '@/app/utils/date.utils';
 
 export async function POST(_request: NextRequest) {
   try {
@@ -77,9 +78,8 @@ export async function POST(_request: NextRequest) {
 
     // PASO 4: Crear visitas para registros no sincronizados
     const visitasParaCrear = registrosParaSincronizar.map(registro => {
-      const fecha = new Date(registro.fecha);
-      const fechaVisita = fecha.toISOString().split('T')[0];
-      const horaEntrada = fecha.toTimeString().split(' ')[0];
+      // ← CORREGIDO: Usar utilidades de fechas normalizadas
+      const { fecha: fechaVisita, hora: horaEntrada } = parseEntradasalidaDate(registro.fecha);
 
       // Determinar estado basado en i_o
       let estado = 'activa';
@@ -97,8 +97,8 @@ export async function POST(_request: NextRequest) {
         documento_visitante: registro.rut || '',
         tipo_documento: 'RUN',
         telefono_visitante: '',
-        fecha_visita: fechaVisita,
-        hora_entrada: horaEntrada,
+        fecha_visita: fechaVisita, // ← Usar fecha normalizada
+        hora_entrada: horaEntrada,  // ← Usar hora normalizada
         hora_salida: estado === 'completada' ? horaEntrada : null,
         estado: estado,
         observaciones: `Sincronizado desde entradasalida - ID: ${registro.id} - Tipo: ${registro.i_o} - Fecha original: ${registro.fecha}`,

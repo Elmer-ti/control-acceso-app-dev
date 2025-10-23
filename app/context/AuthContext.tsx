@@ -52,13 +52,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(response.data.user);
           setToken(storedToken);
         } else {
-          // Token inválido, limpiar
+          // Token inválido o respuesta no exitosa, limpiar
+          console.log('🔐 Token inválido o respuesta no exitosa:', response.message);
           localStorage.removeItem('token');
           setToken(null);
           setUser(null);
         }
       } catch (error) {
-        console.error('Error al verificar autenticación:', error);
+        console.error('❌ Error al verificar autenticación:', error);
+        // Limpiar datos de autenticación en caso de error
         localStorage.removeItem('token');
         setToken(null);
         setUser(null);

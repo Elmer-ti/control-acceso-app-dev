@@ -164,7 +164,7 @@ export interface Visita {
   nombre_visitante: string;
   documento_visitante?: string;
   telefono_visitante?: string;
-  fecha_programada: string;
+  fecha_visita: string; // ← CORREGIDO: Cambiado de fecha_programada a fecha_visita
   hora_entrada?: string;
   hora_salida?: string;
   estado: EstadoVisita;

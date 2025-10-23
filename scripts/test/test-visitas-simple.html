@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba API Visitas</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        .info { background-color: #d1ecf1; border-color: #bee5eb; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Prueba de API de Visitas</h1>
+    
+    <div class="test-section info">
+        <h3>📋 Instrucciones</h3>
+        <p>1. Asegúrate de que tu servidor Next.js esté ejecutándose en <code>http://localhost:3000</code></p>
+        <p>2. Ejecuta los scripts SQL en Supabase para crear la tabla</p>
+        <p>3. Haz clic en los botones para probar cada endpoint</p>
+    </div>
+
+    <div class="test-section">
+        <h3>🔧 Configuración</h3>
+        <label for="baseUrl">URL Base:</label>
+        <input type="text" id="baseUrl" value="http://localhost:3000" style="width: 300px; margin: 0 10px;">
+        <br><br>
+        <label for="token">Token (opcional):</label>
+        <input type="text" id="token" placeholder="Token de autenticación" style="width: 300px; margin: 0 10px;">
+    </div>
+
+    <div class="test-section">
+        <h3>📊 Pruebas de API</h3>
+        <button onclick="testGetVisitas()">GET /api/visitas</button>
+        <button onclick="testGetVisitasWithFilters()">GET con filtros</button>
+        <button onclick="testCreateVisita()">POST crear visita</button>
+        <button onclick="testGetResidentes()">GET residentes</button>
+        <button onclick="runAllTests()">🚀 Ejecutar todas las pruebas</button>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        const baseUrl = document.getElementById('baseUrl');
+        const token = document.getElementById('token');
+        const results = document.getElementById('results');
+
+        function log(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = `test-section ${type}`;
+            div.innerHTML = `<pre>${message}</pre>`;
+            results.appendChild(div);
+        }
+
+        async function apiRequest(endpoint, options = {}) {
+            const url = `${baseUrl.value}${endpoint}`;
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            
+            if (token.value) {
+                headers['Authorization'] = `Bearer ${token.value}`;
+            }
+
+            try {
+                const response = await fetch(url, { ...options, headers });
+                const data = await response.json();
+                return { response, data };
+            } catch (error) {
+                return { error: error.message };
+            }
+        }
+
+        async function testGetVisitas() {
+            log('🔍 Probando GET /api/visitas...', 'info');
+            try {
+                const { response, data, error } = await apiRequest('/api/visitas');
+                if (error) {
+                    log(`❌ Error: ${error}`, 'error');
+                } else {
+                    log(`✅ Status: ${response.status}\n📊 Datos: ${JSON.stringify(data, null, 2)}`, 'success');
+                }
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testGetVisitasWithFilters() {
+            log('🔍 Probando GET /api/visitas con filtros...', 'info');
+            try {
+                const { response, data, error } = await apiRequest('/api/visitas?estado=programada&page=1&limit=5');
+                if (error) {
+                    log(`❌ Error: ${error}`, 'error');
+                } else {
+                    log(`✅ Status: ${response.status}\n📊 Datos filtrados: ${JSON.stringify(data, null, 2)}`, 'success');
+                }
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testCreateVisita() {
+            log('🔍 Probando POST /api/visitas...', 'info');
+            const nuevaVisita = {
+                residente_id: 1, // Cambiar por un ID que exista
+                nombre_visitante: 'Test Visitante',
+                documento_visitante: 'TEST123456',
+                tipo_documento: 'CC',
+                telefono_visitante: '3001234567',
+                fecha_visita: new Date().toISOString().split('T')[0],
+                hora_entrada: '10:00:00',
+                estado: 'programada',
+                observaciones: 'Visita de prueba desde HTML',
+                vehiculo_placa: 'TEST123',
+                vehiculo_modelo: 'Test Car',
+                vehiculo_color: 'Azul'
+            };
+
+            try {
+                const { response, data, error } = await apiRequest('/api/visitas', {
+                    method: 'POST',
+                    body: JSON.stringify(nuevaVisita)
+                });
+                if (error) {
+                    log(`❌ Error: ${error}`, 'error');
+                } else {
+                    log(`✅ Status: ${response.status}\n📊 Visita creada: ${JSON.stringify(data, null, 2)}`, 'success');
+                }
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testGetResidentes() {
+            log('🔍 Probando GET /api/residentes...', 'info');
+            try {
+                const { response, data, error } = await apiRequest('/api/residentes?limit=5');
+                if (error) {
+                    log(`❌ Error: ${error}`, 'error');
+                } else {
+                    log(`✅ Status: ${response.status}\n📊 Residentes: ${JSON.stringify(data, null, 2)}`, 'success');
+                }
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function runAllTests() {
+            log('🚀 Ejecutando todas las pruebas...', 'info');
+            results.innerHTML = ''; // Limpiar resultados anteriores
+            
+            await testGetResidentes();
+            await testGetVisitas();
+            await testGetVisitasWithFilters();
+            await testCreateVisita();
+            
+            log('🎉 Todas las pruebas completadas!', 'success');
+        }
+
+        // Auto-ejecutar al cargar la página
+        window.addEventListener('load', () => {
+            log('📋 Página cargada. Haz clic en "Ejecutar todas las pruebas" para comenzar.', 'info');
+        });
+    </script>
+</body>
+</html>
+
+

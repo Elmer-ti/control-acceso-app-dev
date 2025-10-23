@@ -7,6 +7,7 @@ import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import theme from './lib/theme';
+// import './lib/sync-initializer'; // Inicializar servicio de sincronización automática - Movido a middleware
 
 export const metadata: Metadata = {
   title: "ControlAcceso V2 - Sistema de Control de Acceso",

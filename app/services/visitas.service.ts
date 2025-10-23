@@ -4,6 +4,7 @@
  */
 
 import { apiClient } from '@/app/lib/api-client';
+import { getCurrentLocalDateTime } from '@/app/utils/date.utils';
 export interface Visita {
   id?: number;
   residente_id: number;
@@ -94,10 +95,12 @@ export const visitasService = {
    * Registrar salida de visita
    */
   async registrarSalida(id: number, token: string) {
+    // ← CORREGIDO: Usar utilidades de fechas normalizadas
+    const { hora } = getCurrentLocalDateTime();
     return apiClient.patch(
       `/api/visitas/${id}`,
       {
-        hora_salida: new Date().toTimeString().split(' ')[0],
+        hora_salida: hora,
         estado: 'completada',
       },
       token

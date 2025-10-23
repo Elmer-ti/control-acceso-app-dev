@@ -19,11 +19,11 @@ export async function GET(request: NextRequest) {
     const offset = (page - 1) * limit;
     const supabase = supabaseAdmin();
 
-    // Consulta simple sin relación por ahora
+    // Consulta para mostrar TODAS las visitas (sincronizadas y manuales)
     let query = supabase.from('visitas')
       .select('*', { count: 'exact' });
 
-    // Filtros
+    // Filtros adicionales
     if (search) {
       query = query.or(`nombre_visitante.ilike.%${search}%,documento_visitante.ilike.%${search}%,telefono_visitante.ilike.%${search}%`);
     }
@@ -46,7 +46,9 @@ export async function GET(request: NextRequest) {
 
     // Obtener datos con paginación y conteo
     const { data, error, count } = await query
+      .select('*')
       .order('fecha_visita', { ascending: false })
+      .order('hora_entrada', { ascending: false })
       .range(offset, offset + limit - 1);
 
     if (error) throw error;

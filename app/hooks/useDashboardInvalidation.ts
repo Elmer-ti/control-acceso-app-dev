@@ -31,3 +31,4 @@ export function useDashboardInvalidationAfterOperation(
     dashboardService.invalidateStatsCache();
   }, [operation, entity]);
 }
+

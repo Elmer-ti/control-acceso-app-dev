@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabase';
+import { parseEntradasalidaDate } from '@/app/utils/date.utils';
 
 export async function POST(_request: NextRequest) {
   try {
@@ -45,12 +46,11 @@ export async function POST(_request: NextRequest) {
       const entradaOriginal = rutsEntradasalida?.find(e => e.rut === visita.documento_visitante);
       if (!entradaOriginal) return false;
       
-      const fechaEntrada = new Date(entradaOriginal.fecha);
-      const fechaVisita = new Date(visita.fecha_visita);
-      const horaEntrada = new Date(entradaOriginal.fecha).toTimeString().split(' ')[0];
+      // ← CORREGIDO: Usar utilidades de fechas normalizadas
+      const { fecha: fechaNormalizada, hora: horaNormalizada } = parseEntradasalidaDate(entradaOriginal.fecha);
       
-      return fechaEntrada.getTime() !== fechaVisita.getTime() || 
-             visita.hora_entrada !== horaEntrada;
+      return visita.fecha_visita !== fechaNormalizada || 
+             visita.hora_entrada !== horaNormalizada;
     }) || [];
 
     console.log(`📊 RUTs únicos para crear: ${rutsUnicos.length}`);
@@ -63,14 +63,20 @@ export async function POST(_request: NextRequest) {
     if (rutsUnicos.length > 0) {
       const visitasParaCrear = rutsUnicos.map(rut => {
         const entradaOriginal = rutsEntradasalida?.find(e => e.rut === rut);
+        
+        // ← CORREGIDO: Usar utilidades de fechas normalizadas
+        const { fecha: fechaVisita, hora: horaEntrada } = entradaOriginal?.fecha 
+          ? parseEntradasalidaDate(entradaOriginal.fecha)
+          : { fecha: new Date().toISOString().split('T')[0], hora: new Date().toTimeString().split(' ')[0] };
+        
         return {
           residente_id: 1, // ID temporal, se puede ajustar después
           nombre_visitante: 'Visitante',
           documento_visitante: rut,
           tipo_documento: 'RUN',
           telefono_visitante: '',
-          fecha_visita: entradaOriginal?.fecha ? new Date(entradaOriginal.fecha).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-          hora_entrada: entradaOriginal?.fecha ? new Date(entradaOriginal.fecha).toTimeString().split(' ')[0] : new Date().toTimeString().split(' ')[0],
+          fecha_visita: fechaVisita, // ← Usar fecha normalizada
+          hora_entrada: horaEntrada,  // ← Usar hora normalizada
           estado: 'activa',
           observaciones: 'Sincronizado desde entradasalida',
           created_at: new Date().toISOString(),
@@ -97,11 +103,14 @@ export async function POST(_request: NextRequest) {
         const entradaOriginal = rutsEntradasalida?.find(e => e.rut === visita.documento_visitante);
         if (!entradaOriginal) continue;
 
+        // ← CORREGIDO: Usar utilidades de fechas normalizadas
+        const { fecha: fechaVisita, hora: horaEntrada } = parseEntradasalidaDate(entradaOriginal.fecha);
+
         const { data: visitaActualizada, error: errorActualizacion } = await supabase
           .from('visitas')
           .update({
-            fecha_visita: new Date(entradaOriginal.fecha).toISOString().split('T')[0],
-            hora_entrada: new Date(entradaOriginal.fecha).toTimeString().split(' ')[0],
+            fecha_visita: fechaVisita, // ← Usar fecha normalizada
+            hora_entrada: horaEntrada, // ← Usar hora normalizada
             updated_at: new Date().toISOString()
           })
           .eq('documento_visitante', visita.documento_visitante)

@@ -48,33 +48,36 @@ function VisitasPage() {
   });
 
   // 🚀 OPTIMIZACIÓN: useCallback para evitar re-creación
-  const loadVisitas = useCallback(async (searchTerm = '') => {
+  const loadVisitas = useCallback(async (searchTerm = '', isAutoUpdate = false) => {
     if (!token) return;
 
-    console.log('🔄 loadVisitas llamado - token:', !!token, 'searchTerm:', searchTerm);
+    // 🚀 ACTUALIZACIÓN SILENCIOSA: Solo mostrar loading para actualizaciones manuales
+    if (!isAutoUpdate) {
+      setLoading(true);
+    }
     
     try {
-      setLoading(true);
       // Cargar todos los datos sin paginación del servidor
       const response = await visitasService.getAll(token, 1, 1000, searchTerm);
-      
-      console.log('🔍 Respuesta de visitas:', response);
 
       if (response.success && response.data) {
-        console.log('✅ Datos de visitas:', response.data);
         setVisitas(Array.isArray(response.data) ? response.data : []);
       } else {
-        console.log('❌ No hay datos o error en respuesta');
         setVisitas([]);
       }
     } catch (error) {
-      console.error('Error al cargar visitas:', error);
-      showToast('Error al cargar visitas', 'error');
+      // Solo mostrar errores para actualizaciones manuales
+      if (!isAutoUpdate) {
+        console.error('Error al cargar visitas:', error);
+        showToast('Error al cargar visitas', 'error');
+      }
       setVisitas([]);
     } finally {
-      setLoading(false);
+      if (!isAutoUpdate) {
+        setLoading(false);
+      }
     }
-  }, [token]); // Solo token como dependencia
+  }, [token, showToast]); // Agregar showToast como dependencia
 
   // Función para cargar residentes
   const loadResidentes = useCallback(async () => {
@@ -117,6 +120,20 @@ function VisitasPage() {
       loadResidentes();
     }
   }, [token]); // Solo token como dependencia
+
+  // 🚀 Sincronización automática cada 30 segundos
+  useEffect(() => {
+    if (!token) return;
+
+    const interval = setInterval(() => {
+      console.log('🔄 Actualizando visitas automáticamente...');
+      // 🚀 OPTIMIZACIÓN: Usar búsqueda actual y marcar como actualización automática
+      loadVisitas(search, true);
+    }, 30000); // 30 segundos
+
+    // Limpiar intervalo al desmontar
+    return () => clearInterval(interval);
+  }, [token, search, loadVisitas]);
 
   // 🚀 OPTIMIZACIÓN: Búsqueda con debounce
   useEffect(() => {
@@ -211,7 +228,7 @@ function VisitasPage() {
       observaciones: visita.observaciones || '', // Mapear observaciones directamente como en entregas-servicios
       hora_entrada: visita.hora_entrada || '',
       hora_salida: visita.hora_salida || '',
-      residente_id: (visita as any).residente_id || 0,
+      residente_id: visita.residente_id || 1, // Agregar residente_id faltante
     });
     
     console.log('🔍 handleEdit - FormData configurado:', {
@@ -557,6 +574,7 @@ function VisitasPage() {
 
 
       </Box>
+
 
       {/* Search and Actions */}
       <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: { xs: 1.5, sm: 2 } }}>
