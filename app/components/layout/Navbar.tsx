@@ -29,13 +29,25 @@ function Navbar() {
 
   // 🚀 OPTIMIZACIÓN: useCallback para getUserInitials
   const getUserInitials = useCallback(() => {
-    if (!user?.nombre) return 'U';
-    const names = user.nombre.split(' ');
-    if (names.length >= 2) {
-      return `${names[0][0]}${names[1][0]}`.toUpperCase();
+    if (!user) return 'U';
+    
+    // Obtener iniciales del nombre y apellido
+    const nombreInicial = user.nombre ? user.nombre.trim()[0] : '';
+    const apellidoInicial = user.apellido ? user.apellido.trim()[0] : '';
+    
+    // Si tenemos ambos, combinarlos
+    if (nombreInicial && apellidoInicial) {
+      return `${nombreInicial}${apellidoInicial}`.toUpperCase();
     }
-    return user.nombre[0].toUpperCase();
-  }, [user?.nombre]);
+    
+    // Si solo tenemos nombre
+    if (nombreInicial) {
+      return nombreInicial.toUpperCase();
+    }
+    
+    // Fallback
+    return 'U';
+  }, [user]);
 
   return (
     <AppBar 
@@ -88,7 +100,9 @@ function Navbar() {
                 fontSize: { xs: '0.8rem', sm: '0.875rem' }
               }}
             >
-              {user?.nombre || 'Usuario'}
+              {user?.nombre && user?.apellido 
+                ? `${user.nombre} ${user.apellido}` 
+                : user?.nombre || 'Usuario'}
             </Typography>
             <Typography 
               variant="caption" 
@@ -97,7 +111,7 @@ function Navbar() {
                 fontSize: { xs: '0.7rem', sm: '0.75rem' }
               }}
             >
-              {user?.perfil?.nombre || 'Usuario'}
+              {user?.rol?.nombre || 'Usuario'}
             </Typography>
           </Box>
           <KeyboardArrowDown 

@@ -73,3 +73,4 @@ BEGIN
     RAISE NOTICE '📊 Ahora cada registro insertado en entradasalida se sincronizará automáticamente a visitas';
     RAISE NOTICE '🚀 La sincronización automática está activa';
 END $$;
+

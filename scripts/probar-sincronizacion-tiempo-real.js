@@ -172,3 +172,4 @@ async function probarSincronizacionTiempoReal() {
 
 // Ejecutar la prueba
 probarSincronizacionTiempoReal().catch(console.error);
+

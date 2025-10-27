@@ -178,9 +178,9 @@ export default function LoginPage() {
                   Iniciar Sesión
                 </Typography>
 
-                {/* Mensaje de error */}
+                {/* Mensajes */}
                 {error && (
-                  <Alert severity="error" sx={{ mb: 4, borderRadius: 2 }}>
+                  <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
                     {error}
                   </Alert>
                 )}
@@ -197,7 +197,7 @@ export default function LoginPage() {
                       setFormData({ ...formData, username: e.target.value })
                     }
                     required
-                    sx={{ mb: 3 }}
+                    sx={{ mb: 2 }}
                     InputProps={{
                       startAdornment: (
                         <InputAdornment position="start">
@@ -218,7 +218,7 @@ export default function LoginPage() {
                       setFormData({ ...formData, password: e.target.value })
                     }
                     required
-                    sx={{ mb: 4 }}
+                    sx={{ mb: 3 }}
                     InputProps={{
                       startAdornment: (
                         <InputAdornment position="start">
@@ -260,17 +260,18 @@ export default function LoginPage() {
                   </Button>
                 </Box>
 
-                {/* Enlace de registro */}
-                <Box sx={{ mt: 4, textAlign: 'center' }}>
-                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {/* Enlaces */}
+                <Box sx={{ mt: 3, textAlign: 'center' }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
                     ¿No tienes una cuenta?{' '}
                     <Typography
-                      component="a"
-                      href="#"
+                      component="span"
+                      onClick={() => router.push('/register')}
                       sx={{
                         color: 'primary.main',
                         fontWeight: 600,
                         textDecoration: 'none',
+                        cursor: 'pointer',
                         '&:hover': {
                           textDecoration: 'underline',
                         },
@@ -278,6 +279,20 @@ export default function LoginPage() {
                     >
                       Registrarse
                     </Typography>
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    onClick={() => router.push('/forgot-password')}
+                    sx={{
+                      color: 'primary.main',
+                      cursor: 'pointer',
+                      textDecoration: 'none',
+                      '&:hover': {
+                        textDecoration: 'underline',
+                      },
+                    }}
+                  >
+                    ¿Olvidaste tu contraseña?
                   </Typography>
                 </Box>
               </Box>

@@ -9,7 +9,7 @@ export default function HomePage() {
   useEffect(() => {
     // 🚀 LOGS DE IDENTIFICACIÓN DEL PROYECTO ACTUAL
     console.log('🚀 ===========================================');
-    console.log('🚀 CONTROLACCESO V2 - PROYECTO ACTUAL');
+    console.log('🚀 ACCESSHUB - PROYECTO ACTUAL');
     console.log('🚀 ===========================================');
     console.log('🚀 Versión: Next.js 15.5.4 + Supabase');
     console.log('🚀 Fecha: ' + new Date().toLocaleString());
@@ -36,7 +36,7 @@ export default function HomePage() {
     >
       <SecurityIcon sx={{ fontSize: 80, color: 'white', mb: 2 }} />
       <Typography variant="h4" sx={{ color: 'white', fontWeight: 'bold', mb: 2 }}>
-        ControlAcceso V2
+        AccessHub
       </Typography>
       <CircularProgress size={60} sx={{ color: 'white' }} />
       <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.8)', mt: 2 }}>

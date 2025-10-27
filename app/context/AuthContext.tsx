@@ -23,8 +23,21 @@ interface AuthContextType {
   token: string | null;
   loading: boolean;
   login: (username: string, password: string) => Promise<{ success: boolean; message?: string }>;
+  register: (userData: RegisterData) => Promise<{ success: boolean; message?: string }>;
+  forgotPassword: (identifier: string) => Promise<{ success: boolean; message?: string }>;
+  resetPassword: (token: string, newPassword: string) => Promise<{ success: boolean; message?: string }>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
+}
+
+interface RegisterData {
+  nombre: string;
+  apellido: string;
+  email: string;
+  username: string;
+  password: string;
+  telefono?: string;
+  direccion?: string;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -41,42 +54,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const storedToken = localStorage.getItem('token');
       
       if (!storedToken) {
+        console.log('🔐 No hay token almacenado, usuario no autenticado');
         setLoading(false);
         return;
       }
 
       // Si ya estamos en la página de login, no verificar autenticación
       if (typeof window !== 'undefined' && window.location.pathname.includes('/login')) {
+        console.log('🔐 Ya en página de login, saltando verificación');
         setLoading(false);
         return;
       }
 
       try {
+        console.log('🔐 Verificando token de autenticación...');
         const response = await apiClient.get('/api/auth/verify', storedToken);
         
         if (response.success && response.data?.user) {
+          console.log('✅ Token válido, usuario autenticado:', response.data.user.username);
           setUser(response.data.user);
           setToken(storedToken);
         } else {
-          // Token inválido o respuesta no exitosa, limpiar
-          console.log('🔐 Token inválido o respuesta no exitosa:', response.message);
+          // Token inválido o respuesta no exitosa, limpiar silenciosamente
+          console.log('⚠️ Token inválido o expirado, limpiando datos de autenticación');
           localStorage.removeItem('token');
           setToken(null);
           setUser(null);
         }
       } catch (error) {
-        console.error('❌ Error al verificar autenticación:', error);
+        // Error 401 es normal cuando el token está expirado, no es un error crítico
+        if (error && typeof error === 'object' && 'status' in error && error.status === 401) {
+          console.log('⚠️ Token expirado, limpiando datos de autenticación');
+        } else {
+          console.error('❌ Error inesperado al verificar autenticación:', error);
+        }
         
-        // Limpiar datos de autenticación en caso de error
+        // Limpiar datos de autenticación en caso de cualquier error
         localStorage.removeItem('token');
         setToken(null);
         setUser(null);
         
-        // Solo redirigir si no estamos en login y no es un error de red
+        // Solo redirigir si no estamos en login y es un error de red (no 401)
         if (typeof window !== 'undefined' && 
             !window.location.pathname.includes('/login') &&
-            error && typeof error === 'object' && 'status' in error && error.status === 401) {
-          console.log('🔄 Error 401, redirigiendo a login...');
+            error && typeof error === 'object' && 'status' in error && error.status !== 401) {
+          console.log('🔄 Error de red, redirigiendo a login...');
           window.location.href = '/login';
         }
       } finally {
@@ -118,6 +140,68 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const register = useCallback(async (userData: RegisterData) => {
+    try {
+      const response = await apiClient.post('/api/auth/register', userData);
+      
+      if (response.success && response.data) {
+        return {
+          success: true,
+          message: response.message || 'Usuario registrado exitosamente',
+        };
+      } else {
+        return {
+          success: false,
+          message: response.message || response.error || 'Error al registrar usuario',
+        };
+      }
+    } catch (error: any) {
+      console.error('Error en registro:', error);
+      return {
+        success: false,
+        message: error?.message || 'Error de conexión con el servidor. Verifica tu conexión a internet.',
+      };
+    }
+  }, []);
+
+  const forgotPassword = useCallback(async (identifier: string) => {
+    try {
+      // Determinar si es email o username
+      const isEmail = identifier.includes('@');
+      const body = isEmail ? { email: identifier } : { username: identifier };
+      
+      const response = await apiClient.post('/api/auth/forgot-password', body);
+      
+      return {
+        success: response.success || false,
+        message: response.message || 'Error al procesar la solicitud',
+      };
+    } catch (error: any) {
+      console.error('Error en forgotPassword:', error);
+      return {
+        success: false,
+        message: 'Error de conexión con el servidor. Verifica tu conexión a internet.',
+      };
+    }
+  }, []);
+
+  const resetPassword = useCallback(async (token: string, newPassword: string) => {
+    try {
+      const response = await apiClient.post('/api/auth/reset-password', { token, newPassword });
+      
+      return {
+        success: response.success || false,
+        message: response.message || 'Error al resetear la contraseña',
+      };
+    } catch (error: any) {
+      console.error('Error en resetPassword:', error);
+      return {
+        success: false,
+        message: error?.message || 'Error de conexión con el servidor. Verifica tu conexión a internet.',
+      };
+    }
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       // 🚀 Limpiar estado INMEDIATAMENTE antes de hacer la llamada
@@ -153,10 +237,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token,
       loading,
       login,
+      register,
+      forgotPassword,
+      resetPassword,
       logout,
       isAuthenticated: !!user && !!token,
     }),
-    [user, token, loading, login, logout]
+    [user, token, loading, login, register, forgotPassword, resetPassword, logout]
   );
 
   return (

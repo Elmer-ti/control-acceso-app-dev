@@ -172,3 +172,4 @@ async function probarSincronizacionCorta() {
 
 // Ejecutar la prueba
 probarSincronizacionCorta().catch(console.error);
+

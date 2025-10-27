@@ -45,12 +45,12 @@ function SidebarItem({
         onClick={handleClick}
         sx={{
           borderRadius: 1,
-          py: 1.5,
+          py: 1,
           px: 2,
-          mb: 0.5,
+          mb: 0.25,
           bgcolor: isCurrentActive ? 'primary.main' : 'transparent',
           color: isCurrentActive ? 'white' : 'text.primary',
-          minHeight: 48,
+          minHeight: 44,
           touchAction: 'manipulation',
           
           // Animaciones de hover

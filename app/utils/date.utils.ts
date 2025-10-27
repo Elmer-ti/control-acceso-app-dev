@@ -19,14 +19,15 @@ export const getLocalDateString = (date: Date): string => {
 };
 
 /**
- * Obtiene la hora en formato HH:MM en zona horaria local
+ * Obtiene la hora en formato HH:MM:SS en zona horaria local
  * @param date - Fecha a convertir
- * @returns String en formato HH:MM
+ * @returns String en formato HH:MM:SS
  */
 export const getLocalTimeString = (date: Date): string => {
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}`;
+  const seconds = String(date.getSeconds()).padStart(2, '0');
+  return `${hours}:${minutes}:${seconds}`;
 };
 
 /**
@@ -64,7 +65,7 @@ export const parseEntradasalidaDate = (fechaString: string): { fecha: string; ho
     // Esto evita que fechas del 21 se conviertan al 22 por diferencias de zona horaria
     const isoString = date.toISOString();
     const fecha = isoString.split('T')[0]; // YYYY-MM-DD
-    const hora = isoString.split('T')[1].split('.')[0].substring(0, 5); // HH:MM
+    const hora = isoString.split('T')[1].split('.')[0]; // HH:MM:SS
     
     console.log(`🔍 parseEntradasalidaDate: ${fechaString} -> fecha: ${fecha}, hora: ${hora}`);
     

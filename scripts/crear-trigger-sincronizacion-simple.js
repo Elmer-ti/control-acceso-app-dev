@@ -169,3 +169,4 @@ async function crearTriggerSincronizacion() {
 
 // Ejecutar creación del trigger
 crearTriggerSincronizacion().catch(console.error);
+

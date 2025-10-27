@@ -17,7 +17,7 @@ export interface Visita {
   fecha_visita: string;
   hora_entrada?: string;
   hora_salida?: string;
-  estado: 'activa' | 'completada' | 'cancelada';
+  estado: 'activa' | 'completada';
   observaciones?: string;
   foto_visitante?: string;
   vehiculo_placa?: string;

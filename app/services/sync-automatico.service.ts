@@ -173,7 +173,7 @@ class SyncAutomaticoService {
               telefono_visitante: '',
               fecha_visita: fechaVisita,
               hora_entrada: horaEntrada,
-              estado: registro.i_o === 'ENTRADA' ? 'programada' : 'completada',
+              estado: registro.i_o === 'ENTRADA' ? 'activa' : 'completada',
               observaciones: `Sincronizado automáticamente desde entradasalida - ID: ${registro.id} - Tipo: ${registro.i_o} - Fecha original: ${registro.fecha}`,
               created_at: new Date().toISOString(),
               updated_at: new Date().toISOString()

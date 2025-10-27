@@ -48,3 +48,4 @@ Para encontrar documentación específica:
 - Mantener consistencia en el formato
 - Incluir ejemplos de código cuando sea relevante
 
+

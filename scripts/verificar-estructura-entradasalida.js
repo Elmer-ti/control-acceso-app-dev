@@ -98,3 +98,4 @@ async function verificarEstructuraEntradasalida() {
 
 // Ejecutar verificación
 verificarEstructuraEntradasalida().catch(console.error);
+

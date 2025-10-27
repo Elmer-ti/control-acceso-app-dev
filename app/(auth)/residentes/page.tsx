@@ -1,6 +1,6 @@
 'use client';
-import { Search as SearchIcon, Email as EmailIcon, Home as HomeIcon, CheckCircle as CheckCircleIcon, Apartment as ApartmentIcon, Phone as PhoneIcon, Edit as EditIcon, Delete as DeleteIcon, Refresh as RefreshIcon, FirstPage as FirstPageIcon, LastPage as LastPageIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from '@mui/icons-material';
-import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Avatar, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem, Pagination } from '@mui/material';
+import { Search as SearchIcon, Email as EmailIcon, Home as HomeIcon, CheckCircle as CheckCircleIcon, Apartment as ApartmentIcon, Phone as PhoneIcon, Edit as EditIcon, Delete as DeleteIcon, FirstPage as FirstPageIcon, LastPage as LastPageIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from '@mui/icons-material';
+import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Avatar, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem, Pagination, Switch } from '@mui/material';
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 
 import { useAuth } from '@/app/context/AuthContext';
@@ -13,6 +13,7 @@ function ResidentesPage() {
   const { token } = useAuth();
   const { showToast } = useToast();
   const [residentes, setResidentes] = useState<Residente[]>([]);
+  const [allResidentes, setAllResidentes] = useState<Residente[]>([]); // Para las estadísticas
   const [loading, setLoading] = useState(false); // 🚀 OPTIMIZACIÓN: Iniciar en false
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 500); // 🚀 Optimización: Debounce
@@ -57,7 +58,13 @@ function ResidentesPage() {
       console.log('📊 Respuesta de residentes:', response);
       if (response.success && response.data) {
         console.log('✅ Datos de residentes recibidos:', response.data);
-        setResidentes(Array.isArray(response.data.data) ? response.data.data : []);
+        const data = Array.isArray(response.data.data) ? response.data.data : [];
+        setResidentes(data);
+        
+        // Actualizar allResidentes si no hay búsqueda activa (se cargan todos)
+        if (!searchTerm) {
+          setAllResidentes(data);
+        }
       } else {
         console.log('❌ Error en respuesta de residentes:', response.error);
         setResidentes([]); // 🚀 OPTIMIZACIÓN: Asegurar array vacío si no hay datos
@@ -75,16 +82,25 @@ function ResidentesPage() {
   useEffect(() => {
     if (token) {
       setInitialLoad(true);
-      loadResidentes();
+      // Primero cargar todos los residentes para las estadísticas
+      loadResidentes('');
     }
   }, [token]);
 
   // 🚀 OPTIMIZACIÓN: Búsqueda con debounce
   useEffect(() => {
     if (initialLoad && debouncedSearch !== undefined) {
-      loadResidentes(debouncedSearch);
+      // Si hay búsqueda, filtrar. Si no, mostrar todos desde allResidentes
+      if (debouncedSearch !== '') {
+        loadResidentes(debouncedSearch);
+      } else {
+        // Restaurar todos los residentes cuando se borra la búsqueda
+        if (allResidentes.length > 0) {
+          setResidentes(allResidentes);
+        }
+      }
     }
-  }, [debouncedSearch, initialLoad]);
+  }, [debouncedSearch, initialLoad, allResidentes.length, loadResidentes]);
 
 
 
@@ -203,6 +219,36 @@ function ResidentesPage() {
     }
   };
 
+  const handleStatusChange = async (id: number, estado: 'activo' | 'inactivo') => {
+    if (!token) return;
+
+    try {
+      // Actualización optimista
+      setResidentes(prev => prev.map(residente => 
+        residente.id === id ? { ...residente, estado } : residente
+      ));
+
+      const response = await residentesService.changeStatus(id, estado, token);
+      
+      if (response.success) {
+        showToast(`Residente ${estado} exitosamente`, 'success');
+      } else {
+        // Revertir cambio en caso de error
+        setResidentes(prev => prev.map(residente => 
+          residente.id === id ? { ...residente, estado: estado === 'activo' ? 'inactivo' : 'activo' } : residente
+        ));
+        showToast(response.error || 'Error al cambiar estado', 'error');
+      }
+    } catch (error) {
+      console.error('Error cambiando estado:', error);
+      // Revertir cambio en caso de error
+      setResidentes(prev => prev.map(residente => 
+        residente.id === id ? { ...residente, estado: estado === 'activo' ? 'inactivo' : 'activo' } : residente
+      ));
+      showToast('Error al cambiar estado del residente', 'error');
+    }
+  };
+
   const handleNextPage = () => {
     if (currentPage < totalPages) {
       setCurrentPage(currentPage + 1);
@@ -211,11 +257,11 @@ function ResidentesPage() {
 
   // 🚀 Optimización: useMemo para stats
   const stats = useMemo(() => ({
-    total: residentes.length,
-    activos: residentes.filter(r => r.estado === 'activo').length,
-    propietarios: residentes.filter(r => r.tipo_residente === 'propietario').length,
-    arrendatarios: residentes.filter(r => r.tipo_residente === 'arrendatario').length,
-  }), [residentes]);
+    total: allResidentes.filter(r => r.estado === 'activo').length,
+    activos: allResidentes.filter(r => r.estado === 'activo').length,
+    propietarios: allResidentes.filter(r => r.tipo_residente === 'propietario' && r.estado === 'activo').length,
+    arrendatarios: allResidentes.filter(r => r.tipo_residente === 'arrendatario' && r.estado === 'activo').length,
+  }), [allResidentes]);
 
   return (
     <Box sx={{ 
@@ -230,13 +276,31 @@ function ResidentesPage() {
           {/* Stats Cards */}
       <Box sx={{ 
         display: 'grid', 
-        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, 
-        gap: { xs: 1.5, sm: 2 }, 
-        mb: { xs: 2, sm: 2.5 } 
+        gridTemplateColumns: { 
+          xs: '1fr', 
+          sm: 'repeat(2, 1fr)', 
+          md: 'repeat(4, 1fr)' 
+        }, 
+        gap: { xs: 1, sm: 1.5, md: 2 }, 
+        mb: { xs: 1.5, sm: 2 },
+        px: { xs: 0.5, sm: 0 },
       }}>
-        <Card sx={{ p: { xs: 2, sm: 3 } }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box>
+        <Card sx={{ 
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
+          boxShadow: 2,
+          transition: 'all 0.2s ease',
+          '&:hover': {
+            boxShadow: 4,
+          },
+        }}>
+          <Box sx={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center',
+            gap: 2
+          }}>
+            <Box sx={{ flex: 1 }}>
               <Typography 
                 variant="body2" 
                 color="text.secondary" 
@@ -250,31 +314,38 @@ function ResidentesPage() {
               <Typography 
                 variant="h4" 
                 sx={{ 
-                  fontWeight: 'bold', 
-                  mb: 0.5,
-                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                  fontWeight: 'bold',
+                  fontSize: { xs: '1.5rem', sm: '2rem' }
                 }}
               >
                 {stats.total}
               </Typography>
             </Box>
             <Box sx={{ 
-              width: { xs: 48, sm: 56 }, 
-              height: { xs: 48, sm: 56 }, 
+              width: 48, 
+              height: 48, 
               borderRadius: 2, 
               bgcolor: 'rgba(25, 118, 210, 0.1)', 
               display: 'flex', 
               alignItems: 'center', 
-              justifyContent: 'center' 
+              justifyContent: 'center'
             }}>
-              <HomeIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'primary.main' }} />
+              <HomeIcon sx={{ fontSize: 24, color: 'primary.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: { xs: 2, sm: 3 } }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box>
+        <Card sx={{ 
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
+          boxShadow: 2,
+          transition: 'all 0.2s ease',
+          '&:hover': {
+            boxShadow: 4,
+          },
+        }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
+            <Box sx={{ flex: 1 }}>
               <Typography 
                 variant="body2" 
                 color="text.secondary" 
@@ -298,22 +369,30 @@ function ResidentesPage() {
               </Typography>
             </Box>
             <Box sx={{ 
-              width: { xs: 48, sm: 56 }, 
-              height: { xs: 48, sm: 56 }, 
+              width: 48, 
+              height: 48, 
               borderRadius: 2, 
               bgcolor: 'rgba(76, 175, 80, 0.1)', 
               display: 'flex', 
               alignItems: 'center', 
-              justifyContent: 'center' 
+              justifyContent: 'center'
             }}>
-              <CheckCircleIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'success.main' }} />
+              <CheckCircleIcon sx={{ fontSize: 24, color: 'success.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: { xs: 2, sm: 3 } }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box>
+        <Card sx={{ 
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
+          boxShadow: 2,
+          transition: 'all 0.2s ease',
+          '&:hover': {
+            boxShadow: 4,
+          },
+        }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
+            <Box sx={{ flex: 1 }}>
               <Typography 
                 variant="body2" 
                 color="text.secondary" 
@@ -345,14 +424,22 @@ function ResidentesPage() {
               alignItems: 'center', 
               justifyContent: 'center' 
             }}>
-              <HomeIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'info.main' }} />
+              <HomeIcon sx={{ fontSize: 24, color: 'info.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: { xs: 2, sm: 3 } }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box>
+        <Card sx={{ 
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
+          boxShadow: 2,
+          transition: 'all 0.2s ease',
+          '&:hover': {
+            boxShadow: 4,
+          },
+        }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
+            <Box sx={{ flex: 1 }}>
               <Typography 
                 variant="body2" 
                 color="text.secondary" 
@@ -366,28 +453,28 @@ function ResidentesPage() {
               <Typography 
                 variant="h4" 
                 sx={{ 
-                  fontWeight: 'bold', 
-                  mb: 0.5, 
-                  color: 'warning.main',
-                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                  fontWeight: 'bold',
+                  fontSize: { xs: '1.5rem', sm: '2rem' },
+                  color: 'warning.main'
                 }}
               >
                 {stats.arrendatarios}
               </Typography>
             </Box>
             <Box sx={{ 
-              width: { xs: 48, sm: 56 }, 
-              height: { xs: 48, sm: 56 }, 
+              width: 48, 
+              height: 48, 
               borderRadius: 2, 
               bgcolor: 'rgba(255, 152, 0, 0.1)', 
               display: 'flex', 
               alignItems: 'center', 
-              justifyContent: 'center' 
+              justifyContent: 'center'
             }}>
-              <ApartmentIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'warning.main' }} />
+              <ApartmentIcon sx={{ fontSize: 24, color: 'warning.main' }} />
             </Box>
           </Box>
         </Card>
+
       </Box>
 
       {/* Search and Actions */}
@@ -418,31 +505,6 @@ function ResidentesPage() {
               ),
             }}
           />
-          <Tooltip title="Actualizar lista">
-            <IconButton
-              onClick={() => loadResidentes()}
-              disabled={loading}
-              sx={{ 
-                bgcolor: 'primary.main',
-                color: 'white',
-                '&:hover': {
-                  bgcolor: 'primary.dark',
-                },
-                '&:disabled': {
-                  bgcolor: 'action.disabled',
-                  color: 'action.disabled',
-                }
-              }}
-            >
-              <RefreshIcon sx={{ 
-                animation: loading ? 'spin 1s linear infinite' : 'none',
-                '@keyframes spin': {
-                  '0%': { transform: 'rotate(0deg)' },
-                  '100%': { transform: 'rotate(360deg)' }
-                }
-              }} />
-            </IconButton>
-          </Tooltip>
         </Box>
       </Paper>
 
@@ -566,44 +628,38 @@ function ResidentesPage() {
                     <Chip
                       label={residente.tipo_residente === 'propietario' ? 'Propietario' : 
                              residente.tipo_residente === 'arrendatario' ? 'Arrendatario' : 
-                             residente.tipo_residente === 'invitado' ? 'Invitado' : 
                              residente.tipo_residente || 'Residente'}
                       size="small"
                       color={residente.tipo_residente === 'propietario' ? 'primary' : 
-                             residente.tipo_residente === 'arrendatario' ? 'secondary' : 
-                             residente.tipo_residente === 'invitado' ? 'warning' : 'default'}
+                             residente.tipo_residente === 'arrendatario' ? 'secondary' : 'default'}
                       variant="outlined"
                     />
                   </TableCell>
                   <TableCell>
-                    <Chip
-                      label={residente.estado === 'activo' ? 'Activo' : 'Inactivo'}
+                    <Switch
+                      checked={residente.estado === 'activo'}
+                      onChange={(e) => handleStatusChange(residente.id!, e.target.checked ? 'activo' : 'inactivo')}
+                      color="success"
                       size="small"
-                      color={residente.estado === 'activo' ? 'success' : 'default'}
-                      sx={{ 
-                        minWidth: 'fit-content',
-                        '& .MuiChip-label': {
-                          whiteSpace: 'nowrap',
-                          overflow: 'visible'
-                        }
-                      }}
                     />
                   </TableCell>
                   <TableCell align="center">
-                    <Tooltip title="Editar">
-                      <IconButton size="small" color="primary" onClick={() => handleEdit(residente)}>
-                        <EditIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Eliminar">
-                      <IconButton 
-                        size="small" 
-                        color="error"
-                        onClick={() => handleDelete(residente.id!)}
-                      >
-                        <DeleteIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
+                    <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center', alignItems: 'center' }}>
+                      <Tooltip title="Editar">
+                        <IconButton size="small" color="primary" onClick={() => handleEdit(residente)}>
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Eliminar">
+                        <IconButton 
+                          size="small" 
+                          color="error"
+                          onClick={() => handleDelete(residente.id!)}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))
@@ -862,7 +918,6 @@ function ResidentesPage() {
               >
                 <MenuItem value="propietario">Propietario</MenuItem>
                 <MenuItem value="arrendatario">Arrendatario</MenuItem>
-                <MenuItem value="invitado">Invitado</MenuItem>
               </Select>
             </FormControl>
             <FormControl fullWidth>
@@ -875,7 +930,6 @@ function ResidentesPage() {
               >
                 <MenuItem value="activo">Activo</MenuItem>
                 <MenuItem value="inactivo">Inactivo</MenuItem>
-                <MenuItem value="suspendido">Suspendido</MenuItem>
               </Select>
             </FormControl>
             <TextField

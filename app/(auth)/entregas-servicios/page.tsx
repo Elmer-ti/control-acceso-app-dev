@@ -1,6 +1,6 @@
 'use client';
-import { Search as SearchIcon, MeetingRoom as MeetingRoomIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, ExitToApp as ExitToAppIcon, Refresh as RefreshIcon, Edit as EditIcon, Visibility as VisibilityIcon, FirstPage as FirstPageIcon, LastPage as LastPageIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from '@mui/icons-material';
-import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Select, MenuItem, FormControl, InputLabel, Dialog, DialogTitle, DialogContent, DialogActions, Alert, AlertTitle, Pagination } from '@mui/material';
+import { Search as SearchIcon, MeetingRoom as MeetingRoomIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, ExitToApp as ExitToAppIcon, Edit as EditIcon, Visibility as VisibilityIcon, FirstPage as FirstPageIcon, LastPage as LastPageIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from '@mui/icons-material';
+import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Select, MenuItem, FormControl, InputLabel, Dialog, DialogTitle, DialogContent, DialogActions, Alert, AlertTitle, Pagination, Checkbox, FormControlLabel, Avatar } from '@mui/material';
 import { useEffect, useState, useCallback, useMemo, memo } from 'react';
 
 import { useAuth } from '@/app/context/AuthContext';
@@ -14,7 +14,8 @@ import TableSkeleton from '@/app/components/common/TableSkeleton';
 function EntregasServiciosPage() {
   const { token } = useAuth();
   const { showToast } = useToast();
-  const [entregas, setEntregas] = useState<EntregaServicio[]>([]);
+  const [allEntregas, setAllEntregas] = useState<EntregaServicio[]>([]); // Todas las entregas para stats
+  const [entregas, setEntregas] = useState<EntregaServicio[]>([]); // Entregas filtradas para la tabla
   const [loading, setLoading] = useState(false); // 🚀 OPTIMIZACIÓN: Iniciar en false
   const [showForm, setShowForm] = useState(false);
   const [selectedEntrega, setSelectedEntrega] = useState<EntregaServicio | null>(null);
@@ -40,7 +41,9 @@ function EntregasServiciosPage() {
     ubicacion_destino: '',
     email: '',
     telefono: '',
-    placa: '',
+    vehiculo_placa: '',
+    vehiculo_modelo: '',
+    vehiculo_color: '',
     motivo_entrega: '',
     observaciones: '',
     requiere_autorizacion: false,
@@ -54,41 +57,57 @@ function EntregasServiciosPage() {
     hora_salida: '',
   });
   
-  // 🚀 Optimización: useMemo para stats
+  // 🚀 Optimización: useMemo para stats (usar allEntregas para que no cambien al filtrar)
   const stats = useMemo(() => ({
-    total: entregas.length,
-    activas: entregas.filter(e => e.estado === 'activa').length,
-    completadas: entregas.filter(e => e.estado === 'completada').length,
-    canceladas: entregas.filter(e => e.estado === 'cancelada').length,
-  }), [entregas]);
+    total: allEntregas.length,
+    activas: allEntregas.filter(e => e.estado === 'activa').length,
+    completadas: allEntregas.filter(e => e.estado === 'completada').length,
+  }), [allEntregas]);
 
-  // 🚀 OPTIMIZACIÓN: useCallback para evitar re-creación
-  const loadEntregas = useCallback(async (searchTerm = '') => {
+  // 🚀 OPTIMIZACIÓN: useCallback para cargar TODAS las entregas (sin filtro)
+  const loadEntregas = useCallback(async () => {
     if (!token) return;
 
     try {
       setLoading(true);
-      console.log('🔍 Cargando entregas y servicios...', { token: !!token, search: searchTerm });
+      console.log('🔍 Cargando todas las entregas y servicios...', { token: !!token });
       
-      // Cargar todos los datos sin paginación del servidor
-      const response = await entregasServiciosService.getAll(token, 1, 1000, searchTerm);
+      // Cargar TODOS los datos sin filtro ni paginación del servidor
+      const response = await entregasServiciosService.getAll(token, 1, 1000, '');
       
       console.log('📊 Respuesta de entregas:', response);
       if (response.success && response.data?.data) {
         console.log('✅ Datos de entregas recibidos:', response.data.data);
-        setEntregas(Array.isArray(response.data.data) ? response.data.data : []);
+        const data = Array.isArray(response.data.data) ? response.data.data : [];
+        setAllEntregas(data); // Todas las entregas para estadísticas
       } else {
         console.log('❌ Error en respuesta de entregas:', response.error);
-        setEntregas([]); // 🚀 OPTIMIZACIÓN: Asegurar array vacío si no hay datos
+        setAllEntregas([]); // 🚀 OPTIMIZACIÓN: Asegurar array vacío si no hay datos
       }
     } catch (error) {
       console.error('❌ Error al cargar entregas y servicios:', error);
       showToast('Error al cargar entregas y servicios', 'error');
-      setEntregas([]); // 🚀 OPTIMIZACIÓN: Limpiar datos en caso de error
+      setAllEntregas([]); // 🚀 OPTIMIZACIÓN: Limpiar datos en caso de error
     } finally {
       setLoading(false);
     }
   }, [token, showToast]);
+  
+  // 🚀 Filtrar entregas localmente basándose en el término de búsqueda
+  const filteredEntregas = useMemo(() => {
+    if (!debouncedSearch) {
+      return allEntregas;
+    }
+    
+    const searchLower = debouncedSearch.toLowerCase();
+    return allEntregas.filter(entrega => {
+      const nombreMatch = entrega.nombre_completo?.toLowerCase().includes(searchLower);
+      const documentoMatch = entrega.documento?.toLowerCase().includes(searchLower);
+      const empresaMatch = entrega.empresa?.toLowerCase().includes(searchLower);
+      
+      return nombreMatch || documentoMatch || empresaMatch;
+    });
+  }, [allEntregas, debouncedSearch]);
 
   // 🚀 OPTIMIZACIÓN: Carga automática al montar el componente
   useEffect(() => {
@@ -97,14 +116,11 @@ function EntregasServiciosPage() {
       loadEntregas();
     }
   }, [token]); // Solo token como dependencia
-
-  // 🚀 OPTIMIZACIÓN: Búsqueda con debounce
+  
+  // Actualizar entregas filtradas cuando cambie el término de búsqueda
   useEffect(() => {
-    console.log('🔄 useEffect búsqueda - token:', !!token, 'debouncedSearch:', debouncedSearch);
-    if (token && debouncedSearch !== undefined) {
-      loadEntregas(debouncedSearch);
-    }
-  }, [debouncedSearch, token]); // Solo cuando cambia la búsqueda
+    setEntregas(filteredEntregas);
+  }, [filteredEntregas]);
 
   const handleVerObservaciones = (observaciones: string) => {
     setObservacionesSeleccionadas(observaciones);
@@ -122,7 +138,9 @@ function EntregasServiciosPage() {
       ubicacion_destino: '',
       email: '',
       telefono: '',
-      placa: '',
+      vehiculo_placa: '',
+      vehiculo_modelo: '',
+      vehiculo_color: '',
       motivo_entrega: '',
       observaciones: '',
       requiere_autorizacion: false,
@@ -156,14 +174,16 @@ function EntregasServiciosPage() {
       ubicacion_destino: entrega.ubicacion_destino || entrega.destino_torre || '',
       email: entrega.email || '',
       telefono: entrega.telefono || '',
-      placa: entrega.vehiculo_placa || '',
-      motivo_entrega: entrega.motivo_entrega || '', // Usar motivo_entrega
+      vehiculo_placa: entrega.vehiculo_placa || '',
+      vehiculo_modelo: entrega.vehiculo_modelo || '',
+      vehiculo_color: entrega.vehiculo_color || '',
+      motivo_entrega: entrega.motivo_visita || entrega.motivo_entrega || '', // Mapeo correcto desde BD
       observaciones: entrega.observaciones || '',
       requiere_autorizacion: entrega.requiere_autorizacion || false,
       tipo_autorizacion: entrega.tipo_autorizacion || '',
       nombre_autoriza: entrega.nombre_autoriza || entrega.autorizado_por || '',
       ingreso_vehiculo: entrega.ingreso_vehiculo || false,
-      tipo_entrega: entrega.tipo_entrega || '', // Usar tipo_entrega
+      tipo_entrega: entrega.tipo_visita || entrega.tipo_entrega || '', // Mapeo correcto desde BD
       requiere_equipamiento: entrega.requiere_equipamiento || false,
       estado: entrega.estado || 'activa',
       fecha_salida: entrega.fecha_salida || '',
@@ -217,9 +237,9 @@ function EntregasServiciosPage() {
         destino_apartamento: '', // Campo adicional de la BD
         email: formData.email,
         telefono: formData.telefono,
-        vehiculo_placa: formData.placa,
-        vehiculo_modelo: '', // Campo adicional de la BD
-        vehiculo_color: '', // Campo adicional de la BD
+        vehiculo_placa: formData.vehiculo_placa,
+        vehiculo_modelo: formData.vehiculo_modelo,
+        vehiculo_color: formData.vehiculo_color,
         motivo_visita: formData.motivo_entrega, // Campo correcto en la BD
         tipo_visita: formData.tipo_entrega, // Campo correcto en la BD
         observaciones: formData.observaciones,
@@ -245,7 +265,7 @@ function EntregasServiciosPage() {
         } : {
           // NUEVA ENTREGA: usar fecha/hora actual en zona horaria local
           fecha_entrada: new Date().toISOString().split('T')[0], // YYYY-MM-DD en zona horaria local
-          hora_entrada: new Date().toTimeString().split(' ')[0].substring(0, 5) // HH:MM en zona horaria local
+          hora_entrada: new Date().toTimeString().split(' ')[0].split('.')[0] // HH:MM:SS en zona horaria local
         })
       };
 
@@ -280,7 +300,7 @@ function EntregasServiciosPage() {
         setShowForm(false);
         setSelectedEntrega(null);
         setShowResetAlert(false);
-        loadEntregas(debouncedSearch); // Usar el término de búsqueda actual
+        loadEntregas(); // Recargar todas las entregas
         showToast(selectedEntrega ? 'Entrega/servicio actualizado exitosamente' : 'Entrega/servicio registrado exitosamente', 'success');
         
         // Invalidar caché del dashboard
@@ -308,7 +328,7 @@ function EntregasServiciosPage() {
       if (response.success) {
         setShowConfirmDialog(false);
         setEntregaToExit(null);
-        loadEntregas(debouncedSearch); // Usar el término de búsqueda actual
+        loadEntregas(); // Recargar todas las entregas
         showToast('Salida registrada exitosamente', 'success');
         
         // Invalidar caché del dashboard
@@ -370,16 +390,31 @@ function EntregasServiciosPage() {
   return (
     <Box sx={{ px: { xs: 0, sm: 1 }, py: { xs: 0.5, sm: 1 } }}>
 
-      {/* Stats Cards */}
+      {/* Stats Cards - Homologadas con módulo Usuarios */}
       <Box sx={{ 
         display: 'grid', 
-        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, 
-        gap: { xs: 1.5, sm: 2 }, 
-        mb: { xs: 2, sm: 2.5 } 
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' }, 
+        gap: { xs: 1, sm: 1.5, md: 2 }, 
+        mb: { xs: 1.5, sm: 2 },
+        px: { xs: 0.5, sm: 0 }
       }}>
-        <Card sx={{ p: { xs: 2, sm: 3 } }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box>
+        {/* Total de Entregas y Servicios */}
+        <Card sx={{ 
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
+          boxShadow: 2,
+          transition: 'all 0.2s ease',
+          '&:hover': {
+            boxShadow: 4,
+          },
+        }}>
+          <Box sx={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center',
+            gap: 2
+          }}>
+            <Box sx={{ flex: 1 }}>
               <Typography 
                 variant="body2" 
                 color="text.secondary" 
@@ -393,72 +428,131 @@ function EntregasServiciosPage() {
               <Typography 
                 variant="h4" 
                 sx={{ 
-                  fontWeight: 'bold', 
-                  mb: 0.5,
-                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
+                  fontWeight: 'bold',
+                  fontSize: { xs: '1.5rem', sm: '2rem' }
                 }}
               >
-                {stats.total}
+                {stats.total.toLocaleString()}
               </Typography>
             </Box>
             <Box sx={{ 
-              width: { xs: 48, sm: 56 }, 
-              height: { xs: 48, sm: 56 }, 
+              width: 48, 
+              height: 48, 
               borderRadius: 2, 
               bgcolor: 'rgba(25, 118, 210, 0.1)', 
               display: 'flex', 
               alignItems: 'center', 
-              justifyContent: 'center' 
+              justifyContent: 'center'
             }}>
-              <MeetingRoomIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'primary.main' }} />
+              <MeetingRoomIcon sx={{ fontSize: 24, color: 'primary.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: 3 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        {/* Entregas y Servicios Activos */}
+        <Card sx={{ 
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
+          boxShadow: 2,
+          transition: 'all 0.2s ease',
+          '&:hover': {
+            boxShadow: 4,
+          },
+        }}>
+          <Box sx={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center',
+            gap: 2
+          }}>
+            <Box sx={{ flex: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Entregas y Servicios Activos
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5, color: 'success.main' }}>
-                {stats.activas}
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5, 
+                  color: 'success.main',
+                  fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2rem', lg: '2.125rem' },
+                  lineHeight: 1.2
+                }}
+              >
+                {stats.activas.toLocaleString()}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(76, 175, 80, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <CheckCircleIcon sx={{ fontSize: 32, color: 'success.main' }} />
+            <Box sx={{ 
+              width: 48, 
+              height: 48, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(76, 175, 80, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center'
+            }}>
+              <CheckCircleIcon sx={{ fontSize: 24, color: 'success.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: 3 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        {/* Entregas y Servicios Completados */}
+        <Card sx={{ 
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
+          boxShadow: 2,
+          transition: 'all 0.2s ease',
+          '&:hover': {
+            boxShadow: 4,
+          },
+        }}>
+          <Box sx={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center',
+            gap: 2
+          }}>
+            <Box sx={{ flex: 1 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                }}
+              >
                 Entregas y Servicios Completados
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5, color: 'warning.main' }}>
-                {stats.completadas}
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 0.5, 
+                  color: 'warning.main',
+                  fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2rem', lg: '2.125rem' },
+                  lineHeight: 1.2
+                }}
+              >
+                {stats.completadas.toLocaleString()}
               </Typography>
             </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(255, 152, 0, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <LoginIcon sx={{ fontSize: 32, color: 'warning.main' }} />
-            </Box>
-          </Box>
-        </Card>
-
-        <Card sx={{ p: 3 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                Entregas y Servicios Cancelados
-              </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 0.5, color: 'error.main' }}>
-                {stats.canceladas}
-              </Typography>
-            </Box>
-            <Box sx={{ width: 56, height: 56, borderRadius: 2, bgcolor: 'rgba(244, 67, 54, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <CancelIcon sx={{ fontSize: 32, color: 'error.main' }} />
+            <Box sx={{ 
+              width: 48, 
+              height: 48, 
+              borderRadius: 2, 
+              bgcolor: 'rgba(255, 152, 0, 0.1)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center'
+            }}>
+              <LoginIcon sx={{ fontSize: 24, color: 'warning.main' }} />
             </Box>
           </Box>
         </Card>
@@ -502,33 +596,8 @@ function EntregasServiciosPage() {
               minWidth: { xs: '100%', sm: 'auto' }
             }}
           >
-            NUEVA ENTREGA/SERVICIO
+            Nueva Entrega/Servicio
           </Button>
-          <Tooltip title="Actualizar lista">
-            <IconButton
-              onClick={() => loadEntregas(debouncedSearch)}
-              disabled={loading}
-              sx={{ 
-                bgcolor: 'primary.main',
-                color: 'white',
-                '&:hover': {
-                  bgcolor: 'primary.dark',
-                },
-                '&:disabled': {
-                  bgcolor: 'action.disabled',
-                  color: 'action.disabled',
-                }
-              }}
-            >
-              <RefreshIcon sx={{ 
-                animation: loading ? 'spin 1s linear infinite' : 'none',
-                '@keyframes spin': {
-                  '0%': { transform: 'rotate(0deg)' },
-                  '100%': { transform: 'rotate(360deg)' }
-                }
-              }} />
-            </IconButton>
-          </Tooltip>
         </Box>
       </Paper>
 
@@ -618,9 +687,31 @@ function EntregasServiciosPage() {
                   }}
                 >
                   <TableCell>
-                    <Typography variant="body2" sx={{ fontWeight: 'medium', lineHeight: 1.4 }}>
-                      {entrega.nombre_completo}
-                    </Typography>
+                    <Box sx={{ 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      gap: 2 
+                    }}>
+                      <Avatar sx={{ 
+                        bgcolor: 'primary.main',
+                        width: 40, 
+                        height: 40 
+                      }}>
+                        {(() => {
+                          // Extraer iniciales del nombre_completo
+                          const nombreCompleto = entrega.nombre_completo || '';
+                          const partes = nombreCompleto.trim().split(' ');
+                          const primeraLetra = partes[0]?.charAt(0).toUpperCase() || '';
+                          const segundaLetra = partes[1]?.charAt(0).toUpperCase() || partes[0]?.charAt(1).toUpperCase() || '';
+                          return `${primeraLetra}${segundaLetra}`;
+                        })()}
+                      </Avatar>
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 'medium', lineHeight: 1.4 }}>
+                          {entrega.nombre_completo}
+                        </Typography>
+                      </Box>
+                    </Box>
                   </TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -648,9 +739,23 @@ function EntregasServiciosPage() {
                             {entrega.vehiculo_modelo}
                           </Typography>
                         )}
+                        {entrega.vehiculo_color && (
+                          <Typography variant="caption" color="text.secondary">
+                            {entrega.vehiculo_color}
+                          </Typography>
+                        )}
                       </Box>
                     ) : (
-                      <Typography variant="body2" color="text.secondary">-</Typography>
+                      <Typography 
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ 
+                          lineHeight: 1.4,
+                          fontStyle: 'italic'
+                        }}
+                      >
+                        Sin vehículo
+                      </Typography>
                     )}
                   </TableCell>
                   <TableCell>
@@ -671,8 +776,7 @@ function EntregasServiciosPage() {
                       label={entrega.estado}
                       size="small"
                       color={
-                        entrega.estado === 'activa' ? 'success' :
-                        entrega.estado === 'completada' ? 'default' : 'error'
+                        entrega.estado === 'activa' ? 'success' : 'default'
                       }
                     />
                   </TableCell>
@@ -747,19 +851,6 @@ function EntregasServiciosPage() {
                                 sx={{ minWidth: 32, minHeight: 32 }}
                               >
                                 <CheckCircleIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          );
-                        } else if (estado === 'cancelada') {
-                          return (
-                            <Tooltip title="Cancelada">
-                              <IconButton 
-                                size="small" 
-                                color="default"
-                                disabled
-                                sx={{ minWidth: 32, minHeight: 32 }}
-                              >
-                                <CancelIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
                           );
@@ -963,12 +1054,6 @@ function EntregasServiciosPage() {
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               />
-              <TextField
-                fullWidth
-                label="Placa"
-                value={formData.placa}
-                onChange={(e) => setFormData({ ...formData, placa: e.target.value })}
-              />
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <input
                   type="checkbox"
@@ -1056,7 +1141,6 @@ function EntregasServiciosPage() {
                 >
                   <MenuItem value="activa">Activa</MenuItem>
                   <MenuItem value="completada">Completada</MenuItem>
-                  <MenuItem value="cancelada">Cancelada</MenuItem>
                 </Select>
               </FormControl>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -1067,6 +1151,53 @@ function EntregasServiciosPage() {
                 />
                 <Typography variant="body2">Ingreso con vehículo</Typography>
               </Box>
+              
+              {/* Campos de vehículo - Solo se muestran si ingreso_vehiculo es true */}
+              {formData.ingreso_vehiculo && (
+                <Box sx={{ 
+                  display: 'grid', 
+                  gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, 
+                  gap: { xs: 1.5, sm: 2 }, 
+                  mt: { xs: 1, sm: 1.5 },
+                  mb: { xs: 1.5, sm: 2 },
+                  p: { xs: 1.5, sm: 2 },
+                  bgcolor: 'grey.50',
+                  borderRadius: 1,
+                  border: '1px solid',
+                  borderColor: 'grey.200'
+                }}>
+                  <TextField
+                    fullWidth
+                    label="Placa del Vehículo *"
+                    value={formData.vehiculo_placa}
+                    onChange={(e) => setFormData({ ...formData, vehiculo_placa: e.target.value })}
+                    placeholder="Ej: ABC123"
+                    required
+                    error={!formData.vehiculo_placa}
+                    helperText={!formData.vehiculo_placa ? 'Campo obligatorio' : ''}
+                  />
+                  <TextField
+                    fullWidth
+                    label="Modelo del Vehículo *"
+                    value={formData.vehiculo_modelo}
+                    onChange={(e) => setFormData({ ...formData, vehiculo_modelo: e.target.value })}
+                    placeholder="Ej: Toyota Corolla"
+                    required
+                    error={!formData.vehiculo_modelo}
+                    helperText={!formData.vehiculo_modelo ? 'Campo obligatorio' : ''}
+                  />
+                  <TextField
+                    fullWidth
+                    label="Color del Vehículo *"
+                    value={formData.vehiculo_color}
+                    onChange={(e) => setFormData({ ...formData, vehiculo_color: e.target.value })}
+                    placeholder="Ej: Blanco"
+                    required
+                    error={!formData.vehiculo_color}
+                    helperText={!formData.vehiculo_color ? 'Campo obligatorio' : ''}
+                  />
+                </Box>
+              )}
               <FormControl fullWidth>
                 <InputLabel>Tipo de Visita</InputLabel>
                 <Select
@@ -1113,7 +1244,7 @@ function EntregasServiciosPage() {
               order: { xs: 2, sm: 1 }
             }}
           >
-            CANCELAR
+            Cancelar
           </Button>
           {(() => {
             const isDisabled = !formData.nombre?.trim() || 
@@ -1149,7 +1280,7 @@ function EntregasServiciosPage() {
                   order: { xs: 1, sm: 2 }
                 }}
               >
-                {selectedEntrega ? 'ACTUALIZAR ENTREGA/SERVICIO' : 'REGISTRAR ENTREGA/SERVICIO'}
+                {selectedEntrega ? 'Actualizar Entrega/Servicio' : 'Registrar Entrega/Servicio'}
               </Button>
             );
           })()}
@@ -1179,7 +1310,7 @@ function EntregasServiciosPage() {
         }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
             <ExitToAppIcon />
-            Confirmar Registro de Salida
+            Confirmar Registro De Salida
           </Box>
         </DialogTitle>
         

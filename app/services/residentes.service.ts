@@ -75,10 +75,10 @@ export const residentesService = {
   },
 
   /**
-   * Eliminar residente
+   * Cambiar estado de residente
    */
-  async delete(id: number, token: string) {
-    return apiClient.delete(`/api/residentes/${id}`, token);
+  async changeStatus(id: number, estado: 'activo' | 'inactivo', token: string) {
+    return apiClient.put<Residente>(`/api/residentes/${id}/status`, { estado }, token);
   },
 
   /**

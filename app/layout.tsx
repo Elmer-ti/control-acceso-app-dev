@@ -10,8 +10,8 @@ import theme from './lib/theme';
 // import './lib/sync-initializer'; // Inicializar servicio de sincronización automática - Movido a middleware
 
 export const metadata: Metadata = {
-  title: "ControlAcceso V2 - Sistema de Control de Acceso",
-  description: "Sistema de Control de Acceso desarrollado con Next.js 15 + Supabase",
+  title: "AccessHub - Sistema de Gestión de Accesos",
+  description: "AccessHub es un sistema integral de gestión de accesos desarrollado con Next.js 15 + Supabase",
 };
 
 export default function RootLayout({

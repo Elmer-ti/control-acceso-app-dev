@@ -109,3 +109,4 @@
 - ✅ **Interfaz limpia** - Solo la tabla de visitas
 - ✅ **Notificaciones toast** - Aparecen cuando hay cambios
 - ✅ **Experiencia profesional** - Interfaz minimalista
+

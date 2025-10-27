@@ -174,3 +174,4 @@ async function probarTriggerFinal() {
 
 // Ejecutar la prueba
 probarTriggerFinal().catch(console.error);
+

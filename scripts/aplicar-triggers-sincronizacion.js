@@ -310,3 +310,4 @@ async function aplicarTriggersSincronizacion() {
 
 // Ejecutar aplicación
 aplicarTriggersSincronizacion().catch(console.error);
+

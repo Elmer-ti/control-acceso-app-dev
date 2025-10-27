@@ -8,10 +8,6 @@ import {
   Card, 
   Paper, 
   TextField, 
-  Select, 
-  MenuItem, 
-  FormControl, 
-  InputLabel, 
   Table, 
   TableBody, 
   TableCell, 
@@ -24,29 +20,21 @@ import {
   Avatar, 
   InputAdornment, 
   Pagination,
-  useTheme,
-  useMediaQuery
+  Switch
 } from '@mui/material';
 import { 
   Search as SearchIcon, 
   People as PeopleIcon, 
   CheckCircle as CheckCircleIcon, 
   Cancel as CancelIcon, 
-  Block as BlockIcon, 
   Add as AddIcon, 
   Edit as EditIcon, 
-  ToggleOn as ToggleOnIcon, 
-  ToggleOff as ToggleOffIcon, 
-  Delete as DeleteIcon, 
-  Refresh as RefreshIcon 
+  Delete as DeleteIcon
 } from '@mui/icons-material';
 import { useAuth } from '@/app/context/AuthContext';
-import { useToast } from '@/app/components/common/Toast';
 import { useDebounce } from '@/app/lib/hooks/useDebounce';
-import { useRealtimeSync } from '@/app/lib/hooks/useRealtimeSync';
 import { useErrorHandler } from '@/app/lib/hooks/useErrorHandler';
 import { supabaseUsersService, SupabaseUser, UserFilters } from '@/app/services/supabase-users.service';
-import SyncStatus from '@/app/components/common/SyncStatus';
 import TableSkeleton from '@/app/components/common/TableSkeleton';
 import LoadDataButton from '@/app/components/common/LoadDataButton';
 
@@ -60,14 +48,8 @@ interface UsuariosTableProps {
 
 function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange, refreshTrigger }: UsuariosTableProps) {
   const { token } = useAuth();
-  const { showToast } = useToast();
   const { handleApiError } = useErrorHandler();
   
-  // 📱 MEDIA QUERIES PARA RESPONSIVIDAD AVANZADA
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const isTablet = useMediaQuery(theme.breakpoints.between('sm', 'md'));
-  const isDesktop = useMediaQuery(theme.breakpoints.up('lg'));
   
   // Estados principales
   const [usuarios, setUsuarios] = useState<SupabaseUser[]>([]);
@@ -77,49 +59,20 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
   
   // Estados de filtros y paginación
   const [search, setSearch] = useState('');
-  const [rolFilter, setRolFilter] = useState<number | ''>('');
-  const [estadoFilter, setEstadoFilter] = useState<string>('');
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
   const [totalPages, setTotalPages] = useState(0);
   const [total, setTotal] = useState(0);
   
   // Estados de datos auxiliares
-  const [roles, setRoles] = useState<any[]>([]);
   const [stats, setStats] = useState({
     total: 0,
     activos: 0,
-    inactivos: 0,
-    bloqueados: 0
+    inactivos: 0
   });
   
   // Debounce para búsqueda
   const debouncedSearch = useDebounce(search, 500);
-  
-  // Configurar tiempo real
-  const realtimeSync = useRealtimeSync({
-    enabled: initialLoad,
-    onDataChange: (payload) => {
-      console.log('Cambio en tiempo real:', payload);
-      loadUsers();
-      
-      if (payload.eventType === 'INSERT') {
-        showToast('Nuevo usuario agregado', 'info');
-      } else if (payload.eventType === 'UPDATE') {
-        showToast('Usuario actualizado', 'info');
-      } else if (payload.eventType === 'DELETE') {
-        showToast('Usuario eliminado', 'info');
-      }
-    },
-    onConnectionChange: (connected) => {
-      if (connected) {
-        showToast('Sincronización en tiempo real activada', 'success');
-      }
-    },
-    onError: (error) => {
-      handleApiError(error, 'sincronización en tiempo real');
-    }
-  });
   
   const loadUsers = useCallback(async () => {
     if (!token) return;
@@ -130,8 +83,6 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
       
       const filters: UserFilters = {
         search: debouncedSearch,
-        rol_id: rolFilter || undefined,
-        estado: estadoFilter || undefined,
         page,
         limit,
         sortBy: 'created_at',
@@ -144,17 +95,6 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
         setUsuarios(response.data.data);
         setTotal(response.data.total);
         setTotalPages(response.data.totalPages);
-        
-        // Calcular estadísticas
-        const statsData = response.data.data.reduce((acc, user) => {
-          acc.total++;
-          if (user.estado === 'activo') acc.activos++;
-          else if (user.estado === 'inactivo') acc.inactivos++;
-          else if (user.estado === 'bloqueado') acc.bloqueados++;
-          return acc;
-        }, { total: 0, activos: 0, inactivos: 0, bloqueados: 0 });
-        
-        setStats(statsData);
       } else {
         setUsuarios([]);
         handleApiError(response.error, 'cargar usuarios');
@@ -165,32 +105,30 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
     } finally {
       setLoading(false);
     }
-  }, [token, debouncedSearch, rolFilter, estadoFilter, page, limit, handleApiError]);
+  }, [token, debouncedSearch, page, limit, handleApiError]);
   
+  const loadStats = useCallback(async () => {
+    if (!token) return;
+    
+    try {
+      const statsResponse = await supabaseUsersService.getUserStatusStats();
+      if (statsResponse.success && statsResponse.data) {
+        setStats(statsResponse.data);
+      }
+    } catch (error) {
+      console.error('Error cargando estadísticas:', error);
+    }
+  }, [token]);
+
   const loadInitialData = async () => {
     try {
       setLoading(true);
       
-      // Cargar roles y perfiles en paralelo
-      const [rolesResponse, perfilesResponse] = await Promise.all([
-        supabaseUsersService.getRoles(),
-        supabaseUsersService.getPerfiles()
+      // Cargar estadísticas y usuarios
+      await Promise.all([
+        loadStats(),
+        loadUsers()
       ]);
-      
-      if (rolesResponse.success) {
-        setRoles(rolesResponse.data || []);
-      } else {
-        handleApiError(rolesResponse.error, 'cargar roles');
-      }
-      
-      if (perfilesResponse.success) {
-        // setPerfiles(perfilesResponse.data || []);
-      } else {
-        handleApiError(perfilesResponse.error, 'cargar perfiles');      
-      }
-      
-      // Cargar usuarios
-      await loadUsers();
       
     } catch (error) {
       handleApiError(error, 'cargar datos iniciales');
@@ -210,10 +148,10 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
   // Recargar cuando cambien los filtros
   useEffect(() => {
     if (initialLoad && !isOptimisticUpdate) {
-      console.log('useEffect filtros ejecutándose:', { debouncedSearch, rolFilter, estadoFilter, page });
+      console.log('useEffect filtros ejecutándose:', { debouncedSearch, page });
       loadUsers();
     }
-  }, [debouncedSearch, rolFilter, estadoFilter, page, isOptimisticUpdate]);
+  }, [debouncedSearch, page, isOptimisticUpdate]);
 
   // Recargar cuando cambie el refreshTrigger (solo para casos no optimistas)
   useEffect(() => {
@@ -223,11 +161,6 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
     }
   }, [refreshTrigger, initialLoad]);
   
-  const handleRefresh = () => {
-    loadUsers();
-    showToast('Datos actualizados', 'info');
-  };
-  
   const handlePageChange = (_event: React.ChangeEvent<unknown>, value: number) => {
     setPage(value);
   };
@@ -235,23 +168,6 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(event.target.value);
     setPage(1); // Reset a primera página
-  };
-  
-  const handleRolFilterChange = (event: any) => {
-    setRolFilter(event.target.value);
-    setPage(1);
-  };
-  
-  const handleEstadoFilterChange = (event: any) => {
-    setEstadoFilter(event.target.value);
-    setPage(1);
-  };
-  
-  const clearFilters = () => {
-    setSearch('');
-    setRolFilter('');
-    setEstadoFilter('');
-    setPage(1);
   };
   
   // Memoizar estadísticas para evitar recálculos
@@ -265,65 +181,35 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
         gridTemplateColumns: { 
           xs: '1fr', 
           sm: 'repeat(2, 1fr)', 
-          md: 'repeat(2, 1fr)', 
-          lg: 'repeat(4, 1fr)' 
+          md: 'repeat(3, 1fr)' 
         }, 
-        gap: { xs: 1, sm: 1.5, md: 2, lg: 3 }, 
-        mb: { xs: 1.5, sm: 2, md: 2.5 },
-        // 📱 OPTIMIZACIONES MOBILE AVANZADAS
+        gap: { xs: 1, sm: 1.5, md: 2 }, 
+        mb: { xs: 1.5, sm: 2 },
         px: { xs: 0.5, sm: 0 },
-        // Optimizaciones específicas por dispositivo
-        ...(isMobile && {
-          gap: 0.75,
-          mb: 1,
-        }),
-        ...(isTablet && {
-          gap: 1.5,
-          mb: 2,
-        }),
-        ...(isDesktop && {
-          gap: 3,
-          mb: 2.5,
-        }),
       }}>
         {/* Total de Usuarios */}
         <Card sx={{ 
-          height: '100%',
-          minHeight: { xs: 100, sm: 120, md: 140 },
-          borderRadius: { xs: 1, sm: 1.5 },
-          boxShadow: { xs: '0 2px 8px rgba(0,0,0,0.1)', sm: '0 4px 12px rgba(0,0,0,0.15)' },
-          transition: 'all 0.3s ease',
-          cursor: 'pointer',
-          p: { xs: 1.5, sm: 2, md: 3 },
-          // Optimizaciones para mobile
-          ...(isMobile && {
-            minHeight: 100,
-            height: 'auto',
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.8) 100%)',
-            backdropFilter: 'blur(16px)',
-            border: '1px solid rgba(255, 255, 255, 0.3)',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
-          }),
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
+          boxShadow: 2,
+          transition: 'all 0.2s ease',
           '&:hover': {
-            transform: { xs: 'none', sm: 'translateY(-4px)' },
-            boxShadow: { xs: '0 4px 16px rgba(0,0,0,0.15)', sm: '0 8px 24px rgba(0,0,0,0.2)' },
+            boxShadow: 4,
           },
         }}>
           <Box sx={{ 
             display: 'flex', 
             justifyContent: 'space-between', 
-            alignItems: 'flex-start',
-            flexDirection: { xs: 'column', sm: 'row' },
-            gap: { xs: 1, sm: 0 }
+            alignItems: 'center',
+            gap: 2
           }}>
             <Box sx={{ flex: 1 }}>
               <Typography 
                 variant="body2" 
                 color="text.secondary" 
                 sx={{ 
-                  mb: { xs: 0.5, sm: 1 },
-                  fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
-                  fontWeight: { xs: 500, sm: 400 }
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
                 }}
               >
                 Total de Usuarios
@@ -331,68 +217,50 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
               <Typography 
                 variant="h4" 
                 sx={{ 
-                  fontWeight: 'bold', 
-                  mb: 0.5,
-                  fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2rem', lg: '2.125rem' },
-                  lineHeight: 1.2
+                  fontWeight: 'bold',
+                  fontSize: { xs: '1.5rem', sm: '2rem' }
                 }}
               >
                 {memoizedStats.total.toLocaleString()}
               </Typography>
             </Box>
             <Box sx={{ 
-              width: { xs: 40, sm: 48, md: 56 }, 
-              height: { xs: 40, sm: 48, md: 56 }, 
+              width: 48, 
+              height: 48, 
               borderRadius: 2, 
               bgcolor: 'rgba(25, 118, 210, 0.1)', 
               display: 'flex', 
               alignItems: 'center', 
-              justifyContent: 'center',
-              alignSelf: { xs: 'flex-end', sm: 'auto' }
+              justifyContent: 'center'
             }}>
-              <PeopleIcon sx={{ fontSize: { xs: 20, sm: 24, md: 32 }, color: 'primary.main' }} />
+              <PeopleIcon sx={{ fontSize: 24, color: 'primary.main' }} />
             </Box>
           </Box>
         </Card>
 
         {/* Usuarios Activos */}
         <Card sx={{ 
-          height: '100%',
-          minHeight: { xs: 100, sm: 120, md: 140 },
-          borderRadius: { xs: 1, sm: 1.5 },
-          boxShadow: { xs: '0 2px 8px rgba(0,0,0,0.1)', sm: '0 4px 12px rgba(0,0,0,0.15)' },
-          transition: 'all 0.3s ease',
-          cursor: 'pointer',
-          p: { xs: 1.5, sm: 2, md: 3 },
-          // Optimizaciones para mobile
-          ...(isMobile && {
-            minHeight: 100,
-            height: 'auto',
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.8) 100%)',
-            backdropFilter: 'blur(16px)',
-            border: '1px solid rgba(255, 255, 255, 0.3)',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
-          }),
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
+          boxShadow: 2,
+          transition: 'all 0.2s ease',
           '&:hover': {
-            transform: { xs: 'none', sm: 'translateY(-4px)' },
-            boxShadow: { xs: '0 4px 16px rgba(0,0,0,0.15)', sm: '0 8px 24px rgba(0,0,0,0.2)' },
+            boxShadow: 4,
           },
         }}>
           <Box sx={{ 
             display: 'flex', 
             justifyContent: 'space-between', 
-            alignItems: 'flex-start',
-            flexDirection: { xs: 'column', sm: 'row' },
-            gap: { xs: 1, sm: 0 }
+            alignItems: 'center',
+            gap: 2
           }}>
             <Box sx={{ flex: 1 }}>
               <Typography 
                 variant="body2" 
                 color="text.secondary" 
                 sx={{ 
-                  mb: { xs: 0.5, sm: 1 },
-                  fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
-                  fontWeight: { xs: 500, sm: 400 }
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
                 }}
               >
                 Usuarios Activos
@@ -411,58 +279,42 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
               </Typography>
             </Box>
             <Box sx={{ 
-              width: { xs: 40, sm: 48, md: 56 }, 
-              height: { xs: 40, sm: 48, md: 56 }, 
+              width: 48, 
+              height: 48, 
               borderRadius: 2, 
               bgcolor: 'rgba(76, 175, 80, 0.1)', 
               display: 'flex', 
               alignItems: 'center', 
-              justifyContent: 'center',
-              alignSelf: { xs: 'flex-end', sm: 'auto' }
+              justifyContent: 'center'
             }}>
-              <CheckCircleIcon sx={{ fontSize: { xs: 20, sm: 24, md: 32 }, color: 'success.main' }} />
+              <CheckCircleIcon sx={{ fontSize: 24, color: 'success.main' }} />
             </Box>
           </Box>
         </Card>
 
         {/* Usuarios Inactivos */}
         <Card sx={{ 
-          height: '100%',
-          minHeight: { xs: 100, sm: 120, md: 140 },
-          borderRadius: { xs: 1, sm: 1.5 },
-          boxShadow: { xs: '0 2px 8px rgba(0,0,0,0.1)', sm: '0 4px 12px rgba(0,0,0,0.15)' },
-          transition: 'all 0.3s ease',
-          cursor: 'pointer',
-          p: { xs: 1.5, sm: 2, md: 3 },
-          // Optimizaciones para mobile
-          ...(isMobile && {
-            minHeight: 100,
-            height: 'auto',
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.8) 100%)',
-            backdropFilter: 'blur(16px)',
-            border: '1px solid rgba(255, 255, 255, 0.3)',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
-          }),
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
+          boxShadow: 2,
+          transition: 'all 0.2s ease',
           '&:hover': {
-            transform: { xs: 'none', sm: 'translateY(-4px)' },
-            boxShadow: { xs: '0 4px 16px rgba(0,0,0,0.15)', sm: '0 8px 24px rgba(0,0,0,0.2)' },
+            boxShadow: 4,
           },
         }}>
           <Box sx={{ 
             display: 'flex', 
             justifyContent: 'space-between', 
-            alignItems: 'flex-start',
-            flexDirection: { xs: 'column', sm: 'row' },
-            gap: { xs: 1, sm: 0 }
+            alignItems: 'center',
+            gap: 2
           }}>
             <Box sx={{ flex: 1 }}>
               <Typography 
                 variant="body2" 
                 color="text.secondary" 
                 sx={{ 
-                  mb: { xs: 0.5, sm: 1 },
-                  fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
-                  fontWeight: { xs: 500, sm: 400 }
+                  mb: 1,
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
                 }}
               >
                 Usuarios Inactivos
@@ -481,89 +333,19 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
               </Typography>
             </Box>
             <Box sx={{ 
-              width: { xs: 40, sm: 48, md: 56 }, 
-              height: { xs: 40, sm: 48, md: 56 }, 
+              width: 48, 
+              height: 48, 
               borderRadius: 2, 
               bgcolor: 'rgba(255, 152, 0, 0.1)', 
               display: 'flex', 
               alignItems: 'center', 
-              justifyContent: 'center',
-              alignSelf: { xs: 'flex-end', sm: 'auto' }
+              justifyContent: 'center'
             }}>
-              <CancelIcon sx={{ fontSize: { xs: 20, sm: 24, md: 32 }, color: 'warning.main' }} />
+              <CancelIcon sx={{ fontSize: 24, color: 'warning.main' }} />
             </Box>
           </Box>
         </Card>
 
-        {/* Usuarios Bloqueados */}
-        <Card sx={{ 
-          height: '100%',
-          minHeight: { xs: 100, sm: 120, md: 140 },
-          borderRadius: { xs: 1, sm: 1.5 },
-          boxShadow: { xs: '0 2px 8px rgba(0,0,0,0.1)', sm: '0 4px 12px rgba(0,0,0,0.15)' },
-          transition: 'all 0.3s ease',
-          cursor: 'pointer',
-          p: { xs: 1.5, sm: 2, md: 3 },
-          // Optimizaciones para mobile
-          ...(isMobile && {
-            minHeight: 100,
-            height: 'auto',
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.8) 100%)',
-            backdropFilter: 'blur(16px)',
-            border: '1px solid rgba(255, 255, 255, 0.3)',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
-          }),
-          '&:hover': {
-            transform: { xs: 'none', sm: 'translateY(-4px)' },
-            boxShadow: { xs: '0 4px 16px rgba(0,0,0,0.15)', sm: '0 8px 24px rgba(0,0,0,0.2)' },
-          },
-        }}>
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
-            alignItems: 'flex-start',
-            flexDirection: { xs: 'column', sm: 'row' },
-            gap: { xs: 1, sm: 0 }
-          }}>
-            <Box sx={{ flex: 1 }}>
-              <Typography 
-                variant="body2" 
-                color="text.secondary" 
-                sx={{ 
-                  mb: { xs: 0.5, sm: 1 },
-                  fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
-                  fontWeight: { xs: 500, sm: 400 }
-                }}
-              >
-                Usuarios Bloqueados
-              </Typography>
-              <Typography 
-                variant="h4" 
-                sx={{ 
-                  fontWeight: 'bold', 
-                  mb: 0.5, 
-                  color: 'error.main',
-                  fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2rem', lg: '2.125rem' },
-                  lineHeight: 1.2
-                }}
-              >
-                {memoizedStats.bloqueados.toLocaleString()}
-              </Typography>
-            </Box>
-            <Box sx={{ 
-              width: { xs: 40, sm: 48, md: 56 }, 
-              height: { xs: 40, sm: 48, md: 56 }, 
-              borderRadius: 2, 
-              bgcolor: 'rgba(244, 67, 54, 0.1)', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center',
-              alignSelf: { xs: 'flex-end', sm: 'auto' }
-            }}>
-              <BlockIcon sx={{ fontSize: { xs: 20, sm: 24, md: 32 }, color: 'error.main' }} />
-            </Box>
-          </Box>
-        </Card>
       </Box>
 
       {/* Filtros y Acciones - Responsive */}
@@ -608,129 +390,20 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
             }}
           />
           
-          {/* Filtros en una fila en mobile, separados en desktop */}
-          <Box sx={{ 
-            display: 'flex', 
-            gap: { xs: 1, sm: 1.5, md: 2 },
-            flexDirection: { xs: 'row', sm: 'row' },
-            flexWrap: 'wrap',
-            width: { xs: '100%', sm: 'auto' }
-          }}>
-            <FormControl 
-              size="small" 
-              sx={{ 
-                minWidth: { xs: 'calc(50% - 4px)', sm: 120, md: 140 },
-                flex: { xs: '1 1 calc(50% - 4px)', sm: '0 0 auto' }
-              }}
-            >
-              <InputLabel sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>Rol</InputLabel>
-              <Select
-                value={rolFilter}
-                onChange={handleRolFilterChange}
-                label="Rol"
-                sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}
-              >
-                <MenuItem value="">Todos</MenuItem>
-                {roles.map((rol) => (
-                  <MenuItem key={rol.id} value={rol.id} sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
-                    {rol.nombre}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            
-            <FormControl 
-              size="small" 
-              sx={{ 
-                minWidth: { xs: 'calc(50% - 4px)', sm: 120, md: 140 },
-                flex: { xs: '1 1 calc(50% - 4px)', sm: '0 0 auto' }
-              }}
-            >
-              <InputLabel sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>Estado</InputLabel>
-              <Select
-                value={estadoFilter}
-                onChange={handleEstadoFilterChange}
-                label="Estado"
-                sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}
-              >
-                <MenuItem value="">Todos</MenuItem>
-                <MenuItem value="activo" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>Activo</MenuItem>
-                <MenuItem value="inactivo" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>Inactivo</MenuItem>
-                <MenuItem value="bloqueado" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>Bloqueado</MenuItem>
-                <MenuItem value="pendiente" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>Pendiente</MenuItem>
-              </Select>
-            </FormControl>
-            
-            <Button
-              variant="outlined"
-              onClick={clearFilters}
-              size="small"
-              sx={{ 
-                minWidth: { xs: '100%', sm: 'auto' },
-                fontSize: { xs: '0.875rem', sm: '0.875rem' },
-                height: { xs: 40, sm: 40 }
-              }}
-            >
-              Limpiar
-            </Button>
-          </Box>
-        </Box>
-        
-        {/* Botones de acción */}
-        <Box sx={{ 
-          display: 'flex', 
-          gap: { xs: 1, sm: 1.5 }, 
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          flexDirection: { xs: 'column', sm: 'row' },
-          // 📱 OPTIMIZACIONES MOBILE
-          '& > *': {
-            width: { xs: '100%', sm: 'auto' },
-            minWidth: { xs: '100%', sm: 'auto' }
-          }
-        }}>
           <Button
             variant="contained"
             startIcon={<AddIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
             onClick={onCreateUser}
             sx={{ 
               whiteSpace: 'nowrap',
+              minWidth: 'fit-content',
               fontSize: { xs: '0.875rem', sm: '0.875rem' },
               height: { xs: 44, sm: 40 },
               fontWeight: { xs: 600, sm: 500 }
             }}
           >
-            NUEVO USUARIO
+            Nuevo Usuario
           </Button>
-          
-          <Button
-            variant="outlined"
-            startIcon={<RefreshIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
-            onClick={handleRefresh}
-            disabled={loading}
-            size="small"
-            sx={{ 
-              fontSize: { xs: '0.875rem', sm: '0.875rem' },
-              height: { xs: 44, sm: 40 }
-            }}
-          >
-            Actualizar
-          </Button>
-          
-          <Box sx={{ 
-            display: 'flex', 
-            alignItems: 'center',
-            width: { xs: '100%', sm: 'auto' },
-            justifyContent: { xs: 'center', sm: 'flex-start' }
-          }}>
-            <SyncStatus
-              connected={realtimeSync.connected}
-              error={realtimeSync.error}
-              lastSync={realtimeSync.lastSync}
-              onReconnect={realtimeSync.reconnect}
-              showDetails={false}
-            />
-          </Box>
         </Box>
       </Paper>
 
@@ -796,64 +469,35 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
           >
             <Table>
               <TableHead>
-                <TableRow>
-                  <TableCell sx={{ 
-                    minWidth: { xs: 180, sm: 'auto' },
-                    width: { xs: 'auto', sm: '30%' },
-                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
-                    fontWeight: { xs: 600, sm: 500 }
-                  }}>
+                <TableRow sx={{ 
+                  bgcolor: 'grey.50',
+                  '& .MuiTableCell-head': {
+                    bgcolor: 'grey.50',
+                    fontWeight: 'bold',
+                    fontSize: '0.875rem',
+                    color: 'text.primary',
+                    borderBottom: '2px solid',
+                    borderBottomColor: 'grey.300',
+                    py: 2,
+                    px: 2
+                  }
+                }}>
+                  <TableCell sx={{ minWidth: { xs: 180, sm: 'auto' }, width: { xs: 'auto', sm: '30%' } }}>
                     Usuario
                   </TableCell>
-                  <TableCell sx={{ 
-                    minWidth: { xs: 150, sm: 'auto' },
-                    width: { xs: 'auto', sm: '25%' },
-                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
-                    fontWeight: { xs: 600, sm: 500 }
-                  }}>
+                  <TableCell sx={{ minWidth: { xs: 150, sm: 'auto' }, width: { xs: 'auto', sm: '25%' } }}>
                     Email
                   </TableCell>
-                  <TableCell sx={{ 
-                    minWidth: { xs: 100, sm: 'auto' },
-                    width: { xs: 'auto', sm: '12%' },
-                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
-                    fontWeight: { xs: 600, sm: 500 }
-                  }}>
-                    Rol
-                  </TableCell>
-                  <TableCell sx={{ 
-                    minWidth: { xs: 100, sm: 'auto' },
-                    width: { xs: 'auto', sm: '12%' },
-                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
-                    fontWeight: { xs: 600, sm: 500 }
-                  }}>
+                  <TableCell sx={{ minWidth: { xs: 120, sm: 'auto' }, width: { xs: 'auto', sm: '15%' } }}>
                     Perfil
                   </TableCell>
-                  <TableCell sx={{ 
-                    minWidth: { xs: 100, sm: 'auto' },
-                    width: { xs: 'auto', sm: '10%' },
-                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
-                    fontWeight: { xs: 600, sm: 500 }
-                  }}>
+                  <TableCell sx={{ minWidth: { xs: 100, sm: 'auto' }, width: { xs: 'auto', sm: '10%' } }}>
                     Estado
                   </TableCell>
-                  <TableCell sx={{ 
-                    minWidth: { xs: 120, sm: 'auto' },
-                    width: { xs: 'auto', sm: '9%' },
-                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
-                    fontWeight: { xs: 600, sm: 500 }
-                  }}>
+                  <TableCell sx={{ minWidth: { xs: 120, sm: 'auto' }, width: { xs: 'auto', sm: '9%' } }}>
                     Último Acceso
                   </TableCell>
-                  <TableCell 
-                    align="center"
-                    sx={{ 
-                      minWidth: { xs: 160, sm: 'auto' },
-                      width: { xs: 'auto', sm: '14%' },
-                      fontSize: { xs: '0.75rem', sm: '0.875rem' },
-                      fontWeight: { xs: 600, sm: 500 }
-                    }}
-                  >
+                  <TableCell align="center" sx={{ minWidth: { xs: 160, sm: 'auto' }, width: { xs: 'auto', sm: '14%' } }}>
                     Acciones
                   </TableCell>
                 </TableRow>
@@ -935,28 +579,12 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
                         </Typography>
                       </TableCell>
                       <TableCell sx={{ 
-                        minWidth: { xs: 100, sm: 'auto' },
-                        width: { xs: 'auto', sm: '12%' },
+                        minWidth: { xs: 120, sm: 'auto' },
+                        width: { xs: 'auto', sm: '15%' },
                         py: { xs: 1, sm: 1.5 }
                       }}>
                         <Chip
-                          label={usuario.roles?.nombre || 'Sin rol'}
-                          size="small"
-                          color="primary"
-                          variant="outlined"
-                          sx={{ 
-                            fontSize: { xs: '0.65rem', sm: '0.75rem' },
-                            height: { xs: 20, sm: 24 }
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell sx={{ 
-                        minWidth: { xs: 100, sm: 'auto' },
-                        width: { xs: 'auto', sm: '12%' },
-                        py: { xs: 1, sm: 1.5 }
-                      }}>
-                        <Chip
-                          label={usuario.perfiles?.nombre || 'Sin perfil'}
+                          label={usuario.roles?.nombre || 'Sin perfil'}
                           size="small"
                           color="secondary"
                           variant="outlined"
@@ -971,19 +599,108 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
                         width: { xs: 'auto', sm: '10%' },
                         py: { xs: 1, sm: 1.5 }
                       }}>
-                        <Chip
-                          label={usuario.estado}
-                          size="small"
-                          color={
-                            usuario.estado === 'activo' ? 'success' :
-                            usuario.estado === 'inactivo' ? 'default' :
-                            usuario.estado === 'bloqueado' ? 'error' : 'warning'
-                          }
-                          sx={{ 
-                            fontSize: { xs: '0.65rem', sm: '0.75rem' },
-                            height: { xs: 20, sm: 24 }
-                          }}
-                        />
+                        <Box sx={{ 
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          justifyContent: 'center',
+                          gap: 1
+                        }}>
+                          <Switch
+                            checked={usuario.estado === 'activo'}
+                            onChange={async () => {
+                              console.log('Switch clickeado para usuario:', usuario.id, 'estado actual:', usuario.estado);
+                              const nuevoEstado = usuario.estado === 'activo' ? 'inactivo' : 'activo';
+                              console.log('Nuevo estado a aplicar:', nuevoEstado);
+                              
+                              // Marcar como actualización optimista
+                              setIsOptimisticUpdate(true);
+                              
+                              // Actualización optimista: cambiar el estado inmediatamente en la UI
+                              setUsuarios(prevUsuarios => 
+                                prevUsuarios.map(u => 
+                                  u.id === usuario.id 
+                                    ? { ...u, estado: nuevoEstado as 'activo' | 'inactivo' }
+                                    : u
+                                )
+                              );
+                              
+                              // Actualizar estadísticas inmediatamente
+                              setStats(prevStats => {
+                                const newStats = { ...prevStats };
+                                if (usuario.estado === 'activo') {
+                                  newStats.activos--;
+                                  newStats.inactivos++;
+                                } else {
+                                  newStats.activos++;
+                                  newStats.inactivos--;
+                                }
+                                return newStats;
+                              });
+                              
+                              // Llamar al servicio en segundo plano
+                              try {
+                                await onStatusChange(usuario.id, nuevoEstado);
+                                // Resetear flag después de éxito
+                                setIsOptimisticUpdate(false);
+                              } catch (error) {
+                                // Revertir la actualización optimista si falla
+                                console.error('Error en el servicio, revirtiendo cambio:', error);
+                                setUsuarios(prevUsuarios => 
+                                  prevUsuarios.map(u => 
+                                    u.id === usuario.id 
+                                      ? { ...u, estado: usuario.estado }
+                                      : u
+                                  )
+                                );
+                                
+                                // Revertir estadísticas
+                                setStats(prevStats => {
+                                  const newStats = { ...prevStats };
+                                  if (usuario.estado === 'activo') {
+                                    newStats.activos++;
+                                    newStats.inactivos--;
+                                  } else {
+                                    newStats.activos--;
+                                    newStats.inactivos++;
+                                  }
+                                  return newStats;
+                                });
+                                // Resetear flag después de revertir
+                                setIsOptimisticUpdate(false);
+                              }
+                            }}
+                            color="success"
+                            size="small"
+                            sx={{
+                              '& .MuiSwitch-thumb': {
+                                backgroundColor: usuario.estado === 'activo' ? '#4caf50' : '#f5f5f5',
+                                boxShadow: usuario.estado === 'activo' ? '0 2px 4px rgba(76, 175, 80, 0.3)' : '0 2px 4px rgba(0, 0, 0, 0.1)',
+                              },
+                              '& .MuiSwitch-track': {
+                                backgroundColor: usuario.estado === 'activo' ? 'rgba(76, 175, 80, 0.3)' : 'rgba(0, 0, 0, 0.1)',
+                                opacity: 1,
+                              },
+                              '&:hover .MuiSwitch-thumb': {
+                                backgroundColor: usuario.estado === 'activo' ? '#45a049' : '#e0e0e0',
+                              },
+                              '&:hover .MuiSwitch-track': {
+                                backgroundColor: usuario.estado === 'activo' ? 'rgba(76, 175, 80, 0.4)' : 'rgba(0, 0, 0, 0.15)',
+                              },
+                            }}
+                          />
+                          <Typography 
+                            variant="caption" 
+                            sx={{ 
+                              fontSize: { xs: '0.65rem', sm: '0.75rem' },
+                              color: usuario.estado === 'activo' ? 'success.main' : 'text.secondary',
+                              fontWeight: usuario.estado === 'activo' ? 600 : 400,
+                              minWidth: { xs: 40, sm: 50 },
+                              textAlign: 'center'
+                            }}
+                          >
+                            {usuario.estado === 'activo' ? 'Activo' : 'Inactivo'}
+                          </Typography>
+                        </Box>
                       </TableCell>
                     <TableCell sx={{ 
                       minWidth: { xs: 120, sm: 'auto' },
@@ -1031,92 +748,6 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
                               }}
                             >
                               <EditIcon sx={{ fontSize: { xs: 14, sm: 16 } }} />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title={usuario.estado === 'activo' ? 'Desactivar usuario' : 'Activar usuario'}>
-                            <IconButton 
-                              size="small" 
-                              onClick={async () => {
-                                console.log('Toggle clickeado para usuario:', usuario.id, 'estado actual:', usuario.estado);
-                                const nuevoEstado = usuario.estado === 'activo' ? 'inactivo' : 'activo';
-                                console.log('Nuevo estado a aplicar:', nuevoEstado);
-                                
-                                // Marcar como actualización optimista
-                                setIsOptimisticUpdate(true);
-                                
-                                // Actualización optimista: cambiar el estado inmediatamente en la UI
-                                setUsuarios(prevUsuarios => 
-                                  prevUsuarios.map(u => 
-                                    u.id === usuario.id 
-                                      ? { ...u, estado: nuevoEstado as 'activo' | 'inactivo' | 'bloqueado' | 'pendiente' }
-                                      : u
-                                  )
-                                );
-                                
-                                // Actualizar estadísticas inmediatamente
-                                setStats(prevStats => {
-                                  const newStats = { ...prevStats };
-                                  if (usuario.estado === 'activo') {
-                                    newStats.activos--;
-                                    newStats.inactivos++;
-                                  } else {
-                                    newStats.activos++;
-                                    newStats.inactivos--;
-                                  }
-                                  return newStats;
-                                });
-                                
-                                // Llamar al servicio en segundo plano
-                                try {
-                                  await onStatusChange(usuario.id, nuevoEstado);
-                                  // Resetear flag después de éxito
-                                  setIsOptimisticUpdate(false);
-                                } catch (error) {
-                                  // Revertir la actualización optimista si falla
-                                  console.error('Error en el servicio, revirtiendo cambio:', error);
-                                  setUsuarios(prevUsuarios => 
-                                    prevUsuarios.map(u => 
-                                      u.id === usuario.id 
-                                        ? { ...u, estado: usuario.estado }
-                                        : u
-                                    )
-                                  );
-                                  
-                                  // Revertir estadísticas
-                                  setStats(prevStats => {
-                                    const newStats = { ...prevStats };
-                                    if (usuario.estado === 'activo') {
-                                      newStats.activos++;
-                                      newStats.inactivos--;
-                                    } else {
-                                      newStats.activos--;
-                                      newStats.inactivos++;
-                                    }
-                                    return newStats;
-                                  });
-                                  // Resetear flag después de revertir
-                                  setIsOptimisticUpdate(false);
-                                }
-                              }}
-                              sx={{
-                                color: usuario.estado === 'activo' ? 'success.main' : 'grey.400',
-                                backgroundColor: usuario.estado === 'activo' ? 'success.light' : 'grey.100',
-                                '&:hover': {
-                                  backgroundColor: usuario.estado === 'activo' ? 'success.dark' : 'grey.200',
-                                  color: usuario.estado === 'activo' ? 'success.contrastText' : 'grey.600'
-                                },
-                                transition: 'all 0.2s ease-in-out',
-                                borderRadius: '50%',
-                                width: { xs: 28, sm: 32 },
-                                height: { xs: 28, sm: 32 },
-                                minWidth: { xs: 28, sm: 32 },
-                                minHeight: { xs: 28, sm: 32 }
-                              }}
-                            >
-                              {usuario.estado === 'activo' ? 
-                                <ToggleOnIcon sx={{ fontSize: { xs: 14, sm: 16 } }} /> : 
-                                <ToggleOffIcon sx={{ fontSize: { xs: 14, sm: 16 } }} />
-                              }
                             </IconButton>
                           </Tooltip>
                           <Tooltip title="Eliminar">

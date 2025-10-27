@@ -27,8 +27,10 @@ async function fetchWithErrorHandling<T = any>(
   options?: RequestInit
 ): Promise<ApiResponse<T>> {
   try {
-    console.log('🔄 ApiClient: Iniciando petición a:', url);
-    console.log('🔄 ApiClient: Opciones:', options);
+    // Solo mostrar logs detallados en desarrollo
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🔄 ApiClient: Iniciando petición a:', url);
+    }
     
     const response = await fetch(url, {
       ...options,
@@ -38,17 +40,21 @@ async function fetchWithErrorHandling<T = any>(
       },
     });
     
-    console.log('📝 ApiClient: Respuesta recibida:', response.status, response.statusText);
+    // Solo mostrar logs detallados en desarrollo
+    if (process.env.NODE_ENV === 'development') {
+      console.log('📝 ApiClient: Respuesta recibida:', response.status, response.statusText);
+    }
 
     // Verificar si la respuesta es JSON válido
     let data;
     const contentType = response.headers.get('content-type');
-    console.log('📝 ApiClient: Content-Type:', contentType);
     
     if (contentType && contentType.includes('application/json')) {
       try {
         data = await response.json();
-        console.log('📝 ApiClient: JSON parseado exitosamente:', data);
+        if (process.env.NODE_ENV === 'development') {
+          console.log('📝 ApiClient: JSON parseado exitosamente');
+        }
       } catch (jsonError) {
         console.error('❌ ApiClient: Error parseando JSON:', jsonError);
         return {
@@ -70,7 +76,13 @@ async function fetchWithErrorHandling<T = any>(
 
     if (!response.ok) {
       console.error('❌ ApiClient: Respuesta no OK:', response.status, response.statusText);
-      console.error('❌ ApiClient: Datos de error:', data);
+      
+      // Solo mostrar datos de error si existen y no están vacíos
+      if (data && Object.keys(data).length > 0) {
+        console.error('❌ ApiClient: Datos de error:', data);
+      } else {
+        console.error('❌ ApiClient: Sin datos de error disponibles');
+      }
       
       // Manejar diferentes tipos de errores
       let errorMessage = 'Error en la petición';
@@ -80,9 +92,10 @@ async function fetchWithErrorHandling<T = any>(
         errorMessage = 'No autorizado. Por favor, inicia sesión nuevamente.';
         errorCode = 'UNAUTHORIZED';
         
-        // Solo limpiar token, no redirigir automáticamente
+        // Limpiar token del localStorage y cookies
         if (typeof window !== 'undefined') {
-          console.log('🔄 Token expirado, limpiando...');
+          console.log('🔄 Token expirado, limpiando localStorage y cookies...');
+          localStorage.removeItem('token');
           document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
         }
       } else if (response.status === 403) {
@@ -112,8 +125,10 @@ async function fetchWithErrorHandling<T = any>(
       error: data.error,
     };
     
-    console.log('📝 ApiClient: Respuesta original del servidor:', data);
-    console.log('📝 ApiClient: Respuesta procesada:', finalResponse);
+    // Solo mostrar logs detallados en desarrollo
+    if (process.env.NODE_ENV === 'development') {
+      console.log('📝 ApiClient: Respuesta procesada exitosamente');
+    }
     
     return finalResponse;
   } catch (error) {

@@ -163,3 +163,4 @@ async function sincronizarRegistrosPendientes() {
 
 // Ejecutar sincronización
 sincronizarRegistrosPendientes().catch(console.error);
+

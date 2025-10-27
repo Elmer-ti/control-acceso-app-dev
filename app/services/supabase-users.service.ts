@@ -14,7 +14,7 @@ export interface SupabaseUser {
   username: string;
   rol_id: number;
   perfil_id: number;
-  estado: 'activo' | 'inactivo' | 'bloqueado' | 'pendiente';
+  estado: 'activo' | 'inactivo';
   telefono?: string;
   direccion?: string;
   foto_perfil?: string;
@@ -64,7 +64,7 @@ export interface UpdateUserData {
   perfil_id?: number;
   telefono?: string;
   direccion?: string;
-  estado?: 'activo' | 'inactivo' | 'bloqueado' | 'pendiente';
+  estado?: 'activo' | 'inactivo';
 }
 
 export interface UserFilters {
@@ -542,7 +542,7 @@ class SupabaseUsersService {
   /**
    * Cambiar estado de usuario
    */
-  async changeUserStatus(id: number, estado: 'activo' | 'inactivo' | 'bloqueado' | 'pendiente', updatedBy?: number): Promise<SupabaseResponse<SupabaseUser>> {
+  async changeUserStatus(id: number, estado: 'activo' | 'inactivo', updatedBy?: number): Promise<SupabaseResponse<SupabaseUser>> {
     try {
       console.log('changeUserStatus - Parámetros:', { id, estado, updatedBy });
       
@@ -712,6 +712,45 @@ class SupabaseUsersService {
       };
     } catch (error) {
       console.error('Error en getUserStats:', error);
+      return {
+        success: false,
+        error: 'Error interno del servidor'
+      };
+    }
+  }
+
+  /**
+   * Obtener estadísticas completas de usuarios (total, activos, inactivos, bloqueados)
+   */
+  async getUserStatusStats(): Promise<SupabaseResponse<{ total: number; activos: number; inactivos: number }>> {
+    try {
+      const { data, error } = await this.supabase
+        .from('usuarios')
+        .select('estado')
+        .eq('is_active', true);
+
+      if (error) {
+        console.error('Error obteniendo estadísticas de usuarios:', error);
+        return {
+          success: false,
+          error: 'Error al obtener estadísticas'
+        };
+      }
+
+      // Calcular estadísticas desde los datos obtenidos
+      const statsData = (data || []).reduce((acc, user) => {
+        acc.total++;
+        if (user.estado === 'activo') acc.activos++;
+        else if (user.estado === 'inactivo') acc.inactivos++;
+        return acc;
+      }, { total: 0, activos: 0, inactivos: 0 });
+
+      return {
+        success: true,
+        data: statsData
+      };
+    } catch (error) {
+      console.error('Error en getUserStatusStats:', error);
       return {
         success: false,
         error: 'Error interno del servidor'

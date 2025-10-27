@@ -24,7 +24,6 @@ function EntregasServiciosTable({
     const colors: Record<string, 'success' | 'default' | 'error' | 'warning'> = {
       activa: 'success',
       completada: 'default',
-      cancelada: 'error',
     };
     return colors[estado] || 'default';
   };
@@ -33,7 +32,6 @@ function EntregasServiciosTable({
     const labels: Record<string, string> = {
       activa: 'Activa',
       completada: 'Completada',
-      cancelada: 'Cancelada',
     };
     return labels[estado] || estado;
   };

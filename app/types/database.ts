@@ -5,8 +5,8 @@
 
 export type Database = any; // Tipo placeholder hasta generar tipos automáticos
 
-export type EstadoUsuario = 'activo' | 'inactivo' | 'bloqueado' | 'pendiente';
-export type EstadoVisita = 'activa' | 'completada' | 'cancelada';
+export type EstadoUsuario = 'activo' | 'inactivo';
+export type EstadoVisita = 'activa' | 'completada';
 export type TipoAcceso = 'entrada' | 'salida';
 export type EstadoAcceso = 'permitido' | 'denegado' | 'pendiente';
 

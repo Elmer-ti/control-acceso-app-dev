@@ -298,3 +298,4 @@ BEGIN
     RAISE NOTICE '📈 Vista de monitoreo: vista_sincronizacion_visitas';
     RAISE NOTICE '🚀 La sincronización automática está activa';
 END $$;
+

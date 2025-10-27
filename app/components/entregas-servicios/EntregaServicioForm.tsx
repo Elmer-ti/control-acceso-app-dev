@@ -41,7 +41,7 @@ function EntregaServicioForm({ open, entrega: _entrega, onSubmit, onCancel, load
     empresa: '',
     motivo_entrega: '',
     fecha_entrada: new Date().toLocaleDateString('en-CA'), // YYYY-MM-DD en zona horaria local
-    hora_entrada: new Date().toLocaleTimeString('en-GB', { hour12: false }).substring(0, 5), // HH:MM en zona horaria local
+    hora_entrada: new Date().toTimeString().split(' ')[0].split('.')[0], // HH:MM:SS en zona horaria local
     estado: 'activa',
     vehiculo_placa: '',
     vehiculo_modelo: '',
@@ -64,7 +64,7 @@ function EntregaServicioForm({ open, entrega: _entrega, onSubmit, onCancel, load
         empresa: '',
         motivo_entrega: '',
         fecha_entrada: new Date().toLocaleDateString('en-CA'), // YYYY-MM-DD en zona horaria local
-        hora_entrada: new Date().toLocaleTimeString('en-GB', { hour12: false }).substring(0, 5), // HH:MM en zona horaria local
+        hora_entrada: new Date().toTimeString().split(' ')[0].split('.')[0], // HH:MM:SS en zona horaria local
         estado: 'activa',
         vehiculo_placa: '',
         vehiculo_modelo: '',

@@ -15,7 +15,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const { estado } = body;
 
     // Validar estado
-    const estadosValidos: EstadoUsuario[] = ['activo', 'inactivo', 'bloqueado', 'pendiente'];
+    const estadosValidos: EstadoUsuario[] = ['activo', 'inactivo'];
     if (!estadosValidos.includes(estado)) {
       return NextResponse.json(
         { success: false, message: 'Estado no válido' },

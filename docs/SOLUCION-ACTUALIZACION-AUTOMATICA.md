@@ -140,3 +140,4 @@ CREATE TRIGGER tr_sync_entradasalida_simple
 - ✅ **Experiencia profesional** - Sistema robusto y confiable
 - ✅ **Escalabilidad** - Funciona con cualquier cantidad de registros
 - ✅ **Mantenibilidad** - Código limpio y bien documentado
+

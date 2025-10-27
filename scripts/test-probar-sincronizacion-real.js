@@ -161,3 +161,4 @@ async function probarSincronizacionReal() {
 
 // Ejecutar la prueba
 probarSincronizacionReal().catch(console.error);
+

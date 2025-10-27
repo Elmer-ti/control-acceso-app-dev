@@ -174,3 +174,4 @@ async function sincronizarTodosLosRegistros() {
 
 // Ejecutar sincronización
 sincronizarTodosLosRegistros().catch(console.error);
+

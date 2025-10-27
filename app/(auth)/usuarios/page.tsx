@@ -66,7 +66,7 @@ function UsuariosPage() {
       console.log('Llamando a changeUserStatus...');
       const response = await supabaseUsersService.changeUserStatus(
         id, 
-        status as 'activo' | 'inactivo' | 'bloqueado' | 'pendiente',
+        status as 'activo' | 'inactivo',
         user?.id
       );
       

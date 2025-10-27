@@ -29,7 +29,7 @@ function VisitaForm({ open, visita, residentes, onSubmit, onCancel, loading = fa
     tipo_documento: 'CC',
     telefono_visitante: '',
     fecha_visita: new Date().toISOString().split('T')[0],
-    hora_entrada: new Date().toTimeString().split(' ')[0].substring(0, 5),
+    hora_entrada: new Date().toTimeString().split(' ')[0].split('.')[0], // HH:MM:SS
     estado: 'activa',
     observaciones: '',
     vehiculo_placa: '',
@@ -48,7 +48,7 @@ function VisitaForm({ open, visita, residentes, onSubmit, onCancel, loading = fa
         tipo_documento: 'CC',
         telefono_visitante: '',
         fecha_visita: new Date().toISOString().split('T')[0],
-        hora_entrada: new Date().toTimeString().split(' ')[0].substring(0, 5),
+        hora_entrada: new Date().toTimeString().split(' ')[0].split('.')[0], // HH:MM:SS
         estado: 'activa',
         observaciones: '',
         vehiculo_placa: '',
@@ -210,7 +210,6 @@ function VisitaForm({ open, visita, residentes, onSubmit, onCancel, loading = fa
                   >
                     <MenuItem value="activa">Activa</MenuItem>
                     <MenuItem value="completada">Completada</MenuItem>
-                    <MenuItem value="cancelada">Cancelada</MenuItem>
                   </Select>
                 </FormControl>
               </Box>

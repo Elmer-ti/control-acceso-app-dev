@@ -129,3 +129,4 @@ async function verificarDatosEntradasalida() {
 
 // Ejecutar verificación
 verificarDatosEntradasalida().catch(console.error);
+

@@ -13,13 +13,15 @@ export interface EntregaServicio {
   email?: string;
   empresa?: string;
   motivo_entrega?: string;
+  motivo_visita?: string; // Campo de la BD
   tipo_entrega?: string;
+  tipo_visita?: string; // Campo de la BD
   ubicacion_destino?: string;
   fecha_entrada: string;
   hora_entrada?: string;
   fecha_salida?: string;
   hora_salida?: string;
-  estado: 'activa' | 'completada' | 'cancelada';
+  estado: 'activa' | 'completada';
   observaciones?: string;
   foto_entregante?: string;
   vehiculo_placa?: string;
@@ -29,10 +31,10 @@ export interface EntregaServicio {
   requiere_autorizacion?: boolean;
   tipo_autorizacion?: string;
   nombre_autoriza?: string;
+  autorizado_por?: string; // Campo de la BD
   requiere_equipamiento?: boolean;
   destino_torre?: string;
   destino_apartamento?: string;
-  autorizado_por?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -99,7 +101,7 @@ export const entregasServiciosService = {
       `/api/entregas-servicios/${id}`,
       {
         fecha_salida: new Date().toISOString().split('T')[0],
-        hora_salida: new Date().toTimeString().split(' ')[0],
+        hora_salida: new Date().toTimeString().split(' ')[0].split('.')[0], // HH:MM:SS
         estado: 'completada',
       },
       token

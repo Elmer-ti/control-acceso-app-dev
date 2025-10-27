@@ -134,7 +134,7 @@ function Sidebar({ mobileOpen = false, onMobileToggle }: SidebarProps) {
                   fontSize: '1.5rem'
                 }}
               >
-                ControlAcceso
+                AccessHub
               </Typography>
             </Box>
             
@@ -164,7 +164,7 @@ function Sidebar({ mobileOpen = false, onMobileToggle }: SidebarProps) {
           p: 2,
           display: 'flex',
           flexDirection: 'column',
-          gap: 0.5,
+          gap: 0.25,
         }}>
           {menuItems.map((item) => (
             <SidebarItem
@@ -176,6 +176,52 @@ function Sidebar({ mobileOpen = false, onMobileToggle }: SidebarProps) {
               isActive={pathname === item.href}
             />
           ))}
+        </Box>
+
+        {/* Logo Elmer-TI en la parte inferior */}
+        <Box sx={{ 
+          px: 2,
+          py: 2,
+          borderTop: '1px solid',
+          borderColor: 'divider',
+          flexShrink: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+          <Box sx={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: 1,
+            opacity: 0.7,
+            transition: 'opacity 0.3s ease',
+            '&:hover': {
+              opacity: 1,
+            }
+          }}>
+            <Typography 
+              variant="body2" 
+              sx={{ 
+                color: 'text.secondary',
+                fontWeight: 500,
+                fontSize: '0.875rem',
+                letterSpacing: '0.5px',
+              }}
+            >
+              Powered by
+            </Typography>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                color: 'primary.main', 
+                fontWeight: 'bold',
+                fontSize: '1rem',
+                letterSpacing: '-0.25px',
+              }}
+            >
+              Elmer-TI
+            </Typography>
+          </Box>
         </Box>
 
       </Box>

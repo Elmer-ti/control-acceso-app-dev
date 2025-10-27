@@ -155,3 +155,4 @@ async function verificarSincronizacionEspecifica() {
 
 // Ejecutar verificación
 verificarSincronizacionEspecifica().catch(console.error);
+

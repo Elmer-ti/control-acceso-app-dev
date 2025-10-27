@@ -123,3 +123,4 @@ async function probarActualizacionFrontend() {
 
 // Ejecutar la prueba
 probarActualizacionFrontend().catch(console.error);
+

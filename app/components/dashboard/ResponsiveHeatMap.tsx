@@ -269,34 +269,15 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
 
   return (
     <Box>
-      {/* Header responsivo */}
+      {/* Control bar sin título */}
       <Box sx={{ 
         display: 'flex', 
         flexDirection: { xs: 'column', sm: 'row' },
-        justifyContent: 'space-between', 
+        justifyContent: 'flex-end', 
         alignItems: { xs: 'flex-start', sm: 'center' },
-        mb: { xs: 1.5, sm: 1.5, md: 2 },
+        mb: { xs: 1, sm: 1 },
         gap: { xs: 0.5, sm: 0 },
-        // Optimizaciones para mobile
-        ...(isMobile && {
-          mb: 1,
-          gap: 0.5,
-        }),
-        // Optimizaciones para desktop
-        ...(!isMobile && {
-          mb: 1.5,
-        }),
       }}>
-        <Typography 
-          variant="subtitle1" 
-          sx={{ 
-            fontWeight: 600, 
-            fontSize: { xs: '0.9rem', sm: '1rem' },
-            lineHeight: 1.3,
-          }}
-        >
-          {isMobile ? 'Actividad Semanal' : 'Mapa de Calor - Accesos por Bloque de Tiempo'}
-        </Typography>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
           {stats && (
             <Chip 
@@ -514,20 +495,20 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
                         borderRadius: { xs: 0.25, sm: 0.5 },
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
-                        minHeight: { xs: 28, sm: 32, md: 36 },
-                        maxHeight: { xs: 32, sm: 36, md: 40 },
+                        minHeight: { xs: 36, sm: 40, md: 45 },
+                        maxHeight: { xs: 40, sm: 45, md: 50 },
                         width: '100%',
                         // Optimizaciones para mobile
                         ...(isMobile && {
-                          minHeight: 32,
-                          maxHeight: 36,
+                          minHeight: 40,
+                          maxHeight: 45,
                           borderRadius: 0.5,
                           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
                         }),
                         // Optimizaciones para desktop
                         ...(!isMobile && {
-                          minHeight: 36,
-                          maxHeight: 40,
+                          minHeight: 45,
+                          maxHeight: 50,
                         }),
                         '&:hover': {
                           transform: { xs: 'scale(1.02)', sm: 'scale(1.05)' },

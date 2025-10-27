@@ -1,6 +1,6 @@
 'use client';
-import { Search as SearchIcon, Book as BookIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, Edit as EditIcon, ExitToApp as ExitToAppIcon, Refresh as RefreshIcon, Visibility as VisibilityIcon, FirstPage as FirstPageIcon, LastPage as LastPageIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from '@mui/icons-material';
-import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem, Checkbox, FormControlLabel, Alert, AlertTitle, Pagination } from '@mui/material';
+import { Search as SearchIcon, Book as BookIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Cancel as CancelIcon, Add as AddIcon, Edit as EditIcon, ExitToApp as ExitToAppIcon, Visibility as VisibilityIcon, FirstPage as FirstPageIcon, LastPage as LastPageIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from '@mui/icons-material';
+import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem, Checkbox, FormControlLabel, Alert, AlertTitle, Pagination, Avatar } from '@mui/material';
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 
 import { useAuth } from '@/app/context/AuthContext';
@@ -16,6 +16,7 @@ function VisitasPage() {
   const { token } = useAuth();
   const { showToast } = useToast();
   const [visitas, setVisitas] = useState<Visita[]>([]);
+  const [allVisitas, setAllVisitas] = useState<Visita[]>([]); // Para las estadísticas
   const [loading, setLoading] = useState(false); // 🚀 OPTIMIZACIÓN: Iniciar en false
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 500); // 🚀 Optimización: Debounce
@@ -27,6 +28,8 @@ function VisitasPage() {
   const [visitaToExit, setVisitaToExit] = useState<Visita | null>(null);
   const [showResetAlert, setShowResetAlert] = useState(false);
   const [residentes, setResidentes] = useState<any[]>([]);
+  const [rutsResidentes, setRutsResidentes] = useState<string[]>([]);
+  const [rutError, setRutError] = useState<string>('');
   
   // Estados de paginación
   const [currentPage, setCurrentPage] = useState(1);
@@ -41,6 +44,9 @@ function VisitasPage() {
     tipo_documento: 'RUN',
     departamento_visita: '',
     ingreso_vehiculo: false,
+    vehiculo_placa: '',
+    vehiculo_modelo: '',
+    vehiculo_color: '',
     estado: 'activa',
     observaciones: '',
     hora_entrada: '',
@@ -62,7 +68,13 @@ function VisitasPage() {
       const response = await visitasService.getAll(token, 1, 1000, searchTerm);
 
       if (response.success && response.data) {
-        setVisitas(Array.isArray(response.data) ? response.data : []);
+        const data = Array.isArray(response.data) ? response.data : [];
+        setVisitas(data);
+        
+        // Actualizar allVisitas si no hay búsqueda activa (se cargan todas)
+        if (!searchTerm) {
+          setAllVisitas(data);
+        }
       } else {
         setVisitas([]);
       }
@@ -98,20 +110,38 @@ function VisitasPage() {
         
         if (result.success && result.data && result.data.data) {
           setResidentes(result.data.data);
+          // Extraer RUTs de residentes para validación
+          const ruts = result.data.data.map((residente: any) => residente.documento).filter(Boolean);
+          setRutsResidentes(ruts);
           console.log('✅ Residentes cargados:', result.data.data);
+          console.log('✅ RUTs de residentes extraídos:', ruts);
         } else {
           console.log('❌ No hay datos de residentes');
           setResidentes([]);
+          setRutsResidentes([]);
         }
       } else {
         console.error('Error en respuesta de residentes:', response.status);
         setResidentes([]);
+        setRutsResidentes([]);
       }
     } catch (error) {
       console.error('Error al cargar residentes:', error);
       setResidentes([]);
+      setRutsResidentes([]);
     }
   }, [token]);
+
+  // Función para validar RUT en tiempo real
+  const validateRut = (rut: string) => {
+    if (rut && rutsResidentes.includes(rut)) {
+      setRutError('Este RUT pertenece a un residente registrado');
+      return false;
+    } else {
+      setRutError('');
+      return true;
+    }
+  };
 
   // 🚀 OPTIMIZACIÓN: Carga automática al montar el componente
   useEffect(() => {
@@ -193,9 +223,17 @@ function VisitasPage() {
   // 🚀 OPTIMIZACIÓN: Búsqueda con debounce
   useEffect(() => {
     if (token && debouncedSearch !== undefined) {
-      loadVisitas(debouncedSearch);
+      // Si hay búsqueda, filtrar. Si no, mostrar todas desde allVisitas
+      if (debouncedSearch !== '') {
+        loadVisitas(debouncedSearch);
+      } else {
+        // Restaurar todas las visitas cuando se borra la búsqueda
+        if (allVisitas.length > 0) {
+          setVisitas(allVisitas);
+        }
+      }
     }
-  }, [debouncedSearch, token]); // Solo cuando cambia la búsqueda
+  }, [debouncedSearch, allVisitas.length, loadVisitas]);
 
   // Lógica de paginación local
   const totalVisitas = visitas.length;
@@ -237,6 +275,7 @@ function VisitasPage() {
 
   const handleCreate = () => {
     setSelectedVisita(null);
+    setRutError(''); // Limpiar error de RUT
     setFormData({
       nombre_visitante: '',
       apellido_paterno: '',
@@ -245,6 +284,9 @@ function VisitasPage() {
       tipo_documento: 'RUN',
       departamento_visita: '',
       ingreso_vehiculo: false,
+      vehiculo_placa: '',
+      vehiculo_modelo: '',
+      vehiculo_color: '',
       estado: 'activa',
       observaciones: '',
       hora_entrada: '',
@@ -270,6 +312,7 @@ function VisitasPage() {
     });
     
     setSelectedVisita(visita);
+    setRutError(''); // Limpiar error de RUT
     setFormData({
       nombre_visitante: visita.nombre_visitante || '',
       apellido_paterno: (visita as any).apellido_paterno || '',
@@ -278,7 +321,10 @@ function VisitasPage() {
       tipo_documento: visita.tipo_documento || 'RUN',
       departamento_visita: (visita as any).departamento_visita || '',
       ingreso_vehiculo: (visita as any).ingreso_vehiculo || false,
-      estado: visita.estado || 'programada',
+      vehiculo_placa: visita.vehiculo_placa || '',
+      vehiculo_modelo: visita.vehiculo_modelo || '',
+      vehiculo_color: visita.vehiculo_color || '',
+      estado: visita.estado || 'activa',
       observaciones: visita.observaciones || '', // Mapear observaciones directamente como en entregas-servicios
       hora_entrada: visita.hora_entrada || '',
       hora_salida: visita.hora_salida || '',
@@ -314,6 +360,25 @@ function VisitasPage() {
       return;
     }
 
+    // Validación de campos de vehículo si está marcado el checkbox
+    if (formData.ingreso_vehiculo) {
+      const camposFaltantes = [];
+      if (!formData.vehiculo_placa) camposFaltantes.push('placa del vehículo');
+      if (!formData.vehiculo_modelo) camposFaltantes.push('modelo del vehículo');
+      if (!formData.vehiculo_color) camposFaltantes.push('color del vehículo');
+      
+      if (camposFaltantes.length > 0) {
+        showToast(`Por favor completa los campos de vehículo: ${camposFaltantes.join(', ')}`, 'error');
+        return;
+      }
+    }
+
+    // Validación de RUT de residente
+    if (rutsResidentes.includes(formData.documento_visitante)) {
+      showToast('Este RUT pertenece a un residente registrado. Los residentes no pueden registrarse como visitas.', 'error');
+      return;
+    }
+
     try {
       // Mapear los datos del formulario a la estructura de Visita con lógica de reset
       const visitaData: any = {
@@ -323,10 +388,13 @@ function VisitasPage() {
         apellido_materno: formData.apellido_materno,
         documento_visitante: formData.documento_visitante,
         tipo_documento: formData.tipo_documento,
-        estado: formData.estado as "activa" | "completada" | "cancelada",
+        estado: formData.estado as "activa" | "completada",
         observaciones: formData.observaciones,
         departamento_visita: formData.departamento_visita,
         ingreso_vehiculo: formData.ingreso_vehiculo,
+        vehiculo_placa: formData.vehiculo_placa,
+        vehiculo_modelo: formData.vehiculo_modelo,
+        vehiculo_color: formData.vehiculo_color,
         fecha_visita: new Date().toISOString().split('T')[0], // Fecha actual en zona horaria local
         // Manejar fechas según el tipo de operación
         ...(selectedVisita?.id ? {
@@ -343,7 +411,7 @@ function VisitasPage() {
         } : {
           // NUEVA VISITA: usar hora actual si se marca como activa
           ...(formData.estado === 'activa' ? {
-            hora_entrada: new Date().toTimeString().split(' ')[0].substring(0, 5)
+            hora_entrada: new Date().toTimeString().split(' ')[0].split('.')[0] // HH:MM:SS
           } : {})
         })
       };
@@ -452,14 +520,34 @@ function VisitasPage() {
     }
   };
 
-  // 🚀 Optimización: useMemo para stats
-  const stats = useMemo(() => ({
-    total: visitas.length,
-    activas: visitas.filter(v => v.estado === 'activa').length,
-    completadas: visitas.filter(v => v.estado === 'completada').length,
-    canceladas: visitas.filter(v => v.estado === 'cancelada').length,
-    manuales: visitas.filter(v => !v.observaciones?.includes('entradasalida')).length,
-  }), [visitas]);
+  // 🚀 Optimización: useMemo para stats con validación de coherencia
+  const stats = useMemo(() => {
+    const total = allVisitas.length;
+    const activas = allVisitas.filter(v => v.estado === 'activa').length;
+    const completadas = allVisitas.filter(v => v.estado === 'completada').length;
+    const manuales = allVisitas.filter(v => !v.observaciones?.includes('entradasalida')).length;
+    
+    // Verificar coherencia: total debe ser igual a la suma de estados
+    const sumaEstados = activas + completadas;
+    const esCoherente = total === sumaEstados;
+    const otrasEstados = total - sumaEstados; // Visitas con estados diferentes
+    
+    // Detectar visitas con estados desconocidos
+    const estadosUnicos = [...new Set(allVisitas.map(v => v.estado))];
+    const estadosConocidos = ['activa', 'completada'];
+    const estadosDesconocidos = estadosUnicos.filter(e => !estadosConocidos.includes(e));
+    
+    return {
+      total,
+      activas,
+      completadas,
+      manuales,
+      esCoherente,
+      sumaEstados,
+      otrasEstados,
+      estadosDesconocidos,
+    };
+  }, [allVisitas]);
 
   return (
     <Box sx={{ px: { xs: 0, sm: 1 }, py: { xs: 0.5, sm: 1 } }}>
@@ -467,13 +555,31 @@ function VisitasPage() {
           {/* Stats Cards */}
       <Box sx={{ 
         display: 'grid', 
-        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, 
-        gap: { xs: 1.5, sm: 2 }, 
-        mb: { xs: 2, sm: 2.5 } 
+        gridTemplateColumns: { 
+          xs: '1fr', 
+          sm: 'repeat(2, 1fr)', 
+          md: 'repeat(3, 1fr)' 
+        }, 
+        gap: { xs: 1, sm: 1.5, md: 2 }, 
+        mb: { xs: 1.5, sm: 2 },
+        px: { xs: 0.5, sm: 0 },
       }}>
-        <Card sx={{ p: { xs: 2, sm: 3 } }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box>
+        <Card sx={{ 
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
+          boxShadow: 2,
+          transition: 'all 0.2s ease',
+          '&:hover': {
+            boxShadow: 4,
+          },
+        }}>
+          <Box sx={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center',
+            gap: 2
+          }}>
+            <Box sx={{ flex: 1 }}>
               <Typography 
                 variant="body2" 
                 color="text.secondary" 
@@ -487,31 +593,54 @@ function VisitasPage() {
               <Typography 
                 variant="h4" 
                 sx={{ 
-                  fontWeight: 'bold', 
-                  mb: 0.5,
-                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
-                }}
+                fontWeight: 'bold',
+                fontSize: { xs: '1.5rem', sm: '2rem' }
+              }}
               >
                 {stats.total}
               </Typography>
+              <Typography 
+                variant="caption" 
+                color="text.secondary"
+                sx={{ 
+                  fontSize: { xs: '0.65rem', sm: '0.75rem' },
+                  display: 'block',
+                  mt: 0.5
+                }}
+              >
+                Activas: {stats.activas} • Completadas: {stats.completadas}
+              </Typography>
             </Box>
             <Box sx={{ 
-              width: { xs: 48, sm: 56 }, 
-              height: { xs: 48, sm: 56 }, 
+              width: 48, 
+              height: 48, 
               borderRadius: 2, 
               bgcolor: 'rgba(25, 118, 210, 0.1)', 
               display: 'flex', 
               alignItems: 'center', 
-              justifyContent: 'center' 
+              justifyContent: 'center'
             }}>
-              <BookIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'primary.main' }} />
+              <BookIcon sx={{ fontSize: 24, color: 'primary.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: { xs: 2, sm: 3 } }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box>
+        <Card sx={{ 
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
+          boxShadow: 2,
+          transition: 'all 0.2s ease',
+          '&:hover': {
+            boxShadow: 4,
+          },
+        }}>
+          <Box sx={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center',
+            gap: 2
+          }}>
+            <Box sx={{ flex: 1 }}>
               <Typography 
                 variant="body2" 
                 color="text.secondary" 
@@ -533,24 +662,49 @@ function VisitasPage() {
               >
                 {stats.activas}
               </Typography>
+              {stats.total > 0 && (
+                <Typography 
+                  variant="caption" 
+                  color="text.secondary"
+                  sx={{ 
+                    fontSize: { xs: '0.65rem', sm: '0.75rem' },
+                    display: 'block'
+                  }}
+                >
+                  {Math.round((stats.activas / stats.total) * 100)}% del total
+                </Typography>
+              )}
             </Box>
             <Box sx={{ 
-              width: { xs: 48, sm: 56 }, 
-              height: { xs: 48, sm: 56 }, 
+              width: 48, 
+              height: 48, 
               borderRadius: 2, 
               bgcolor: 'rgba(76, 175, 80, 0.1)', 
               display: 'flex', 
               alignItems: 'center', 
               justifyContent: 'center' 
             }}>
-              <CheckCircleIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'success.main' }} />
+              <CheckCircleIcon sx={{ fontSize: 24, color: 'success.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ p: { xs: 2, sm: 3 } }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box>
+        <Card sx={{ 
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
+          boxShadow: 2,
+          transition: 'all 0.2s ease',
+          '&:hover': {
+            boxShadow: 4,
+          },
+        }}>
+          <Box sx={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center',
+            gap: 2
+          }}>
+            <Box sx={{ flex: 1 }}>
               <Typography 
                 variant="body2" 
                 color="text.secondary" 
@@ -572,65 +726,63 @@ function VisitasPage() {
               >
                 {stats.completadas}
               </Typography>
+              {stats.total > 0 && (
+                <Typography 
+                  variant="caption" 
+                  color="text.secondary"
+                  sx={{ 
+                    fontSize: { xs: '0.65rem', sm: '0.75rem' },
+                    display: 'block'
+                  }}
+                >
+                  {Math.round((stats.completadas / stats.total) * 100)}% del total
+                </Typography>
+              )}
             </Box>
             <Box sx={{ 
-              width: { xs: 48, sm: 56 }, 
-              height: { xs: 48, sm: 56 }, 
+              width: 48, 
+              height: 48, 
               borderRadius: 2, 
               bgcolor: 'rgba(255, 152, 0, 0.1)', 
               display: 'flex', 
               alignItems: 'center', 
               justifyContent: 'center' 
             }}>
-              <LoginIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'warning.main' }} />
+              <LoginIcon sx={{ fontSize: 24, color: 'warning.main' }} />
             </Box>
           </Box>
         </Card>
-
-        <Card sx={{ p: { xs: 2, sm: 3 } }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Box>
-              <Typography 
-                variant="body2" 
-                color="text.secondary" 
-                sx={{ 
-                  mb: 1,
-                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
-                }}
-              >
-                Visitas Canceladas
-              </Typography>
-              <Typography 
-                variant="h4" 
-                sx={{ 
-                  fontWeight: 'bold', 
-                  mb: 0.5, 
-                  color: 'error.main',
-                  fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
-                }}
-              >
-                {stats.canceladas}
-              </Typography>
-            </Box>
-            <Box sx={{ 
-              width: { xs: 48, sm: 56 }, 
-              height: { xs: 48, sm: 56 }, 
-              borderRadius: 2, 
-              bgcolor: 'rgba(244, 67, 54, 0.1)', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center' 
-            }}>
-              <CancelIcon sx={{ fontSize: { xs: 24, sm: 32 }, color: 'error.main' }} />
-            </Box>
-          </Box>
-        </Card>
-
 
       </Box>
 
-
-
+      {/* Alerta de coherencia de datos */}
+      {!stats.esCoherente && (
+        <Alert 
+          severity="warning" 
+          sx={{ 
+            mb: 2, 
+            mx: { xs: 0.5, sm: 0 },
+            '& .MuiAlert-icon': {
+              fontSize: { xs: '1rem', sm: '1.25rem' }
+            }
+          }}
+        >
+          <AlertTitle sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+            Inconsistencia Detectada en los Datos
+          </AlertTitle>
+          El total de visitas ({stats.total}) no coincide con la suma de estados ({stats.sumaEstados}).
+          {stats.otrasEstados > 0 && (
+            <Box sx={{ mt: 0.5, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+              <strong>Visitas con otros estados:</strong> {stats.otrasEstados}
+            </Box>
+          )}
+          {stats.estadosDesconocidos.length > 0 && (
+            <Box sx={{ mt: 0.5, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+              <strong>Estados desconocidos detectados:</strong> {stats.estadosDesconocidos.join(', ')}
+            </Box>
+          )}
+        </Alert>
+      )}
 
       {/* Search and Actions */}
       <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: { xs: 1.5, sm: 2 } }}>
@@ -670,33 +822,8 @@ function VisitasPage() {
               minWidth: { xs: '100%', sm: 'auto' }
             }}
           >
-            NUEVA VISITA
+            Nueva Visita
           </Button>
-          <Tooltip title="Actualizar lista">
-            <IconButton
-              onClick={() => loadVisitas(debouncedSearch)}
-              disabled={loading}
-              sx={{ 
-                bgcolor: 'primary.main',
-                color: 'white',
-                '&:hover': {
-                  bgcolor: 'primary.dark',
-                },
-                '&:disabled': {
-                  bgcolor: 'action.disabled',
-                  color: 'action.disabled',
-                }
-              }}
-            >
-              <RefreshIcon sx={{ 
-                animation: loading ? 'spin 1s linear infinite' : 'none',
-                '@keyframes spin': {
-                  '0%': { transform: 'rotate(0deg)' },
-                  '100%': { transform: 'rotate(360deg)' }
-                }
-              }} />
-            </IconButton>
-          </Tooltip>
         </Box>
       </Paper>
 
@@ -749,9 +876,8 @@ function VisitasPage() {
             }}>
               <TableCell>Nombre Completo</TableCell>
               <TableCell>Tipo y Número de Documento</TableCell>
-              <TableCell>Empresa</TableCell>
               <TableCell>Vehículo</TableCell>
-              <TableCell>Fecha Entrega</TableCell>
+              <TableCell>Fecha Ingreso</TableCell>
               <TableCell>Hora Entrada</TableCell>
               <TableCell>Hora Salida</TableCell>
               <TableCell>Estado</TableCell>
@@ -762,7 +888,7 @@ function VisitasPage() {
           <TableBody>
             {currentVisitas.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} align="center" sx={{ py: 8 }}>
+                <TableCell colSpan={9} align="center" sx={{ py: 8 }}>
                   <Typography color="text.secondary" sx={{ mb: 1 }}>
                     No se encontraron visitas
                   </Typography>
@@ -786,21 +912,30 @@ function VisitasPage() {
                   }}
                 >
                   <TableCell>
-                    <Typography 
-                      variant="body2" 
-                      sx={{ 
-                        fontWeight: 'medium',
-                        lineHeight: 1.4
-                      }}
-                    >
-                      {visita.nombre_visitante}
-                    </Typography>
-                    <Typography 
-                      variant="caption" 
-                      color="text.secondary"
-                    >
-                      {visita.apellido_paterno} {visita.apellido_materno || ''}
-                    </Typography>
+                    <Box sx={{ 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      gap: 2 
+                    }}>
+                      <Avatar sx={{ 
+                        bgcolor: 'primary.main',
+                        width: 40, 
+                        height: 40 
+                      }}>
+                        {visita.nombre_visitante?.charAt(0) || ''}{visita.apellido_paterno?.charAt(0) || ''}
+                      </Avatar>
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Typography 
+                          variant="body2" 
+                          sx={{ 
+                            fontWeight: 'medium',
+                            lineHeight: 1.4
+                          }}
+                        >
+                          {visita.nombre_visitante} {visita.apellido_paterno} {visita.apellido_materno || ''}
+                        </Typography>
+                      </Box>
+                    </Box>
                   </TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -813,24 +948,34 @@ function VisitasPage() {
                     </Box>
                   </TableCell>
                   <TableCell>
-                    <Typography 
-                      variant="body2"
-                      sx={{ 
-                        lineHeight: 1.4
-                      }}
-                    >
-                      {visita.departamento_visita || 'Sin especificar'}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography 
-                      variant="body2"
-                      sx={{ 
-                        lineHeight: 1.4
-                      }}
-                    >
-                      {visita.vehiculo_placa || '-'}
-                    </Typography>
+                    {visita.vehiculo_placa ? (
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
+                          {visita.vehiculo_placa}
+                        </Typography>
+                        {visita.vehiculo_modelo && (
+                          <Typography variant="caption" color="text.secondary">
+                            {visita.vehiculo_modelo}
+                          </Typography>
+                        )}
+                        {visita.vehiculo_color && (
+                          <Typography variant="caption" color="text.secondary">
+                            {visita.vehiculo_color}
+                          </Typography>
+                        )}
+                      </Box>
+                    ) : (
+                      <Typography 
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ 
+                          lineHeight: 1.4,
+                          fontStyle: 'italic'
+                        }}
+                      >
+                        Sin vehículo
+                      </Typography>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Typography 
@@ -868,8 +1013,7 @@ function VisitasPage() {
                       size="small"
                       color={
                         visita.estado === 'activa' ? 'success' :
-                        visita.estado === 'completada' ? 'default' :
-                        visita.estado === 'cancelada' ? 'error' : 'info'
+                        visita.estado === 'completada' ? 'default' : 'info'
                       }
                       sx={{ 
                         fontSize: { xs: '0.65rem', sm: '0.75rem' },
@@ -953,19 +1097,6 @@ function VisitasPage() {
                                 sx={{ minWidth: 32, minHeight: 32 }}
                               >
                                 <CheckCircleIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          );
-                        } else if (estado === 'cancelada') {
-                          return (
-                            <Tooltip title="Cancelada">
-                              <IconButton 
-                                size="small" 
-                                color="error"
-                                disabled
-                                sx={{ minWidth: 32, minHeight: 32 }}
-                              >
-                                <CancelIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
                           );
@@ -1126,7 +1257,36 @@ function VisitasPage() {
             gap: { xs: 1.5, sm: 2 }, 
             pt: 2 
           }}>
-            {/* Columna izquierda */}
+            {/* Fila 1: Información de identificación */}
+            <FormControl fullWidth>
+              <InputLabel>Tipo de Documento *</InputLabel>
+              <Select
+                value={formData.tipo_documento}
+                onChange={(e) => setFormData({ ...formData, tipo_documento: e.target.value })}
+                label="Tipo de Documento *"
+                required
+              >
+                <MenuItem value="RUN">RUN</MenuItem>
+                <MenuItem value="DNI">DNI</MenuItem>
+                <MenuItem value="Pasaporte">Pasaporte</MenuItem>
+                <MenuItem value="Otro">Otro</MenuItem>
+              </Select>
+            </FormControl>
+            <TextField
+              fullWidth
+              label="Documento de Identidad *"
+              value={formData.documento_visitante}
+              onChange={(e) => {
+                console.log('🔍 Campo documento cambiado:', e.target.value);
+                setFormData({ ...formData, documento_visitante: e.target.value });
+                validateRut(e.target.value);
+              }}
+              required
+              error={!!rutError}
+              helperText={rutError || ''}
+            />
+            
+            {/* Fila 2: Nombre completo */}
             <TextField
               fullWidth
               label="Nombre *"
@@ -1143,44 +1303,13 @@ function VisitasPage() {
               value={formData.apellido_paterno || ''}
               onChange={(e) => setFormData({ ...formData, apellido_paterno: e.target.value })}
             />
-            <FormControl fullWidth>
-              <InputLabel>Tipo de Documento *</InputLabel>
-              <Select
-                value={formData.tipo_documento}
-                onChange={(e) => setFormData({ ...formData, tipo_documento: e.target.value })}
-                label="Tipo de Documento *"
-                required
-              >
-                <MenuItem value="RUN">RUN</MenuItem>
-                <MenuItem value="DNI">DNI</MenuItem>
-                <MenuItem value="Pasaporte">Pasaporte</MenuItem>
-                <MenuItem value="Otro">Otro</MenuItem>
-              </Select>
-            </FormControl>
             
-            {/* Columna derecha */}
+            {/* Fila 3: Información de la visita */}
             <TextField
               fullWidth
               label="Apellido Materno"
               value={formData.apellido_materno || ''}
               onChange={(e) => setFormData({ ...formData, apellido_materno: e.target.value })}
-            />
-            <TextField
-              fullWidth
-              label="Documento de Identidad *"
-              value={formData.documento_visitante}
-              onChange={(e) => {
-                console.log('🔍 Campo documento cambiado:', e.target.value);
-                setFormData({ ...formData, documento_visitante: e.target.value });
-              }}
-              required
-            />
-            <TextField
-              fullWidth
-              label="Departamento que visita *"
-              value={formData.departamento_visita || ''}
-              onChange={(e) => setFormData({ ...formData, departamento_visita: e.target.value })}
-              required
             />
             <FormControl fullWidth>
               <InputLabel>Residente que recibe la visita *</InputLabel>
@@ -1203,6 +1332,15 @@ function VisitasPage() {
                 )}
               </Select>
             </FormControl>
+            
+            {/* Fila 4: Departamento */}
+            <TextField
+              fullWidth
+              label="Departamento que visita *"
+              value={formData.departamento_visita || ''}
+              onChange={(e) => setFormData({ ...formData, departamento_visita: e.target.value })}
+              required
+            />
           </Box>
 
           {/* Checkbox para vehículo */}
@@ -1220,6 +1358,53 @@ function VisitasPage() {
               label="Ingreso con vehículo"
             />
           </Box>
+
+          {/* Campos de vehículo - Solo se muestran si ingreso_vehiculo es true */}
+          {formData.ingreso_vehiculo && (
+            <Box sx={{ 
+              display: 'grid', 
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, 
+              gap: { xs: 1.5, sm: 2 }, 
+              mt: { xs: 1, sm: 1.5 },
+              mb: { xs: 1.5, sm: 2 },
+              p: { xs: 1.5, sm: 2 },
+              bgcolor: 'grey.50',
+              borderRadius: 1,
+              border: '1px solid',
+              borderColor: 'grey.200'
+            }}>
+              <TextField
+                fullWidth
+                label="Placa del Vehículo *"
+                value={formData.vehiculo_placa}
+                onChange={(e) => setFormData({ ...formData, vehiculo_placa: e.target.value })}
+                placeholder="Ej: ABC123"
+                required
+                error={!formData.vehiculo_placa}
+                helperText={!formData.vehiculo_placa ? 'Campo obligatorio' : ''}
+              />
+              <TextField
+                fullWidth
+                label="Modelo del Vehículo *"
+                value={formData.vehiculo_modelo}
+                onChange={(e) => setFormData({ ...formData, vehiculo_modelo: e.target.value })}
+                placeholder="Ej: Toyota Corolla"
+                required
+                error={!formData.vehiculo_modelo}
+                helperText={!formData.vehiculo_modelo ? 'Campo obligatorio' : ''}
+              />
+              <TextField
+                fullWidth
+                label="Color del Vehículo *"
+                value={formData.vehiculo_color}
+                onChange={(e) => setFormData({ ...formData, vehiculo_color: e.target.value })}
+                placeholder="Ej: Blanco"
+                required
+                error={!formData.vehiculo_color}
+                helperText={!formData.vehiculo_color ? 'Campo obligatorio' : ''}
+              />
+            </Box>
+          )}
 
           {/* Campo de estado */}
           <FormControl fullWidth sx={{ mb: { xs: 1.5, sm: 2 } }}>
@@ -1248,7 +1433,6 @@ function VisitasPage() {
             >
               <MenuItem value="activa">Activa</MenuItem>
               <MenuItem value="completada">Completada</MenuItem>
-              <MenuItem value="cancelada">Cancelada</MenuItem>
             </Select>
           </FormControl>
 
@@ -1279,12 +1463,17 @@ function VisitasPage() {
               order: { xs: 2, sm: 1 }
             }}
           >
-            CANCELAR
+            Cancelar
           </Button>
           <Button 
             onClick={handleSubmit} 
             variant="contained"
-            disabled={!formData.nombre_visitante || !formData.documento_visitante}
+            disabled={
+              !formData.nombre_visitante || 
+              !formData.documento_visitante ||
+              !!rutError ||
+              (formData.ingreso_vehiculo && (!formData.vehiculo_placa || !formData.vehiculo_modelo || !formData.vehiculo_color))
+            }
             sx={{ 
               minWidth: { xs: '100%', sm: 200 }, 
               bgcolor: 'grey.600', 
@@ -1292,7 +1481,7 @@ function VisitasPage() {
               order: { xs: 1, sm: 2 }
             }}
           >
-            {selectedVisita ? 'ACTUALIZAR VISITA' : 'REGISTRAR VISITA'}
+            {selectedVisita ? 'Actualizar Visita' : 'Registrar Visita'}
           </Button>
         </DialogActions>
       </Dialog>
