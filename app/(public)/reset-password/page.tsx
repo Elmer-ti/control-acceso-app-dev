@@ -1,11 +1,11 @@
 'use client';
 import { Box, Typography, Button, Alert, Paper, CircularProgress, TextField, Container, InputAdornment } from '@mui/material';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
-import { Lock as LockIcon, LockReset as LockResetIcon, ArrowForward as ArrowForwardIcon, Security as SecurityIcon } from '@mui/icons-material';
+import { Lock as LockIcon, LockReset as LockResetIcon } from '@mui/icons-material';
 
-export default function ResetPasswordPage() {
+function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { resetPassword } = useAuth();
@@ -288,6 +288,20 @@ export default function ResetPasswordPage() {
         </Paper>
       </Container>
     </Box>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={
+      <Container maxWidth="sm" sx={{ mt: 8, mb: 4 }}>
+        <Paper elevation={3} sx={{ p: 4, textAlign: 'center' }}>
+          <CircularProgress />
+        </Paper>
+      </Container>
+    }>
+      <ResetPasswordForm />
+    </Suspense>
   );
 }
 

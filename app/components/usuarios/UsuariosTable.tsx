@@ -34,6 +34,7 @@ import {
 import { useAuth } from '@/app/context/AuthContext';
 import { useDebounce } from '@/app/lib/hooks/useDebounce';
 import { useErrorHandler } from '@/app/lib/hooks/useErrorHandler';
+import { useRealtimeUsuarios } from '@/app/hooks/useRealtimeUsuarios';
 import { supabaseUsersService, SupabaseUser, UserFilters } from '@/app/services/supabase-users.service';
 import TableSkeleton from '@/app/components/common/TableSkeleton';
 import LoadDataButton from '@/app/components/common/LoadDataButton';
@@ -41,7 +42,7 @@ import LoadDataButton from '@/app/components/common/LoadDataButton';
 interface UsuariosTableProps {
   onEditUser: (user: SupabaseUser) => void;
   onCreateUser: () => void;
-  onDeleteUser: (id: number) => void;
+  onDeleteUser: (user: SupabaseUser) => void;
   onStatusChange: (id: number, status: string) => void;
   refreshTrigger?: number;
 }
@@ -120,6 +121,55 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
     }
   }, [token]);
 
+  // Callbacks estables para evitar re-renders
+  const handleNewUser = useCallback((newUser: SupabaseUser) => {
+    console.log('✅ Nuevo usuario detectado:', newUser);
+    // Solo recargar si no hay un refreshTrigger activo (evitar doble recarga)
+    // El refreshTrigger ya maneja la recarga completa
+    if (!refreshTrigger || refreshTrigger === 0) {
+      loadUsers();
+      loadStats();
+    } else {
+      console.log('⏸️ Ignorando evento de tiempo real porque hay refreshTrigger activo');
+    }
+  }, [loadUsers, loadStats, refreshTrigger]);
+
+  const handleUserUpdate = useCallback((updatedUser: SupabaseUser) => {
+    console.log('🔄 Usuario actualizado:', updatedUser);
+    
+    // Solo actualizar si no hay una actualización optimista en curso
+    if (!isOptimisticUpdate) {
+      // Actualizar usuario en la lista local
+      setUsuarios(prevUsuarios => 
+        prevUsuarios.map(u => 
+          u.id === updatedUser.id ? { ...u, ...updatedUser } : u
+        )
+      );
+      // Recargar estadísticas
+      loadStats();
+    } else {
+      console.log('⏸️ Ignorando actualización de tiempo real durante actualización optimista');
+    }
+  }, [loadStats, isOptimisticUpdate]);
+
+  const handleUserDelete = useCallback((deletedUserId: number) => {
+    console.log('❌ Usuario eliminado:', deletedUserId);
+    // Remover usuario de la lista local
+    setUsuarios(prevUsuarios => 
+      prevUsuarios.filter(u => u.id !== deletedUserId)
+    );
+    // Recargar estadísticas
+    loadStats();
+  }, [loadStats]);
+
+  // Hook de tiempo real para usuarios
+  useRealtimeUsuarios({
+    token: token || '',
+    onNewUser: handleNewUser,
+    onUserUpdate: handleUserUpdate,
+    onUserDelete: handleUserDelete
+  });
+
   const loadInitialData = async () => {
     try {
       setLoading(true);
@@ -151,15 +201,16 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
       console.log('useEffect filtros ejecutándose:', { debouncedSearch, page });
       loadUsers();
     }
-  }, [debouncedSearch, page, isOptimisticUpdate]);
+  }, [debouncedSearch, page, initialLoad, isOptimisticUpdate, loadUsers]);
 
-  // Recargar cuando cambie el refreshTrigger (solo para casos no optimistas)
+  // Recargar cuando cambie el refreshTrigger
   useEffect(() => {
-    if (initialLoad && refreshTrigger && refreshTrigger > 0) {
-      console.log('RefreshTrigger detectado, recargando usuarios...');
+    if (refreshTrigger && refreshTrigger > 0) {
+      // Cargar tanto usuarios como estadísticas para actualizar las cards
       loadUsers();
+      loadStats();
     }
-  }, [refreshTrigger, initialLoad]);
+  }, [refreshTrigger, loadUsers, loadStats]);
   
   const handlePageChange = (_event: React.ChangeEvent<unknown>, value: number) => {
     setPage(value);
@@ -175,6 +226,7 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
   
   return (
     <Box sx={{ px: { xs: 0, sm: 1 }, py: { xs: 0.5, sm: 1 } }}>
+
       {/* Stats Cards - Responsive Grid */}
       <Box sx={{ 
         display: 'grid', 
@@ -612,7 +664,7 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
                               const nuevoEstado = usuario.estado === 'activo' ? 'inactivo' : 'activo';
                               console.log('Nuevo estado a aplicar:', nuevoEstado);
                               
-                              // Marcar como actualización optimista
+                              // Marcar como actualización optimista para evitar conflictos con tiempo real
                               setIsOptimisticUpdate(true);
                               
                               // Actualización optimista: cambiar el estado inmediatamente en la UI
@@ -640,8 +692,8 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
                               // Llamar al servicio en segundo plano
                               try {
                                 await onStatusChange(usuario.id, nuevoEstado);
-                                // Resetear flag después de éxito
-                                setIsOptimisticUpdate(false);
+                                // Resetear flag después de éxito con un pequeño delay
+                                setTimeout(() => setIsOptimisticUpdate(false), 1000);
                               } catch (error) {
                                 // Revertir la actualización optimista si falla
                                 console.error('Error en el servicio, revirtiendo cambio:', error);
@@ -754,7 +806,7 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
                             <IconButton 
                               size="small" 
                               color="error"
-                              onClick={() => onDeleteUser(usuario.id)}
+                              onClick={() => onDeleteUser(usuario)}
                               sx={{ 
                                 width: { xs: 28, sm: 32 },
                                 height: { xs: 28, sm: 32 },

@@ -48,9 +48,22 @@ body {
   padding: 0.75rem 1.5rem;
   border-radius: 0.75rem;
   font-weight: 400;
-  font-size: 0.875rem;
-  transition: all 0.3s ease;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+/* Animación de pulso para indicador de tiempo real */
+@keyframes pulse {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .btn-glass:hover {

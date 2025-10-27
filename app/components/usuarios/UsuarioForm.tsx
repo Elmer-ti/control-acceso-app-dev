@@ -32,7 +32,7 @@ interface FormData {
   perfil_id: number;
   telefono: string;
   direccion: string;
-  estado: 'activo' | 'inactivo' | 'bloqueado' | 'pendiente';
+  estado: 'activo' | 'inactivo';
 }
 
 interface ValidationErrors {
@@ -60,7 +60,7 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
     password: '',
     confirmPassword: '',
     rol_id: 2, // Default: Administrador
-    perfil_id: 2, // Default: Admin
+    perfil_id: 0, // Se selecciona después del rol
     telefono: '',
     direccion: '',
     estado: 'activo'
@@ -95,6 +95,7 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
       }
       
       if (perfilesResponse.success) {
+        console.log('Perfiles cargados:', perfilesResponse.data);
         setPerfiles(perfilesResponse.data || []);
       }
     } catch (error) {
@@ -128,7 +129,7 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
       password: '',
       confirmPassword: '',
       rol_id: 2,
-      perfil_id: 2,
+      perfil_id: 0,
       telefono: '',
       direccion: '',
       estado: 'activo'
@@ -180,7 +181,7 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
       newErrors.rol_id = 'Debe seleccionar un rol';
     }
     
-    if (!formData.perfil_id) {
+    if (!formData.perfil_id && formData.rol_id) {
       newErrors.perfil_id = 'Debe seleccionar un perfil';
     }
     
@@ -188,11 +189,47 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
     return Object.keys(newErrors).length === 0;
   };
   
+  // Función para obtener perfiles filtrados por rol
+  const getPerfilesByRol = (rolId: number) => {
+    if (!rolId) return [];
+    
+    // Buscar el rol seleccionado
+    const rolSeleccionado = roles.find(rol => rol.id === rolId);
+    if (!rolSeleccionado) {
+      console.log('Rol no encontrado:', rolId, 'Roles disponibles:', roles);
+      return [];
+    }
+    
+    // Filtrar perfiles por nivel de seguridad compatible
+    // Los perfiles deben tener nivel_seguridad <= nivel_acceso del rol
+    const perfilesFiltrados = perfiles.filter(perfil => perfil.nivel_seguridad <= rolSeleccionado.nivel_acceso);
+    
+    console.log('Filtrado de perfiles:', {
+      rolId,
+      rolSeleccionado,
+      nivelAcceso: rolSeleccionado.nivel_acceso,
+      perfilesTotales: perfiles.length,
+      perfilesFiltrados: perfilesFiltrados.length,
+      perfiles: perfilesFiltrados
+    });
+    
+    return perfilesFiltrados;
+  };
+
   const handleInputChange = (field: keyof FormData, value: string | number) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
+    setFormData(prev => {
+      const newData = {
+        ...prev,
+        [field]: value
+      };
+      
+      // Si cambió el rol, resetear el perfil
+      if (field === 'rol_id') {
+        newData.perfil_id = 0; // Resetear perfil
+      }
+      
+      return newData;
+    });
     
     // Limpiar error del campo cuando el usuario empiece a escribir
     if (errors[field]) {
@@ -544,12 +581,12 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
                 value={formData.perfil_id}
                 onChange={(e) => handleInputChange('perfil_id', Number(e.target.value))}
                 label="Perfil *"
-                disabled={loading}
+                disabled={loading || !formData.rol_id}
                 sx={{
                   fontSize: { xs: '0.875rem', sm: '0.875rem' }
                 }}
               >
-                {perfiles.map((perfil) => (
+                {getPerfilesByRol(formData.rol_id).map((perfil) => (
                   <MenuItem key={perfil.id} value={perfil.id} sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
                     <Box sx={{ 
                       display: 'flex', 
@@ -614,26 +651,6 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
                   <Chip 
                     label="Inactivo" 
                     color="default" 
-                    size="small" 
-                    sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
-                  />
-                </Box>
-              </MenuItem>
-              <MenuItem value="bloqueado" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Chip 
-                    label="Bloqueado" 
-                    color="error" 
-                    size="small" 
-                    sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
-                  />
-                </Box>
-              </MenuItem>
-              <MenuItem value="pendiente" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Chip 
-                    label="Pendiente" 
-                    color="warning" 
                     size="small" 
                     sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
                   />

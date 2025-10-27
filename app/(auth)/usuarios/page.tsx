@@ -7,6 +7,7 @@ import { useToast } from '@/app/components/common/Toast';
 import { supabaseUsersService, SupabaseUser } from '@/app/services/supabase-users.service';
 import UsuariosTable from '@/app/components/usuarios/UsuariosTable';
 import UsuarioForm from '@/app/components/usuarios/UsuarioForm';
+import ConfirmationModal from '@/app/components/common/ConfirmationModal';
 
 function UsuariosPage() {
   const { token, user } = useAuth();
@@ -17,6 +18,11 @@ function UsuariosPage() {
   const [selectedUser, setSelectedUser] = useState<SupabaseUser | null>(null);
   const [formMode, setFormMode] = useState<'create' | 'edit'>('create');
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  
+  // Estados del modal de confirmación
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<SupabaseUser | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Handlers para la tabla
   const handleCreateUser = useCallback(() => {
@@ -31,28 +37,47 @@ function UsuariosPage() {
     setShowForm(true);
   }, []);
 
-  const handleDeleteUser = useCallback(async (id: number) => {
+  const handleDeleteUser = useCallback((user: SupabaseUser) => {
     if (!token) {
       showToast('No hay sesión activa', 'error');
       return;
     }
 
-    if (confirm('¿Estás seguro de que deseas eliminar este usuario?')) {
-      try {
-        const response = await supabaseUsersService.deleteUser(id, user?.id);
-        
-        if (response.success) {
-          showToast('Usuario eliminado exitosamente', 'success');
-          setRefreshTrigger(prev => prev + 1);
-        } else {
-          showToast(response.error || 'Error al eliminar usuario', 'error');
-        }
-      } catch (error) {
-        console.error('Error eliminando usuario:', error);
-        showToast('Error al eliminar usuario', 'error');
-      }
+    setUserToDelete(user);
+    setShowDeleteModal(true);
+  }, [token, showToast]);
+
+  const confirmDeleteUser = useCallback(async () => {
+    if (!token || !userToDelete) {
+      return;
     }
-  }, [token, user?.id, showToast]);
+
+    setIsDeleting(true);
+    
+    try {
+      const response = await supabaseUsersService.deleteUser(userToDelete.id, user?.id);
+      
+      if (response.success) {
+        showToast('Usuario eliminado exitosamente', 'success');
+        setRefreshTrigger(prev => prev + 1);
+        setShowDeleteModal(false);
+        setUserToDelete(null);
+      } else {
+        showToast(response.error || 'Error al eliminar usuario', 'error');
+      }
+    } catch (error) {
+      console.error('Error eliminando usuario:', error);
+      showToast('Error al eliminar usuario', 'error');
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [token, userToDelete, user?.id, showToast]);
+
+  const cancelDeleteUser = useCallback(() => {
+    setShowDeleteModal(false);
+    setUserToDelete(null);
+    setIsDeleting(false);
+  }, []);
 
   const handleStatusChange = useCallback(async (id: number, status: string) => {
     console.log('handleStatusChange llamado:', { id, status, token: !!token, userId: user?.id });
@@ -123,6 +148,24 @@ function UsuariosPage() {
         onSave={handleFormSave}
         user={selectedUser}
         mode={formMode}
+      />
+
+      <ConfirmationModal
+        open={showDeleteModal}
+        onClose={cancelDeleteUser}
+        onConfirm={confirmDeleteUser}
+        title="Eliminar Usuario"
+        message="¿Estás seguro de que deseas eliminar este usuario?"
+        confirmText="Eliminar"
+        cancelText="Cancelar"
+        type="error"
+        loading={isDeleting}
+        userInfo={userToDelete ? {
+          nombre: userToDelete.nombre,
+          apellido: userToDelete.apellido,
+          email: userToDelete.email,
+          username: userToDelete.username
+        } : undefined}
       />
     </Box>
   );

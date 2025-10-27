@@ -82,6 +82,13 @@ export const residentesService = {
   },
 
   /**
+   * Eliminar residente (cambia estado a inactivo)
+   */
+  async delete(id: number, token: string) {
+    return apiClient.delete(`/api/residentes/${id}`, token);
+  },
+
+  /**
    * Sincronizar residentes desde entradasalida
    */
   async syncFromEntradasalida(token: string) {

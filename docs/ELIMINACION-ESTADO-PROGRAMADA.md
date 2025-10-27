@@ -131,3 +131,4 @@ node scripts/migration/migrar-estado-programada-a-activa.js
 - Las visitas sincronizadas con tipo SALIDA se crean como "completada"
 - El formulario de creación/edición solo permite seleccionar: activa, completada, cancelada
 
+

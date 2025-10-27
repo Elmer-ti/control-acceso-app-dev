@@ -3,7 +3,7 @@ import { Box, Typography, Button, Alert, Paper, CircularProgress, TextField, Con
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
-import { Email as EmailIcon, Person as PersonIcon, LockReset as LockResetIcon, ArrowForward as ArrowForwardIcon, Security as SecurityIcon } from '@mui/icons-material';
+import { Email as EmailIcon, Person as PersonIcon, LockReset as LockResetIcon } from '@mui/icons-material';
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
