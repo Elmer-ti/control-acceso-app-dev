@@ -249,10 +249,6 @@ function EntregasServiciosPage() {
         })
       };
 
-      const isResettingHoraSalida = selectedEntrega?.id && 
-        formData.estado === 'activa' && 
-        selectedEntrega.estado === 'completada';
-
       let response;
       if (selectedEntrega?.id) {
         response = await entregasServiciosService.update(selectedEntrega.id, entregaData as any, token);

@@ -8,10 +8,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabase';
 import { comparePasswords, generateToken } from '@/app/lib/auth';
 import { loginRateLimiter, getClientIp, checkRateLimit, getRateLimitHeaders } from '@/app/lib/ratelimit';
-import logger, { loggers } from '@/app/lib/logger';
+import logger, { loggers, logError } from '@/app/lib/logger';
 import type { UserProfile } from '@/app/types/user';
 
 export async function POST(request: NextRequest) {
+  let body: any;
   try {
     // 🛡️ RATE LIMITING: Verificar límite de intentos de login
     const ip = getClientIp(request);
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
+    body = await request.json();
     const { username, password } = body;
 
     // Validar entrada
@@ -83,7 +84,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    logger.debug('User found', { userId: (user as any).id });
+    logger.debug({ userId: (user as any).id }, 'User found');
 
     // Verificar contraseña
     const isValidPassword = await comparePasswords(password, (user as any).password_hash);
@@ -99,7 +100,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    logger.debug('Password validated');
+    logger.debug({}, 'Password validated');
 
     const userData = user as any;
 
@@ -117,11 +118,11 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (!role || !profile) {
-      logger.error('Role or profile not found', { 
+      logger.error({ 
         userId: userData.id, 
         rolId: userData.rol_id, 
         perfilId: userData.perfil_id 
-      });
+      }, 'Role or profile not found');
       return NextResponse.json(
         {
           success: false,
@@ -134,10 +135,10 @@ export async function POST(request: NextRequest) {
     const roleData = role as any;
     const profileData = profile as any;
 
-    logger.debug('User data loaded', { 
+    logger.debug({ 
       role: roleData.nombre, 
       profile: profileData.nombre 
-    });
+    }, 'User data loaded');
 
     // Generar token JWT
     const token = generateToken({
@@ -222,7 +223,7 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
-    logger.error(error instanceof Error ? error : new Error(String(error)), { 
+    logError(error, { 
       context: 'login',
       username: body?.username 
     });

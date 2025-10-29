@@ -5,7 +5,7 @@ import { useState, useEffect, memo } from 'react';
 
 import { useAuth } from '@/app/context/AuthContext';
 import { useToast } from '@/app/components/common/Toast';
-import { supabaseUsersService, SupabaseUser, CreateUserData, UpdateUserData } from '@/app/services/supabase-users.service';
+import { supabaseUsersService, SupabaseUser } from '@/app/services/supabase-users.service';
 ;
 import {
   Save as SaveIcon,
@@ -48,7 +48,7 @@ interface ValidationErrors {
 }
 
 function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
-  const { token, user: currentUser } = useAuth();
+  const { token } = useAuth();
   const { showToast } = useToast();
   
   // Estados del formulario

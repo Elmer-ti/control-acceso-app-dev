@@ -10,7 +10,7 @@ import UsuarioForm from '@/app/components/usuarios/UsuarioForm';
 import ConfirmationModal from '@/app/components/common/ConfirmationModal';
 
 function UsuariosPage() {
-  const { token, user } = useAuth();
+  const { token } = useAuth();
   const { showToast } = useToast();
   
   // Estados del formulario
