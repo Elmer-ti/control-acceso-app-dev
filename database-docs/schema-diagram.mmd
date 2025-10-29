@@ -1,0 +1,248 @@
+erDiagram
+  ROLES {
+    int id PK
+    varchar nombre UK
+    text descripcion
+    int nivel_acceso
+    jsonb permisos_especiales
+    varchar color
+    varchar icono
+    bool is_active
+    timestamp created_at
+    timestamp updated_at
+  }
+
+  PERFILES {
+    int id PK
+    varchar nombre UK
+    text descripcion
+    jsonb permisos
+    int nivel_seguridad
+    text[] modulos_acceso
+    jsonb restricciones_horarias
+    varchar color
+    varchar icono
+    bool is_active
+    timestamp created_at
+    timestamp updated_at
+  }
+
+  USUARIOS {
+    int id PK
+    uuid uuid UK
+    varchar nombre
+    varchar apellido
+    varchar email UK
+    varchar username UK
+    varchar password_hash
+    varchar password_salt
+    int rol_id FK
+    int perfil_id FK
+    varchar estado
+    timestamp ultimo_acceso
+    int intentos_fallidos
+    date fecha_expiracion_password
+    varchar telefono
+    text direccion
+    varchar foto_perfil
+    jsonb metadata
+    bool is_active
+    timestamp created_at
+    timestamp updated_at
+    int created_by FK
+    int updated_by FK
+  }
+
+  AREAS {
+    int id PK
+    varchar nombre
+    text descripcion
+    varchar ubicacion
+    int nivel_acceso
+    bool is_active
+    timestamp created_at
+    timestamp updated_at
+  }
+
+  DISPOSITIVOS {
+    int id PK
+    varchar nombre
+    varchar tipo
+    varchar modelo
+    varchar ubicacion
+    inet ip_address
+    macaddr mac_address
+    int area_id FK
+    varchar estado
+    jsonb configuracion
+    bool is_active
+    timestamp created_at
+    timestamp updated_at
+  }
+
+  PERMISOS_ACCESO {
+    int id PK
+    int usuario_id FK
+    int area_id FK
+    varchar tipo_permiso
+    time horario_inicio
+    time horario_fin
+    int[] dias_semana
+    date fecha_inicio
+    date fecha_fin
+    int granted_by FK
+    timestamp granted_at
+    bool is_active
+  }
+
+  LOGS_ACCESO {
+    int id PK
+    int usuario_id FK
+    int area_id FK
+    int dispositivo_id FK
+    varchar tipo_acceso
+    timestamp timestamp
+    inet ip_address
+    text user_agent
+    varchar resultado
+    text motivo_denegacion
+    jsonb metadata
+  }
+
+  SESIONES {
+    int id PK
+    int usuario_id FK
+    varchar token UK
+    varchar refresh_token
+    inet ip_address
+    text user_agent
+    timestamp expires_at
+    bool is_active
+    timestamp created_at
+    timestamp last_activity
+  }
+
+  AUDITORIA {
+    int id PK
+    int usuario_id FK
+    varchar accion
+    varchar tabla_afectada
+    int registro_id
+    jsonb datos_anteriores
+    jsonb datos_nuevos
+    inet ip_address
+    text user_agent
+    timestamp timestamp
+  }
+
+  CONFIGURACION_SISTEMA {
+    int id PK
+    varchar clave UK
+    text valor
+    text descripcion
+    varchar tipo
+    bool is_active
+    timestamp created_at
+    timestamp updated_at
+  }
+
+  RESIDENTES {
+    int id PK
+    varchar nombre
+    varchar apellido_paterno
+    varchar apellido_materno
+    varchar tipo_documento
+    varchar documento UK
+    date fecha_nacimiento
+    varchar telefono
+    varchar email
+    text direccion_residencia
+    varchar numero_residencia
+    varchar tipo_residencia
+    date fecha_ingreso
+    varchar estado
+    varchar tipo_residente
+    jsonb vehiculos
+    jsonb mascotas
+    jsonb ocupantes
+    text observaciones
+    varchar foto_url
+    int created_by FK
+    int updated_by FK
+    timestamp created_at
+    timestamp updated_at
+  }
+
+  VISITAS {
+    int id PK
+    int residente_id FK
+    varchar nombre_visitante
+    varchar apellido_paterno
+    varchar apellido_materno
+    varchar documento_visitante
+    varchar rut
+    varchar tipo_documento
+    varchar telefono_visitante
+    date fecha_visita
+    time hora_entrada
+    time hora_salida
+    varchar departamento_visita
+    bool ingreso_vehiculo
+    varchar estado
+    text observaciones
+    text foto_visitante
+    varchar vehiculo_placa
+    varchar vehiculo_modelo
+    varchar vehiculo_color
+    timestamptz created_at
+    timestamptz updated_at
+  }
+
+  ENTREGAS_SERVICIOS {
+    int id PK
+    varchar nombre_completo
+    varchar documento
+    varchar tipo_documento
+    varchar telefono
+    varchar email
+    varchar empresa
+    text motivo_visita
+    varchar tipo_visita
+    varchar ubicacion_destino
+    varchar destino_torre
+    varchar destino_apartamento
+    date fecha_entrada
+    time hora_entrada
+    date fecha_salida
+    time hora_salida
+    varchar estado
+    varchar vehiculo_placa
+    varchar vehiculo_modelo
+    varchar vehiculo_color
+    bool ingreso_vehiculo
+    bool requiere_autorizacion
+    varchar tipo_autorizacion
+    varchar nombre_autoriza
+    varchar autorizado_por
+    bool requiere_equipamiento
+    text observaciones
+    text foto_visitante
+    timestamptz created_at
+    timestamptz updated_at
+  }
+
+  USUARIOS ||--o{ PERMISOS_ACCESO : "tiene"
+  AREAS ||--o{ PERMISOS_ACCESO : "tiene"
+  USUARIOS ||--o{ LOGS_ACCESO : "genera"
+  AREAS ||--o{ LOGS_ACCESO : "ocurre_en"
+  DISPOSITIVOS ||--o{ LOGS_ACCESO : "reporta"
+  USUARIOS ||--o{ SESIONES : "abre"
+  USUARIOS ||--o{ AUDITORIA : "origina"
+  ROLES ||--o{ USUARIOS : "asignado"
+  PERFILES ||--o{ USUARIOS : "asignado"
+  USUARIOS ||--o{ USUARIOS : "creado_por (created_by)"
+  USUARIOS ||--o{ USUARIOS : "actualizado_por (updated_by)"
+  USUARIOS ||--o{ RESIDENTES : "crea/actualiza"
+  RESIDENTES ||--o{ VISITAS : "recibe"
+
+
