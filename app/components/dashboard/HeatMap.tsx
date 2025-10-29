@@ -45,13 +45,10 @@ const HeatMap = memo(function HeatMap({ token }: HeatMapProps) {
         if (response.success && response.data) {
           setHeatMapData(response.data);
           setError(false);
-          console.log('🔄 Heatmap actualizado automáticamente');
         } else {
-          console.error('Error al cargar datos del mapa de calor:', response.error);
           setError(true);
         }
       } catch (error) {
-        console.error('Error al cargar datos del mapa de calor:', error);
         setError(true);
       } finally {
         setLoading(false);
@@ -64,7 +61,6 @@ const HeatMap = memo(function HeatMap({ token }: HeatMapProps) {
     // 🚀 Actualización automática cada 30 segundos
     const interval = setInterval(() => {
       if (token) {
-        console.log('🔄 Actualizando heatmap automáticamente...');
         loadHeatMapData();
       }
     }, 30000); // 30 segundos

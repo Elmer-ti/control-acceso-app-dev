@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     const fecha_hoy = searchParams.get('fecha_hoy') === 'true';
 
     const offset = (page - 1) * limit;
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     // Consulta para mostrar TODAS las visitas (sincronizadas y manuales)
     let query = supabase.from('visitas')
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     console.log('🔍 POST /api/visitas - Datos recibidos:', body);
     
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     // Validar campos requeridos
     if (!body.nombre_visitante || !body.documento_visitante || !body.residente_id) {

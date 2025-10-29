@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '10');
 
     const offset = (page - 1) * limit;
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     const { data, error, count } = await supabase
       .from('logs_acceso')
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     const { data, error } = await supabase.from('logs_acceso').insert(body).select().single();
 

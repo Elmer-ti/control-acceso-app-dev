@@ -27,7 +27,6 @@ export function useDashboardInvalidationAfterOperation(
   entity: 'visitas' | 'entregas' | 'residentes' | 'usuarios'
 ) {
   useEffect(() => {
-    console.log(`🔄 Invalidando dashboard después de ${operation} en ${entity}`);
     dashboardService.invalidateStatsCache();
   }, [operation, entity]);
 }

@@ -8,13 +8,13 @@ import { supabaseAdmin } from './supabase';
 export const db = {
   // Helper genérico para queries
   from: (table: string) => {
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
     return (supabase as any).from(table);
   },
   
   // Helper para usuario admin
   admin: () => {
-    return supabaseAdmin() as any;
+    return supabaseAdmin as any;
   }
 };
 

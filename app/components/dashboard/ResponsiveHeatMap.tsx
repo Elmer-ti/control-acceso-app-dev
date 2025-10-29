@@ -14,8 +14,6 @@ interface ResponsiveHeatMapProps {
  * Optimizado para mobile, tablet y desktop
  */
 const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveHeatMapProps) {
-  console.log('🎯 ResponsiveHeatMap renderizado, token:', token ? 'presente' : 'ausente');
-  
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   
@@ -58,35 +56,11 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
   };
   
   const fechasSemana = obtenerFechasDelHeatmap();
-  
-  // Debug: Monitorear cambios en el token
-  useEffect(() => {
-    console.log('🔍 Token cambió:', token ? 'presente' : 'ausente');
-  }, [token]);
-
-  // Debug: Monitorear cambios en los datos del heatmap
-  useEffect(() => {
-    if (heatMapData.length > 0) {
-      console.log('🔍 [HEATMAP] Datos del heatmap actualizados:', heatMapData.length, 'celdas');
-      
-      // Mostrar datos del miércoles en el bloque 20:00-23:59
-      const datosMiercoles = heatMapData.filter(d => d.day === 'Mié' && d.timeBlock === '20:00-23:59');
-      if (datosMiercoles.length > 0) {
-        console.log('🔍 [DEBUG] Datos del miércoles 20:00-23:59:', datosMiercoles[0]);
-      }
-      
-      // Mostrar fechas calculadas
-      console.log('🔍 [HEATMAP] Fechas calculadas:', fechasSemana);
-    }
-  }, [heatMapData]);
 
   // Función principal de actualización del heatmap - SILENCIOSA
   const actualizarHeatmapAccesos = async () => {
     try {
-      console.log('🔄 [HEATMAP] Iniciando actualización automática silenciosa...');
-      
       if (!token) {
-        console.warn('⚠️ [HEATMAP] No hay token disponible');
         return;
       }
 
@@ -98,21 +72,16 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
         const hasChanged = JSON.stringify(heatMapData) !== JSON.stringify(response.data);
         
         if (hasChanged) {
-          console.log('📊 [HEATMAP] Datos han cambiado, actualizando silenciosamente');
           setHeatMapData(response.data);
           setStats(response.stats || null);
           setError(false);
           setLastUpdate(new Date());
-          console.log('✅ [HEATMAP] Actualización automática silenciosa completada');
-        } else {
-          console.log('📊 [HEATMAP] Datos sin cambios, no actualizando');
         }
       } else {
-        console.error('❌ [HEATMAP] Error en respuesta:', response.error);
         setError(true);
       }
     } catch (error) {
-      console.error('❌ [HEATMAP] Error en actualización automática:', error);
+      console.error('Error en actualización automática del heatmap:', error);
       setError(true);
     }
   };
@@ -120,38 +89,23 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
   // Función para recargar manualmente con actualización automática
   const handleManualRefresh = async () => {
     if (!token) {
-      console.log('⚠️ [HEATMAP] No hay token, saltando recarga manual');
       return;
     }
     
     try {
       setRefreshing(true);
-      console.log('🔄 [HEATMAP] Recarga manual iniciada...');
-      console.log('🔍 [HEATMAP] Token presente:', !!token);
-      
       const response = await heatmapService.getHeatMapData(token);
       
       if (response.success && response.data) {
-        console.log('📊 [HEATMAP] Datos recibidos en recarga manual:', response.data.length, 'celdas');
-        console.log('📊 [HEATMAP] Stats recibidos:', response.stats);
-        
-        // Verificar si hay cambios en los datos
-        const celdasConActividad = response.data.filter(cell => cell.activity > 0);
-        console.log('🔍 [HEATMAP] Celdas con actividad en recarga manual:', celdasConActividad.length);
-        
         setHeatMapData(response.data);
         setStats(response.stats || null);
         setError(false);
         setLastUpdate(new Date());
-        console.log('✅ [HEATMAP] Recarga manual exitosa:', response.data.length, 'celdas');
-        console.log('📊 [HEATMAP] Total accesos:', response.stats?.totalAccesos || 0);
-        console.log('🕐 [HEATMAP] Última actualización manual:', new Date().toISOString());
       } else {
-        console.error('❌ [HEATMAP] Error al recargar:', response.error);
         setError(true);
       }
     } catch (error) {
-      console.error('❌ [HEATMAP] Error al recargar:', error);
+      console.error('Error al recargar heatmap:', error);
       setError(true);
     } finally {
       setRefreshing(false);
@@ -176,16 +130,12 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
 
   // Cargar datos al montar el componente
   useEffect(() => {
-    console.log('🔍 [HEATMAP] ResponsiveHeatMap useEffect ejecutado, token:', token ? 'presente' : 'ausente');
-    
     const loadHeatMapData = async () => {
       if (!token) {
-        console.log('⚠️ [HEATMAP] No hay token, saltando carga del heatmap');
         return;
       }
 
       try {
-        console.log('🔄 [HEATMAP] Cargando datos del heatmap...');
         setLoading(true);
         const response = await heatmapService.getHeatMapData(token);
         
@@ -194,43 +144,31 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
           setStats(response.stats || null);
           setError(false);
           setLastUpdate(new Date());
-          console.log('✅ [HEATMAP] Heatmap cargado exitosamente con', response.data.length, 'celdas');
-          console.log('📊 [HEATMAP] Total accesos:', response.stats?.totalAccesos || 0);
         } else {
-          console.error('❌ [HEATMAP] Error al cargar datos del mapa de calor:', response.error);
           setError(true);
         }
       } catch (error) {
-        console.error('❌ [HEATMAP] Error al cargar datos del mapa de calor:', error);
+        console.error('Error al cargar datos del heatmap:', error);
         setError(true);
       } finally {
         setLoading(false);
       }
     };
 
-    // Cargar inicialmente
-    console.log('🚀 [HEATMAP] Cargando heatmap inicialmente...');
     loadHeatMapData();
   }, [token]);
 
   // Actualización automática silenciosa cada 2 minutos
   useEffect(() => {
     if (!token) {
-      console.log('⚠️ [HEATMAP] No hay token, saltando configuración de actualización automática');
       return;
     }
-
-    console.log('⏰ [HEATMAP] Configurando actualización automática silenciosa cada 2 minutos...');
-    console.log('🔍 [HEATMAP] Token presente para actualización automática:', !!token);
     
     const intervalo = setInterval(() => {
-      console.log('🔄 [HEATMAP] Ejecutando actualización automática silenciosa...');
-      console.log('🕐 [HEATMAP] Timestamp de actualización automática:', new Date().toISOString());
       actualizarHeatmapAccesos();
     }, 120000); // 120000ms = 2 minutos - menos frecuente para evitar recargas visuales
     
     return () => {
-      console.log('🧹 [HEATMAP] Limpiando intervalo de actualización automática');
       clearInterval(intervalo);
     };
   }, [token]);

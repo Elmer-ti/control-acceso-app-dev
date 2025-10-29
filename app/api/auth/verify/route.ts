@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Buscar usuario en la base de datos para obtener datos actualizados
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
     const { data: user, error: userError } = await supabase
       .from('usuarios')
       .select(`

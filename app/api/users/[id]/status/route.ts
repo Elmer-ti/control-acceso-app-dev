@@ -23,7 +23,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       );
     }
 
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     // Verificar que el usuario existe
     const { data: user, error: findError } = await supabase

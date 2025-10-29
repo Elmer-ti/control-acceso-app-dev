@@ -9,7 +9,7 @@ export async function POST(_request: NextRequest) {
   try {
     console.log('🧹 Iniciando limpieza de duplicados...');
     
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     // 1. Obtener todas las visitas sincronizadas
     const { data: visitasExistentes, error: errorVisitas } = await supabase

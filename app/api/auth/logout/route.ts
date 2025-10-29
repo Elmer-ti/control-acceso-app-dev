@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
 
       if (decoded) {
         // Registrar evento de auditoría
-        const supabase = supabaseAdmin();
+        const supabase = supabaseAdmin;
         await (supabase as any).from('auditoria').insert({
           usuario_id: decoded.userId,
           accion: 'Usuario cerró sesión',

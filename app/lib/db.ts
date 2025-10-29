@@ -11,7 +11,7 @@ class DatabaseClient {
   private client: any;
 
   constructor() {
-    this.client = supabaseAdmin();
+    this.client = supabaseAdmin;
   }
 
   from(table: string): QueryBuilder {

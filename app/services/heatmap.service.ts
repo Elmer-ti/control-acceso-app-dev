@@ -40,9 +40,6 @@ export const heatmapService = {
    */
   async getHeatMapData(token: string): Promise<{ success: boolean; data?: HeatMapData[]; stats?: HeatMapStats; error?: string }> {
     try {
-      console.log('🔄 [HEATMAP SERVICE] Obteniendo datos actualizados del heat map...');
-      console.log('🔍 [HEATMAP SERVICE] Token recibido:', token ? 'presente' : 'ausente');
-      
       // Llamar a la API optimizada para obtener datos del mapa de calor
       // Agregar timestamp para evitar caché y forzar actualización
       const timestamp = Date.now();
@@ -57,31 +54,24 @@ export const heatmapService = {
         }
       });
 
-      console.log('📡 [HEATMAP SERVICE] Respuesta HTTP:', response.status, response.statusText);
-
       if (!response.ok) {
         throw new Error(`Error HTTP: ${response.status}`);
       }
 
       const result = await response.json();
-      console.log('📊 [HEATMAP SERVICE] Resultado de la API:', result);
       
       if (result.success && result.data) {
-        console.log('✅ [HEATMAP SERVICE] Heat map actualizado con datos reales:', result.data.length, 'celdas');
-        console.log('📊 [HEATMAP SERVICE] Total de accesos:', result.stats?.totalAccesos || 0);
-        console.log('🕐 [HEATMAP SERVICE] Última actualización:', result.meta?.ultimaActualizacion);
-        
         return {
           success: true,
           data: result.data,
           stats: result.stats
         };
       } else {
-        console.error('❌ [HEATMAP SERVICE] Error en la respuesta de la API:', result.error);
+        console.error('Error al obtener datos del heatmap:', result.error);
         return { success: false, error: result.error || 'Error al obtener datos del mapa de calor' };
       }
     } catch (error) {
-      console.error('❌ [HEATMAP SERVICE] Error al obtener datos del mapa de calor:', error);
+      console.error('Error al obtener datos del heatmap:', error);
       return { success: false, error: `Error interno del servidor: ${error instanceof Error ? error.message : 'Error desconocido'}` };
     }
   },
@@ -120,13 +110,6 @@ export const heatmapService = {
       });
     });
 
-    console.log('📊 Datos de ejemplo generados:');
-    heatMapData.forEach((cell) => {
-      if (cell.activity > 0) {
-        console.log(`📈 ${cell.day} ${cell.period}: ${cell.activity} accesos (${cell.visitas} visitas, ${cell.entregas} entregas, ${cell.residentes} residentes)`);
-      }
-    });
-
     return heatMapData;
   },
 
@@ -150,8 +133,6 @@ export const heatmapService = {
     const endDate = new Date();
     const startDate = new Date();
     startDate.setDate(endDate.getDate() - 7);
-
-    console.log('📅 Rango de fechas:', startDate.toISOString(), 'a', endDate.toISOString());
 
     // Inicializar contadores para cada celda
     timeBlocks.forEach((block) => {
@@ -231,14 +212,6 @@ export const heatmapService = {
       }
     });
 
-    // Log de resultados para debugging
-    console.log('📊 Resultados del heat map con timestamps reales:');
-    heatMapData.forEach((cell) => {
-      if (cell.activity > 0) {
-        console.log(`📈 ${cell.day} ${cell.period}: ${cell.activity} accesos (${cell.visitas} visitas, ${cell.entregas} entregas, ${cell.residentes} residentes)`);
-      }
-    });
-
     return heatMapData;
   },
 
@@ -282,8 +255,6 @@ export const heatmapService = {
         // Distribuir residentes proporcionalmente
         const residentesPorCelda = Math.floor(totalResidentes / (timeBlocks.length * days.length));
         const accesosResidentes = Math.min(residentesPorCelda, residentes.length - (blockIndex * days.length + dayIndex) * residentesPorCelda);
-        
-        console.log(`📊 Celda ${day} ${block.period}: ${visitasDelDia} visitas, ${entregasDelDia} entregas, ${accesosResidentes} residentes`);
 
         // Solo usar datos reales, sin simulaciones
         const totalAccesos = visitasDelDia + entregasDelDia + accesosResidentes;

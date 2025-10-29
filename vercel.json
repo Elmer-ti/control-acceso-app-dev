@@ -27,7 +27,7 @@
       "headers": [
         {
           "key": "Access-Control-Allow-Origin",
-          "value": "*"
+          "value": "https://controlacceso-v2.vercel.app"
         },
         {
           "key": "Access-Control-Allow-Methods",

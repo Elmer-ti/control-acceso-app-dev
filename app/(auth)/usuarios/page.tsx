@@ -4,7 +4,7 @@ import React, { useState, useCallback, memo } from 'react';
 import { Box, Alert } from '@mui/material';
 import { useAuth } from '@/app/context/AuthContext';
 import { useToast } from '@/app/components/common/Toast';
-import { supabaseUsersService, SupabaseUser } from '@/app/services/supabase-users.service';
+import { SupabaseUser } from '@/app/services/supabase-users.service';
 import UsuariosTable from '@/app/components/usuarios/UsuariosTable';
 import UsuarioForm from '@/app/components/usuarios/UsuarioForm';
 import ConfirmationModal from '@/app/components/common/ConfirmationModal';
@@ -55,15 +55,24 @@ function UsuariosPage() {
     setIsDeleting(true);
     
     try {
-      const response = await supabaseUsersService.deleteUser(userToDelete.id, user?.id);
+      const url = `/api/users/${userToDelete.id}`;
+      const response = await fetch(url, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const data = await response.json();
       
-      if (response.success) {
+      if (data.success) {
         showToast('Usuario eliminado exitosamente', 'success');
         setRefreshTrigger(prev => prev + 1);
         setShowDeleteModal(false);
         setUserToDelete(null);
       } else {
-        showToast(response.error || 'Error al eliminar usuario', 'error');
+        showToast(data.error || data.message || 'Error al eliminar usuario', 'error');
       }
     } catch (error) {
       console.error('Error eliminando usuario:', error);
@@ -71,7 +80,7 @@ function UsuariosPage() {
     } finally {
       setIsDeleting(false);
     }
-  }, [token, userToDelete, user?.id, showToast]);
+  }, [token, userToDelete, showToast]);
 
   const cancelDeleteUser = useCallback(() => {
     setShowDeleteModal(false);
@@ -80,36 +89,33 @@ function UsuariosPage() {
   }, []);
 
   const handleStatusChange = useCallback(async (id: number, status: string) => {
-    console.log('handleStatusChange llamado:', { id, status, token: !!token, userId: user?.id });
-    
     if (!token) {
       showToast('No hay sesión activa', 'error');
       return;
     }
 
     try {
-      console.log('Llamando a changeUserStatus...');
-      const response = await supabaseUsersService.changeUserStatus(
-        id, 
-        status as 'activo' | 'inactivo',
-        user?.id
-      );
+      const response = await fetch(`/api/users/${id}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ estado: status }),
+      });
+
+      const data = await response.json();
       
-      console.log('Respuesta de changeUserStatus:', response);
-      
-      if (response.success) {
+      if (data.success) {
         showToast(`Usuario ${status} exitosamente`, 'success');
-        // No necesitamos refreshTrigger porque ya se actualizó optimistamente
-        // setRefreshTrigger(prev => prev + 1);
       } else {
-        console.error('Error en changeUserStatus:', response.error);
-        showToast(response.error || 'Error al cambiar estado', 'error');
+        showToast(data.error || data.message || 'Error al cambiar estado', 'error');
       }
     } catch (error) {
       console.error('Error cambiando estado:', error);
       showToast('Error al cambiar estado del usuario', 'error');
     }
-  }, [token, user?.id, showToast]);
+  }, [token, showToast]);
 
   const handleFormSave = useCallback(() => {
     setShowForm(false);

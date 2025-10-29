@@ -9,7 +9,7 @@ import { supabaseAdmin } from '@/app/lib/supabase';
 // GET /api/perfiles - Obtener todos los perfiles disponibles
 export async function GET() {
   try {
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     const { data: perfiles, error } = await supabase
       .from('perfiles')

@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     const sortOrder = (searchParams.get('sortOrder') || 'DESC').toUpperCase();
 
     const offset = (page - 1) * limit;
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     let query = supabase.from('residentes').select('*', { count: 'exact' });
 

@@ -11,7 +11,7 @@ import { hashPassword } from '@/app/lib/auth';
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     const { data: user, error } = await supabase
       .from('usuarios')
@@ -38,7 +38,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const body = await request.json();
     const { nombre, apellido, email, username, password, rol_id, perfil_id, estado, telefono, direccion } = body;
 
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     // Buscar usuario
     const { data: user, error: findError } = await supabase
@@ -140,8 +140,40 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const supabase = supabaseAdmin();
-
+    
+    // SOLUCIÓN: Extraer user_id directamente del token si el middleware no lo agregó
+    let updated_by: number | null = null;
+    
+    // Intentar obtener del middleware primero
+    const middlewareUserId = request.headers.get('x-user-id');
+    if (middlewareUserId) {
+      updated_by = parseInt(middlewareUserId);
+    } else {
+      // Si no está, extraer del token directamente
+      const authHeader = request.headers.get('authorization');
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        const token = authHeader.substring(7);
+        
+        const { verifyToken } = await import('@/app/lib/auth');
+        const decoded = verifyToken(token);
+        
+        if (decoded && decoded.userId) {
+          updated_by = decoded.userId;
+        } else {
+          return NextResponse.json(
+            { success: false, message: 'Token inválido o expirado' },
+            { status: 401 }
+          );
+        }
+      } else {
+        return NextResponse.json(
+          { success: false, message: 'No autorizado' },
+          { status: 401 }
+        );
+      }
+    }
+    
+    const supabase = supabaseAdmin;
     const { data: user, error: findError } = await supabase
       .from('usuarios')
       .select('*')
@@ -152,35 +184,39 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       return NextResponse.json({ success: false, message: 'Usuario no encontrado' }, { status: 404 });
     }
 
-    // Soft delete
-    const updated_by = request.headers.get('x-user-id') ? parseInt(request.headers.get('x-user-id')!) : null;
-
-    const { error: deleteError } = await (supabase as any)
-      .from('usuarios')
-      .update({
-        is_active: false,
-        estado: 'inactivo',
-        updated_by,
-      })
-      .eq('id', parseInt(id));
-
-    if (deleteError) {
-      console.error('Error eliminando usuario:', deleteError);
-      return NextResponse.json({ success: false, message: 'Error al eliminar usuario' }, { status: 500 });
-    }
-
-    // Registrar auditoría
+    // Registrar auditoría ANTES de eliminar (porque después ya no existirá)
     if (updated_by) {
       await (supabase as any).from('auditoria').insert({
         usuario_id: updated_by,
-        accion: `Usuario eliminó usuario: ${(user as any).username}`,
+        accion: `Usuario eliminó PERMANENTEMENTE usuario: ${(user as any).username}`,
         tabla_afectada: 'usuarios',
         registro_id: (user as any).id,
         datos_anteriores: user,
       });
     }
 
-    return NextResponse.json({ success: true, message: 'Usuario eliminado exitosamente' });
+    const { error: deleteError } = await supabase
+      .from('usuarios')
+      .delete()
+      .eq('id', parseInt(id));
+
+    if (deleteError) {
+      
+      // Verificar si es error de integridad referencial
+      if (deleteError.code === '23503') {
+        return NextResponse.json({ 
+          success: false, 
+          message: 'No se puede eliminar el usuario porque tiene registros relacionados (bitácora, visitas, etc.). Primero elimina esos registros o usa inactivación.'
+        }, { status: 409 });
+      }
+      
+      return NextResponse.json({ success: false, message: 'Error al eliminar usuario' }, { status: 500 });
+    }
+
+    return NextResponse.json({ 
+      success: true, 
+      message: 'Usuario eliminado permanentemente de la base de datos' 
+    });
   } catch (error) {
     console.error('Error en DELETE /api/users/[id]:', error);
     return NextResponse.json({ success: false, message: 'Error interno del servidor' }, { status: 500 });

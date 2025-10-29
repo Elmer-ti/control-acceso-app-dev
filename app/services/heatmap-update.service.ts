@@ -41,37 +41,13 @@ export interface HeatmapResult {
  */
 export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
   try {
-    console.log('🔄 [HEATMAP] Iniciando actualización del heatmap...');
-    
     // 1. Calcular rango de fechas (últimos 7 días)
-    console.log('📅 [HEATMAP] Calculando fechas de la semana...');
     const { fechaInicio, fechaFin, lunesEstaSemana } = calcularFechasSemana();
     
-    console.log('📅 [HEATMAP] Rango de fechas:', {
-      inicio: fechaInicio.toLocaleDateString('es-ES'),
-      fin: fechaFin.toLocaleDateString('es-ES')
-    });
-    
     // 2. Consultar accesos desde la base de datos
-    console.log('🔍 [HEATMAP] Consultando accesos de la base de datos...');
     const accesosCombinados = await obtenerAccesosCombinados(fechaInicio, fechaFin);
     
-    console.log('📊 [HEATMAP] Accesos obtenidos:', accesosCombinados.length);
-    
-    // Debug: mostrar todos los accesos obtenidos
-    if (accesosCombinados.length > 0) {
-      console.log('🔍 [DEBUG] Todos los accesos obtenidos:');
-      accesosCombinados.forEach((acceso, index) => {
-        const fecha = new Date(acceso.fecha);
-        const dia = obtenerDiaSemana(fecha);
-        const hora = acceso.hora;
-        const bloque = obtenerBloqueHorario(hora);
-        console.log(`   ${index + 1}. RUT: ${acceso.rut}, Fecha: ${fecha.toLocaleString('es-ES')} (${dia}), Hora: ${hora}, Bloque: ${bloque}, Tipo: ${acceso.tipo}`);
-      });
-    }
-    
     // 3. Inicializar matriz vacía
-    console.log('🔧 [HEATMAP] Inicializando matriz de datos...');
     const datosHeatmap = inicializarMatriz();
     
     // 4. Procesar cada acceso con detalles por tipo
@@ -94,16 +70,6 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
         const hora = acceso.hora;
         const bloque = obtenerBloqueHorario(hora);
         
-        // Debug: mostrar accesos del miércoles en el bloque 20:00-23:59
-        if (dia === 'Mié' && bloque === '20:00-23:59') {
-          console.log('🔍 [DEBUG] Acceso del miércoles 20:00-23:59 encontrado:');
-          console.log(`   - RUT: ${acceso.rut}`);
-          console.log(`   - Fecha: ${fecha.toLocaleString('es-ES')}`);
-          console.log(`   - Hora: ${hora}`);
-          console.log(`   - Tipo: ${acceso.tipo}`);
-          console.log(`   - Nombre: ${acceso.nombre}`);
-        }
-        
         // Incrementar contador total
         if (datosHeatmap[dia] && datosHeatmap[dia][bloque] !== undefined) {
           datosHeatmap[dia][bloque]++;
@@ -125,11 +91,9 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
     });
     
     // 5. Convertir matriz a formato de array para el componente
-    console.log('🔄 [HEATMAP] Convirtiendo matriz a formato de array...');
     const heatMapData = convertirMatrizAArray(datosHeatmap, lunesEstaSemana, detallesPorCelda);
     
     // 6. Calcular estadísticas
-    console.log('📊 [HEATMAP] Calculando estadísticas...');
     const stats = calcularEstadisticasHeatmap(heatMapData);
     
     // 7. Preparar metadatos
@@ -142,13 +106,6 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
       entregasServicios: accesosCombinados.filter(a => a.tipo === 'entrega_servicio').length
     };
     
-    console.log('✅ [HEATMAP] Actualización completada:', {
-      totalAccesos: meta.totalAccesos,
-      celdasConActividad: stats.celdasConActividad,
-      maxActivity: stats.maxActivity
-    });
-    
-    console.log('✅ [HEATMAP] Actualización completada exitosamente');
     return {
       datosHeatmap,
       heatMapData,
@@ -174,7 +131,7 @@ async function obtenerAccesosCombinados(fechaInicio: Date, fechaFin: Date): Prom
   
   try {
     // Consultar accesos de entradasalida
-    const { data: accesosEntradaSalida, error: errorEntradasalida } = await supabaseAdmin()
+    const { data: accesosEntradaSalida, error: errorEntradasalida } = await supabaseAdmin
       .from('entradasalida')
       .select('id, rut, fecha, i_o, created_at')
       .gte('fecha', fechaInicio.toISOString())
@@ -199,7 +156,7 @@ async function obtenerAccesosCombinados(fechaInicio: Date, fechaFin: Date): Prom
     }
     
     // Consultar visitas (solo las que ya han ocurrido)
-    const { data: visitas, error: errorVisitas } = await supabaseAdmin()
+    const { data: visitas, error: errorVisitas } = await supabaseAdmin
       .from('visitas')
       .select('id, nombre_visitante, documento_visitante, fecha_visita, hora_entrada, created_at, estado')
       .gte('fecha_visita', fechaInicio.toISOString().split('T')[0])
@@ -226,14 +183,12 @@ async function obtenerAccesosCombinados(fechaInicio: Date, fechaFin: Date): Prom
             nombre: visita.nombre_visitante,
             rut: visita.documento_visitante
           });
-        } else {
-          console.log(`⏭️ [HEATMAP] Excluyendo visita futura: ${visita.nombre_visitante} - ${fecha.toLocaleString('es-ES')}`);
         }
       });
     }
     
     // Consultar entregas y servicios
-    const { data: entregasServicios, error: errorEntregas } = await supabaseAdmin()
+    const { data: entregasServicios, error: errorEntregas } = await supabaseAdmin
       .from('entregas_servicios')
       .select('id, nombre_completo, documento, fecha_entrada, hora_entrada, created_at, estado')
       .gte('fecha_entrada', fechaInicio.toISOString().split('T')[0])
@@ -260,8 +215,6 @@ async function obtenerAccesosCombinados(fechaInicio: Date, fechaFin: Date): Prom
             nombre: entrega.nombre_completo,
             rut: entrega.documento
           });
-        } else {
-          console.log(`⏭️ [HEATMAP] Excluyendo entrega futura: ${entrega.nombre_completo} - ${fecha.toLocaleString('es-ES')}`);
         }
       });
     }

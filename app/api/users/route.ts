@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     const sortOrder = (searchParams.get('sortOrder') || 'desc').toUpperCase();
 
     const offset = (page - 1) * limit;
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     // Construir query base
     let query = supabase
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     // Verificar si el email ya existe
     const { data: existingEmail } = await supabase

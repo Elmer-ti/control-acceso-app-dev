@@ -4,7 +4,7 @@ import { supabaseAdmin } from '@/app/lib/supabase';
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const { data, error } = await supabaseAdmin()
+    const { data, error } = await supabaseAdmin
       .from('visitas')
       .select(`
         *,
@@ -33,7 +33,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     
     console.log('🔍 API PUT /visitas/[id]:', { id, body });
     
-    const { data, error } = await (supabaseAdmin() as any).from('visitas').update(body).eq('id', parseInt(id)).select().single();
+    const { data, error } = await (supabaseAdmin as any).from('visitas').update(body).eq('id', parseInt(id)).select().single();
     
     if (error) {
       console.error('❌ Error en actualización de visita:', error);
@@ -55,7 +55,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     
     console.log('🔍 PATCH /visitas/[id]:', { id, body });
     
-    const { data, error } = await (supabaseAdmin() as any).from('visitas').update(body).eq('id', parseInt(id)).select().single();
+    const { data, error } = await (supabaseAdmin as any).from('visitas').update(body).eq('id', parseInt(id)).select().single();
     
     console.log('📝 PATCH resultado:', { data, error });
     
@@ -79,7 +79,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    await supabaseAdmin().from('visitas').delete().eq('id', parseInt(id));
+    await supabaseAdmin.from('visitas').delete().eq('id', parseInt(id));
     return NextResponse.json({ success: true, message: 'Visita eliminada' });
   } catch (error) {
     return NextResponse.json({ success: false, message: 'Error al eliminar' }, { status: 500 });

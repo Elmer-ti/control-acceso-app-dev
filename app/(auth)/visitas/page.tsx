@@ -81,7 +81,6 @@ function VisitasPage() {
     } catch (error) {
       // Solo mostrar errores para actualizaciones manuales
       if (!isAutoUpdate) {
-        console.error('Error al cargar visitas:', error);
         showToast('Error al cargar visitas', 'error');
       }
       setVisitas([]);
@@ -106,27 +105,21 @@ function VisitasPage() {
       
       if (response.ok) {
         const result = await response.json();
-        console.log('🔍 Respuesta de residentes:', result);
         
         if (result.success && result.data && result.data.data) {
           setResidentes(result.data.data);
           // Extraer RUTs de residentes para validación
           const ruts = result.data.data.map((residente: any) => residente.documento).filter(Boolean);
           setRutsResidentes(ruts);
-          console.log('✅ Residentes cargados:', result.data.data);
-          console.log('✅ RUTs de residentes extraídos:', ruts);
         } else {
-          console.log('❌ No hay datos de residentes');
           setResidentes([]);
           setRutsResidentes([]);
         }
       } else {
-        console.error('Error en respuesta de residentes:', response.status);
         setResidentes([]);
         setRutsResidentes([]);
       }
     } catch (error) {
-      console.error('Error al cargar residentes:', error);
       setResidentes([]);
       setRutsResidentes([]);
     }
@@ -145,7 +138,6 @@ function VisitasPage() {
 
   // 🚀 OPTIMIZACIÓN: Carga automática al montar el componente
   useEffect(() => {
-    console.log('🔄 useEffect inicial - token:', !!token);
     if (token) {
       loadVisitas();
       loadResidentes();
@@ -154,7 +146,6 @@ function VisitasPage() {
 
   // 🚀 Sincronización en tiempo real con Supabase Realtime
   const handleNewVisita = useCallback((visita: Visita) => {
-    console.log('✅ Nueva visita recibida en tiempo real:', visita);
     setVisitas(prevVisitas => {
       // Evitar duplicados
       const exists = prevVisitas.some(v => v.id === visita.id);
@@ -303,14 +294,6 @@ function VisitasPage() {
   };
 
   const handleEdit = (visita: Visita) => {
-    console.log('🔍 handleEdit - Visita recibida:', visita);
-    console.log('🔍 handleEdit - Campos específicos:', {
-      nombre_visitante: visita.nombre_visitante,
-      documento_visitante: visita.documento_visitante,
-      observaciones: visita.observaciones,
-      esSincronizada: visita.observaciones === 'Sincronizado desde entradasalida'
-    });
-    
     setSelectedVisita(visita);
     setRutError(''); // Limpiar error de RUT
     setFormData({
@@ -329,23 +312,6 @@ function VisitasPage() {
       hora_entrada: visita.hora_entrada || '',
       hora_salida: visita.hora_salida || '',
       residente_id: visita.residente_id || 1, // Agregar residente_id faltante
-    });
-    
-    console.log('🔍 handleEdit - FormData configurado:', {
-      nombre_visitante: visita.nombre_visitante || '',
-      documento_visitante: visita.documento_visitante || '',
-      departamento_visita: (visita as any).departamento_visita || '',
-      observaciones: visita.observaciones || ''
-    });
-    
-    console.log('🔍 handleEdit - Todos los campos de la visita:', Object.keys(visita));
-    console.log('🔍 handleEdit - Valores específicos:', {
-      nombre_visitante: visita.nombre_visitante,
-      documento_visitante: visita.documento_visitante,
-      departamento_visita: (visita as any).departamento_visita,
-      apellido_paterno: (visita as any).apellido_paterno,
-      apellido_materno: (visita as any).apellido_materno,
-      ingreso_vehiculo: (visita as any).ingreso_vehiculo
     });
     
     setShowForm(true);
@@ -416,47 +382,20 @@ function VisitasPage() {
         })
       };
 
-      // Debug: mostrar datos que se van a enviar
       const isResettingHoraSalida = selectedVisita?.id && 
         formData.estado === 'activa' && 
         selectedVisita.estado === 'completada';
-        
-      console.log('🔍 Debug handleSubmit visitas:', {
-        selectedVisita: selectedVisita,
-        visitaData: visitaData,
-        isUpdate: !!selectedVisita?.id,
-        isResettingHoraSalida: isResettingHoraSalida,
-        estadoAnterior: selectedVisita?.estado,
-        estadoNuevo: formData.estado
-      });
-      
-      if (isResettingHoraSalida) {
-        console.log('🔄 Reseteando hora de salida en visita: completada → activa');
-        console.log('🔍 Datos específicos del reset:', {
-          hora_salida_anterior: selectedVisita?.hora_salida,
-          hora_salida_nueva: null,
-          estado_anterior: selectedVisita?.estado,
-          estado_nuevo: formData.estado
-        });
-      }
 
       let response;
       if (selectedVisita?.id) {
-        console.log('🔄 Actualizando visita:', selectedVisita.id, visitaData);
         response = await visitasService.update(selectedVisita.id, visitaData, token);
-        console.log('📝 Respuesta de actualización:', response);
       } else {
-        console.log('🆕 Creando nueva visita:', visitaData);
         response = await visitasService.create(visitaData, token);
-        console.log('📝 Respuesta de creación:', response);
       }
 
       if (response.success) {
-        console.log('✅ Visita actualizada exitosamente:', response.data);
-        
         // Si se reseteó la hora de salida, actualizar el estado local inmediatamente
         if (isResettingHoraSalida && response.data) {
-          console.log('🔄 Actualizando estado local después del reset');
           setVisitas(prevVisitas => 
             prevVisitas.map(visita => 
               visita.id === selectedVisita?.id 
@@ -475,11 +414,9 @@ function VisitasPage() {
         // Invalidar caché del dashboard
         dashboardService.invalidateStatsCache();
       } else {
-        console.error('❌ Error en la respuesta:', response);
         showToast('Error: ' + response.error, 'error');
       }
     } catch (error) {
-      console.error('Error al guardar visita:', error);
       showToast('Error al guardar la visita', 'error');
     }
   };
@@ -515,7 +452,6 @@ function VisitasPage() {
         showToast('Error: ' + (response.error || 'No se pudo registrar la salida'), 'error');
       }
     } catch (error) {
-      console.error('Error al registrar salida:', error);
       showToast('Error al registrar la salida', 'error');
     }
   };
@@ -1090,33 +1026,37 @@ function VisitasPage() {
                         } else if (estado === 'completada') {
                           return (
                             <Tooltip title="Completada">
-                              <IconButton 
-                                size="small" 
-                                color="default"
-                                disabled
-                                sx={{ minWidth: 32, minHeight: 32 }}
-                              >
-                                <CheckCircleIcon fontSize="small" />
-                              </IconButton>
+                              <span>
+                                <IconButton 
+                                  size="small" 
+                                  color="default"
+                                  disabled
+                                  sx={{ minWidth: 32, minHeight: 32 }}
+                                >
+                                  <CheckCircleIcon fontSize="small" />
+                                </IconButton>
+                              </span>
                             </Tooltip>
                           );
                         } else {
                           return (
                             <Tooltip title="Activa">
-                              <IconButton 
-                                size="small" 
-                                color="info"
-                                disabled
-                                sx={{ 
-                                  minWidth: { xs: 24, sm: 32 }, 
-                                  minHeight: { xs: 24, sm: 32 },
-                                  '& .MuiSvgIcon-root': {
-                                    fontSize: { xs: '0.875rem', sm: '1rem' }
-                                  }
-                                }}
-                              >
-                                <BookIcon fontSize="small" />
-                              </IconButton>
+                              <span>
+                                <IconButton 
+                                  size="small" 
+                                  color="info"
+                                  disabled
+                                  sx={{ 
+                                    minWidth: { xs: 24, sm: 32 }, 
+                                    minHeight: { xs: 24, sm: 32 },
+                                    '& .MuiSvgIcon-root': {
+                                      fontSize: { xs: '0.875rem', sm: '1rem' }
+                                    }
+                                  }}
+                                >
+                                  <BookIcon fontSize="small" />
+                                </IconButton>
+                              </span>
                             </Tooltip>
                           );
                         }
@@ -1164,23 +1104,27 @@ function VisitasPage() {
           {/* Controles de paginación */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Tooltip title="Primera página">
-              <IconButton
-                onClick={handleFirstPage}
-                disabled={currentPage === 1 || loading}
-                size="small"
-              >
-                <FirstPageIcon />
-              </IconButton>
+              <span>
+                <IconButton
+                  onClick={handleFirstPage}
+                  disabled={currentPage === 1 || loading}
+                  size="small"
+                >
+                  <FirstPageIcon />
+                </IconButton>
+              </span>
             </Tooltip>
             
             <Tooltip title="Página anterior">
-              <IconButton
-                onClick={handlePreviousPage}
-                disabled={currentPage === 1 || loading}
-                size="small"
-              >
-                <ChevronLeftIcon />
-              </IconButton>
+              <span>
+                <IconButton
+                  onClick={handlePreviousPage}
+                  disabled={currentPage === 1 || loading}
+                  size="small"
+                >
+                  <ChevronLeftIcon />
+                </IconButton>
+              </span>
             </Tooltip>
 
             <Typography variant="body2" sx={{ mx: 2, minWidth: 100, textAlign: 'center' }}>
@@ -1188,23 +1132,27 @@ function VisitasPage() {
             </Typography>
 
             <Tooltip title="Página siguiente">
-              <IconButton
-                onClick={handleNextPage}
-                disabled={currentPage === totalPages || loading}
-                size="small"
-              >
-                <ChevronRightIcon />
-              </IconButton>
+              <span>
+                <IconButton
+                  onClick={handleNextPage}
+                  disabled={currentPage === totalPages || loading}
+                  size="small"
+                >
+                  <ChevronRightIcon />
+                </IconButton>
+              </span>
             </Tooltip>
             
             <Tooltip title="Última página">
-              <IconButton
-                onClick={handleLastPage}
-                disabled={currentPage === totalPages || loading}
-                size="small"
-              >
-                <LastPageIcon />
-              </IconButton>
+              <span>
+                <IconButton
+                  onClick={handleLastPage}
+                  disabled={currentPage === totalPages || loading}
+                  size="small"
+                >
+                  <LastPageIcon />
+                </IconButton>
+              </span>
             </Tooltip>
           </Box>
         </Box>
@@ -1277,7 +1225,6 @@ function VisitasPage() {
               label="Documento de Identidad *"
               value={formData.documento_visitante}
               onChange={(e) => {
-                console.log('🔍 Campo documento cambiado:', e.target.value);
                 setFormData({ ...formData, documento_visitante: e.target.value });
                 validateRut(e.target.value);
               }}
@@ -1292,7 +1239,6 @@ function VisitasPage() {
               label="Nombre *"
               value={formData.nombre_visitante}
               onChange={(e) => {
-                console.log('🔍 Campo nombre cambiado:', e.target.value);
                 setFormData({ ...formData, nombre_visitante: e.target.value });
               }}
               required
@@ -1423,7 +1369,6 @@ function VisitasPage() {
                     hora_salida: ''
                   });
                   setShowResetAlert(true);
-                  console.log('🔄 Estado cambiado de completada a activa - reseteando hora de salida en visita');
                 } else {
                   setFormData({ ...formData, estado: nuevoEstado });
                   setShowResetAlert(false);

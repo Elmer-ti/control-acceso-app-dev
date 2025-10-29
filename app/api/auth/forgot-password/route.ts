@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     // Buscar usuario por email o username
     let query = supabase.from('usuarios').select('id, email, username, estado, is_active');

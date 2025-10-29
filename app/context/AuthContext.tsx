@@ -50,55 +50,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Verificar autenticación al cargar
   useEffect(() => {
+    // Verificar que estamos en el cliente antes de acceder a localStorage
+    if (typeof window === 'undefined') {
+      setLoading(false);
+      return;
+    }
+
     const verifyAuth = async () => {
-      const storedToken = localStorage.getItem('token');
-      
-      if (!storedToken) {
-        console.log('🔐 No hay token almacenado, usuario no autenticado');
+      // Si ya estamos en la página de login, no verificar autenticación
+      if (window.location.pathname.includes('/login')) {
         setLoading(false);
         return;
       }
 
-      // Si ya estamos en la página de login, no verificar autenticación
-      if (typeof window !== 'undefined' && window.location.pathname.includes('/login')) {
-        console.log('🔐 Ya en página de login, saltando verificación');
+      const storedToken = localStorage.getItem('token');
+      
+      if (!storedToken) {
         setLoading(false);
         return;
       }
 
       try {
-        console.log('🔐 Verificando token de autenticación...');
-        const response = await apiClient.get('/api/auth/verify', storedToken);
+        // Suprimir logs de errores 401 durante la verificación inicial (caso esperado)
+        const response = await apiClient.get('/api/auth/verify', storedToken, true);
         
         if (response.success && response.data?.user) {
-          console.log('✅ Token válido, usuario autenticado:', response.data.user.username);
           setUser(response.data.user);
           setToken(storedToken);
         } else {
-          // Token inválido o respuesta no exitosa, limpiar silenciosamente
-          console.log('⚠️ Token inválido o expirado, limpiando datos de autenticación');
+          // Token inválido o expirado - limpiar silenciosamente (caso esperado)
           localStorage.removeItem('token');
           setToken(null);
           setUser(null);
         }
       } catch (error) {
-        // Error 401 es normal cuando el token está expirado, no es un error crítico
-        if (error && typeof error === 'object' && 'status' in error && error.status === 401) {
-          console.log('⚠️ Token expirado, limpiando datos de autenticación');
-        } else {
-          console.error('❌ Error inesperado al verificar autenticación:', error);
-        }
-        
-        // Limpiar datos de autenticación en caso de cualquier error
+        // Los errores 401 durante la verificación inicial son esperados y no deben loguearse
+        // Limpiar datos de autenticación silenciosamente
         localStorage.removeItem('token');
         setToken(null);
         setUser(null);
         
-        // Solo redirigir si no estamos en login y es un error de red (no 401)
-        if (typeof window !== 'undefined' && 
-            !window.location.pathname.includes('/login') &&
-            error && typeof error === 'object' && 'status' in error && error.status !== 401) {
-          console.log('🔄 Error de red, redirigiendo a login...');
+        // Solo redirigir si es un error de red (no 401) y no estamos en login
+        if (error && typeof error === 'object' && 'status' in error && 
+            error.status !== 401 && 
+            !window.location.pathname.includes('/login')) {
           window.location.href = '/login';
         }
       } finally {

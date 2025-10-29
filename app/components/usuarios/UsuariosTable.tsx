@@ -57,6 +57,7 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
   const [loading, setLoading] = useState(false);
   const [initialLoad, setInitialLoad] = useState(false);
   const [isOptimisticUpdate, setIsOptimisticUpdate] = useState(false);
+  const initialLoadCompleteRef = React.useRef(false);
   
   // Estados de filtros y paginación
   const [search, setSearch] = useState('');
@@ -77,8 +78,6 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
   
   const loadUsers = useCallback(async () => {
     if (!token) return;
-    
-    console.log('loadUsers ejecutándose...');
     try {
       setLoading(true);
       
@@ -122,21 +121,16 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
   }, [token]);
 
   // Callbacks estables para evitar re-renders
-  const handleNewUser = useCallback((newUser: SupabaseUser) => {
-    console.log('✅ Nuevo usuario detectado:', newUser);
+  const handleNewUser = useCallback((_newUser: SupabaseUser) => {
     // Solo recargar si no hay un refreshTrigger activo (evitar doble recarga)
     // El refreshTrigger ya maneja la recarga completa
     if (!refreshTrigger || refreshTrigger === 0) {
       loadUsers();
       loadStats();
-    } else {
-      console.log('⏸️ Ignorando evento de tiempo real porque hay refreshTrigger activo');
     }
   }, [loadUsers, loadStats, refreshTrigger]);
 
   const handleUserUpdate = useCallback((updatedUser: SupabaseUser) => {
-    console.log('🔄 Usuario actualizado:', updatedUser);
-    
     // Solo actualizar si no hay una actualización optimista en curso
     if (!isOptimisticUpdate) {
       // Actualizar usuario en la lista local
@@ -147,13 +141,10 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
       );
       // Recargar estadísticas
       loadStats();
-    } else {
-      console.log('⏸️ Ignorando actualización de tiempo real durante actualización optimista');
     }
   }, [loadStats, isOptimisticUpdate]);
 
   const handleUserDelete = useCallback((deletedUserId: number) => {
-    console.log('❌ Usuario eliminado:', deletedUserId);
     // Remover usuario de la lista local
     setUsuarios(prevUsuarios => 
       prevUsuarios.filter(u => u.id !== deletedUserId)
@@ -180,6 +171,9 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
         loadUsers()
       ]);
       
+      // Marcar que la carga inicial está completa
+      initialLoadCompleteRef.current = true;
+      
     } catch (error) {
       handleApiError(error, 'cargar datos iniciales');
     } finally {
@@ -195,22 +189,28 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
     }
   }, [token, initialLoad]);
   
-  // Recargar cuando cambien los filtros
+  // Recargar cuando cambien los filtros (después de la carga inicial)
   useEffect(() => {
-    if (initialLoad && !isOptimisticUpdate) {
-      console.log('useEffect filtros ejecutándose:', { debouncedSearch, page });
+    // Solo recargar si la carga inicial está completa y no hay actualización optimista
+    if (initialLoadCompleteRef.current && !isOptimisticUpdate && token && initialLoad) {
       loadUsers();
     }
-  }, [debouncedSearch, page, initialLoad, isOptimisticUpdate, loadUsers]);
+    // No incluir loadUsers en dependencias para evitar recargas múltiples
+    // loadUsers ya está memoizado con sus propias dependencias
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch, page, initialLoad, isOptimisticUpdate, token]);
 
   // Recargar cuando cambie el refreshTrigger
   useEffect(() => {
-    if (refreshTrigger && refreshTrigger > 0) {
+    if (refreshTrigger && refreshTrigger > 0 && token) {
       // Cargar tanto usuarios como estadísticas para actualizar las cards
       loadUsers();
       loadStats();
     }
-  }, [refreshTrigger, loadUsers, loadStats]);
+    // No incluir loadUsers y loadStats en dependencias para evitar recargas múltiples
+    // Estas funciones ya están memoizadas con sus propias dependencias
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshTrigger, token]);
   
   const handlePageChange = (_event: React.ChangeEvent<unknown>, value: number) => {
     setPage(value);
@@ -660,9 +660,7 @@ function UsuariosTable({ onEditUser, onCreateUser, onDeleteUser, onStatusChange,
                           <Switch
                             checked={usuario.estado === 'activo'}
                             onChange={async () => {
-                              console.log('Switch clickeado para usuario:', usuario.id, 'estado actual:', usuario.estado);
                               const nuevoEstado = usuario.estado === 'activo' ? 'inactivo' : 'activo';
-                              console.log('Nuevo estado a aplicar:', nuevoEstado);
                               
                               // Marcar como actualización optimista para evitar conflictos con tiempo real
                               setIsOptimisticUpdate(true);

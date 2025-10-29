@@ -9,7 +9,7 @@ import { supabaseAdmin } from '@/app/lib/supabase';
 // GET /api/roles - Obtener todos los roles disponibles
 export async function GET() {
   try {
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     const { data: roles, error } = await supabase
       .from('roles')

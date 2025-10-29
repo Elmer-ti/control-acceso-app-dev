@@ -37,46 +37,35 @@ export function useRealtimeUsuarios({
   }, [onUserDelete]);
 
   const handleRealtimeEvent = useCallback((payload: any) => {
-    console.log('🔄 Evento Realtime usuarios recibido:', payload);
-    
     const { eventType, new: newRecord, old: oldRecord } = payload;
     
     switch (eventType) {
       case 'INSERT':
         if (newRecord && onNewUserRef.current) {
-          console.log('✅ Nuevo usuario detectado:', newRecord);
           onNewUserRef.current(newRecord);
         }
         break;
         
       case 'UPDATE':
         if (newRecord && onUserUpdateRef.current) {
-          console.log('🔄 Usuario actualizado:', newRecord);
           onUserUpdateRef.current(newRecord);
         }
         break;
         
       case 'DELETE':
         if (oldRecord && onUserDeleteRef.current) {
-          console.log('❌ Usuario eliminado:', oldRecord.id);
           onUserDeleteRef.current(oldRecord.id);
         }
         break;
-        
-      default:
-        console.log('🔍 Evento no manejado:', eventType);
     }
-  }, []); // Sin dependencias para evitar recreación
+  }, []);
 
   useEffect(() => {
     if (!token) return;
 
-    console.log('🔄 Configurando Realtime para usuarios...');
-
     let channel: any = null;
 
     try {
-      // Configurar suscripción a cambios en la tabla usuarios
       channel = supabase
         .channel('usuarios-realtime')
         .on(
@@ -89,38 +78,29 @@ export function useRealtimeUsuarios({
           handleRealtimeEvent
         )
         .subscribe((status) => {
-          console.log('📡 Estado de suscripción Realtime usuarios:', status);
-          
           if (status === 'SUBSCRIBED') {
             setIsConnected(true);
             setError(null);
-            console.log('✅ Conectado a Realtime para usuarios');
           } else if (status === 'CHANNEL_ERROR') {
             setIsConnected(false);
             setError('Error de conexión Realtime');
-            console.warn('⚠️ Error en Realtime (no crítico):', status);
           } else if (status === 'TIMED_OUT') {
             setIsConnected(false);
             setError('Timeout en conexión Realtime');
-            console.warn('⏰ Timeout en Realtime (no crítico):', status);
           } else if (status === 'CLOSED') {
             setIsConnected(false);
-            console.log('🔌 Conexión Realtime cerrada');
           }
         });
     } catch (error) {
-      console.warn('⚠️ Error configurando Realtime (no crítico):', error);
       setError('Error configurando Realtime');
     }
 
-    // Cleanup al desmontar
     return () => {
-      console.log('🧹 Limpiando suscripción Realtime usuarios...');
       if (channel) {
         try {
           supabase.removeChannel(channel);
         } catch (error) {
-          console.warn('⚠️ Error limpiando canal:', error);
+          // Ignorar errores al limpiar
         }
       }
       setIsConnected(false);
@@ -132,4 +112,3 @@ export function useRealtimeUsuarios({
     error
   };
 }
-

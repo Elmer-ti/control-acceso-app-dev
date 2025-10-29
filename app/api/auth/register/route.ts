@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     // Verificar si el email ya existe
     const { data: existingEmail } = await supabase

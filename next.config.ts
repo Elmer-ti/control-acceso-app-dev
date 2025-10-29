@@ -9,7 +9,9 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: '**', // Permitir imágenes de cualquier dominio (ajustar en producción)
+        hostname: 'dokosvvtuzfggidilycs.supabase.co', // Solo Supabase Storage
+        port: '',
+        pathname: '/storage/v1/object/public/**',
       },
     ],
   },

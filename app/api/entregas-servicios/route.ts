@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     const fecha_hoy = searchParams.get('fecha_hoy') === 'true';
 
     const offset = (page - 1) * limit;
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     let query = supabase.from('entregas_servicios').select('*', { count: 'exact' });
 
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     const { data, error } = await supabase.from('entregas_servicios').insert(body).select().single();
 

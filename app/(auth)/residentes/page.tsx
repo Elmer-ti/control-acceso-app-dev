@@ -50,14 +50,11 @@ function ResidentesPage() {
 
     try {
       setLoading(true);
-      console.log('🔍 Cargando residentes...', { token: !!token, search: searchTerm });
       
       // Cargar todos los datos sin paginación del servidor
       const response = await residentesService.getAll(token, 1, 1000, searchTerm);
 
-      console.log('📊 Respuesta de residentes:', response);
       if (response.success && response.data) {
-        console.log('✅ Datos de residentes recibidos:', response.data);
         const data = Array.isArray(response.data.data) ? response.data.data : [];
         setResidentes(data);
         
@@ -66,7 +63,6 @@ function ResidentesPage() {
           setAllResidentes(data);
         }
       } else {
-        console.log('❌ Error en respuesta de residentes:', response.error);
         setResidentes([]); // 🚀 OPTIMIZACIÓN: Asegurar array vacío si no hay datos
       }
     } catch (error) {
@@ -129,33 +125,25 @@ function ResidentesPage() {
   const handleSubmit = async () => {
     if (!token || !selectedResidente?.id) return;
 
-    console.log('🔍 Actualizando residente...', { formData, selectedResidente: selectedResidente.id });
-
     // Validaciones
     if (!formData.nombre || !formData.apellido_paterno || 
         !formData.documento || !formData.fecha_nacimiento || !formData.telefono || 
         !formData.email || !formData.direccion_residencia || !formData.numero_residencia || 
         !formData.fecha_ingreso || !formData.observaciones) {
-      console.log('❌ Validación fallida - campos faltantes');
       showToast('Por favor completa todos los campos obligatorios', 'error');
       return;
     }
 
     try {
       setLoading(true); // Mostrar loading durante la operación
-      console.log('🔄 Actualizando residente existente...');
       const response = await residentesService.update(selectedResidente.id, formData as any, token);
 
-      console.log('📊 Respuesta del servicio:', response);
-
       if (response.success) {
-        console.log('✅ Residente actualizado exitosamente');
         setShowForm(false);
         setSelectedResidente(null);
         showToast('Residente actualizado exitosamente', 'success');
         await loadResidentes(); // Recargar la lista
       } else {
-        console.log('❌ Error en la respuesta:', response.error);
         showToast('Error: ' + response.error, 'error');
       }
     } catch (error) {
@@ -702,23 +690,27 @@ function ResidentesPage() {
           {/* Controles de paginación */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Tooltip title="Primera página">
-              <IconButton
-                onClick={handleFirstPage}
-                disabled={currentPage === 1 || loading}
-                size="small"
-              >
-                <FirstPageIcon />
-              </IconButton>
+              <span>
+                <IconButton
+                  onClick={handleFirstPage}
+                  disabled={currentPage === 1 || loading}
+                  size="small"
+                >
+                  <FirstPageIcon />
+                </IconButton>
+              </span>
             </Tooltip>
             
             <Tooltip title="Página anterior">
-              <IconButton
-                onClick={handlePreviousPage}
-                disabled={currentPage === 1 || loading}
-                size="small"
-              >
-                <ChevronLeftIcon />
-              </IconButton>
+              <span>
+                <IconButton
+                  onClick={handlePreviousPage}
+                  disabled={currentPage === 1 || loading}
+                  size="small"
+                >
+                  <ChevronLeftIcon />
+                </IconButton>
+              </span>
             </Tooltip>
 
             <Typography variant="body2" sx={{ mx: 2, minWidth: 100, textAlign: 'center' }}>
@@ -726,23 +718,27 @@ function ResidentesPage() {
             </Typography>
 
             <Tooltip title="Página siguiente">
-              <IconButton
-                onClick={handleNextPage}
-                disabled={currentPage === totalPages || loading}
-                size="small"
-              >
-                <ChevronRightIcon />
-              </IconButton>
+              <span>
+                <IconButton
+                  onClick={handleNextPage}
+                  disabled={currentPage === totalPages || loading}
+                  size="small"
+                >
+                  <ChevronRightIcon />
+                </IconButton>
+              </span>
             </Tooltip>
             
             <Tooltip title="Última página">
-              <IconButton
-                onClick={handleLastPage}
-                disabled={currentPage === totalPages || loading}
-                size="small"
-              >
-                <LastPageIcon />
-              </IconButton>
+              <span>
+                <IconButton
+                  onClick={handleLastPage}
+                  disabled={currentPage === totalPages || loading}
+                  size="small"
+                >
+                  <LastPageIcon />
+                </IconButton>
+              </span>
             </Tooltip>
           </Box>
         </Box>

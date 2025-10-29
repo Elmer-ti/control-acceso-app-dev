@@ -72,7 +72,7 @@ class SyncAutomaticoService {
       console.log(`\n🔄 [${new Date().toLocaleTimeString()}] Ejecutando sincronización automática...`);
       this.stats.totalSyncs++;
 
-      const supabase = supabaseAdmin();
+      const supabase = supabaseAdmin;
 
       // 🚀 OPTIMIZACIÓN: Obtener registros de las últimas 6 horas (más amplio para capturar todos)
       const hace6Horas = new Date();

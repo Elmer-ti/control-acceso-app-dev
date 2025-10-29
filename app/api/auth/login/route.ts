@@ -1,15 +1,40 @@
 /**
  * API Route: Login de Usuario
  * Migrado desde backend/src/controllers/authController.js
+ * 🛡️ Protegido con rate limiting: 5 intentos por 10 segundos
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabase';
 import { comparePasswords, generateToken } from '@/app/lib/auth';
+import { loginRateLimiter, getClientIp, checkRateLimit, getRateLimitHeaders } from '@/app/lib/ratelimit';
+import logger, { loggers } from '@/app/lib/logger';
 import type { UserProfile } from '@/app/types/user';
 
 export async function POST(request: NextRequest) {
   try {
+    // 🛡️ RATE LIMITING: Verificar límite de intentos de login
+    const ip = getClientIp(request);
+    const rateLimit = await checkRateLimit(loginRateLimiter, ip);
+
+    if (!rateLimit.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Demasiados intentos de login. Intenta de nuevo en ${rateLimit.retryAfter} segundos.`,
+          error: 'rate_limit_exceeded',
+          retryAfter: rateLimit.retryAfter,
+        },
+        {
+          status: 429,
+          headers: {
+            ...getRateLimitHeaders(rateLimit),
+            'Retry-After': (rateLimit.retryAfter || 60).toString(),
+          },
+        }
+      );
+    }
+
     const body = await request.json();
     const { username, password } = body;
 
@@ -34,10 +59,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     // Buscar usuario en la base de datos
-    console.log('🔍 Buscando usuario:', username);
+    loggers.auth('Attempting login', { username });
 
     const { data: user, error: userError } = await supabase
       .from('usuarios')
@@ -48,7 +73,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (userError || !user) {
-      console.log('❌ Usuario no encontrado');
+      loggers.security('Login failed - User not found', { username });
       return NextResponse.json(
         {
           success: false,
@@ -58,14 +83,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log('✅ Usuario encontrado:', (user as any).id);
+    logger.debug('User found', { userId: (user as any).id });
 
     // Verificar contraseña
-    console.log('🔐 Verificando contraseña...');
     const isValidPassword = await comparePasswords(password, (user as any).password_hash);
 
     if (!isValidPassword) {
-      console.log('❌ Contraseña incorrecta');
+      loggers.security('Login failed - Invalid password', { username, userId: (user as any).id });
       return NextResponse.json(
         {
           success: false,
@@ -75,19 +99,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log('✅ Contraseña válida');
+    logger.debug('Password validated');
 
     const userData = user as any;
 
     // Buscar rol y perfil
-    console.log('🔍 Buscando rol con ID:', userData.rol_id);
     const { data: role } = await supabase
       .from('roles')
       .select('*')
       .eq('id', userData.rol_id)
       .single();
 
-    console.log('🔍 Buscando perfil con ID:', userData.perfil_id);
     const { data: profile } = await supabase
       .from('perfiles')
       .select('*')
@@ -95,7 +117,11 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (!role || !profile) {
-      console.log('❌ Rol o perfil no encontrado');
+      logger.error('Role or profile not found', { 
+        userId: userData.id, 
+        rolId: userData.rol_id, 
+        perfilId: userData.perfil_id 
+      });
       return NextResponse.json(
         {
           success: false,
@@ -108,8 +134,10 @@ export async function POST(request: NextRequest) {
     const roleData = role as any;
     const profileData = profile as any;
 
-    console.log('✅ Rol encontrado:', roleData.nombre);
-    console.log('✅ Perfil encontrado:', profileData.nombre);
+    logger.debug('User data loaded', { 
+      role: roleData.nombre, 
+      profile: profileData.nombre 
+    });
 
     // Generar token JWT
     const token = generateToken({
@@ -166,7 +194,11 @@ export async function POST(request: NextRequest) {
       ultimo_acceso: userData.ultimo_acceso,
     };
 
-    console.log('✅ Login exitoso para usuario:', username);
+    loggers.auth('Login successful', { 
+      username, 
+      userId: userData.id, 
+      role: roleData.nombre 
+    });
 
     // Crear respuesta con cookie
     const response = NextResponse.json(
@@ -190,7 +222,10 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error('❌ Error en login:', error);
+    logger.error(error instanceof Error ? error : new Error(String(error)), { 
+      context: 'login',
+      username: body?.username 
+    });
     return NextResponse.json(
       {
         success: false,

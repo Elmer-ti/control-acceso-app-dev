@@ -49,11 +49,36 @@ export const getCurrentLocalDateTime = () => {
  */
 export const parseEntradasalidaDate = (fechaString: string): { fecha: string; hora: string } => {
   try {
+    // Validar que tengamos un string válido
+    if (!fechaString || typeof fechaString !== 'string') {
+      const now = new Date();
+      return {
+        fecha: getLocalDateString(now),
+        hora: getLocalTimeString(now)
+      };
+    }
+
+    // CORREGIDO: Extraer fecha y hora directamente del string sin conversión UTC
+    // Esto evita que fechas del día X se conviertan al día X+1 por diferencias de zona horaria
+    
+    // Si el string ya está en formato ISO (YYYY-MM-DDTHH:MM:SS)
+    if (fechaString.includes('T')) {
+      const [fechaParte, horaParte] = fechaString.split('T');
+      const fecha = fechaParte; // YYYY-MM-DD
+      // Remover información de zona horaria si existe (+ o - al final)
+      const horaLimpia = horaParte.split(/[+-]/)[0].split('.')[0]; // HH:MM:SS
+      
+      return {
+        fecha: fecha,
+        hora: horaLimpia
+      };
+    }
+    
+    // Si no está en formato ISO, intentar crear objeto Date y usar zona horaria local
     const date = new Date(fechaString);
     
     // Validar que la fecha sea válida
     if (isNaN(date.getTime())) {
-      console.warn('⚠️ Fecha inválida en entradasalida:', fechaString);
       const now = new Date();
       return {
         fecha: getLocalDateString(now),
@@ -61,20 +86,15 @@ export const parseEntradasalidaDate = (fechaString: string): { fecha: string; ho
       };
     }
     
-    // CORREGIDO: Extraer fecha y hora directamente del string ISO sin conversión de zona horaria
-    // Esto evita que fechas del 21 se conviertan al 22 por diferencias de zona horaria
-    const isoString = date.toISOString();
-    const fecha = isoString.split('T')[0]; // YYYY-MM-DD
-    const hora = isoString.split('T')[1].split('.')[0]; // HH:MM:SS
-    
-    console.log(`🔍 parseEntradasalidaDate: ${fechaString} -> fecha: ${fecha}, hora: ${hora}`);
+    // Usar funciones de fecha local en lugar de toISOString()
+    const fecha = getLocalDateString(date);
+    const hora = getLocalTimeString(date);
     
     return {
       fecha: fecha,
       hora: hora
     };
   } catch (error) {
-    console.error('❌ Error parseando fecha de entradasalida:', fechaString, error);
     const now = new Date();
     return {
       fecha: getLocalDateString(now),

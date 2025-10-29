@@ -21,7 +21,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       }, { status: 400 });
     }
     
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
     console.log('🔄 API: Supabase cliente creado');
     
     // Obtener la visita actual

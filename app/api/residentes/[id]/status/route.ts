@@ -19,7 +19,7 @@ export async function PUT(
     }
 
     // Actualizar estado del residente
-    const { data, error } = await supabaseAdmin()
+    const { data, error } = await supabaseAdmin
       .from('residentes')
       .update({ estado })
       .eq('id', parseInt(id))

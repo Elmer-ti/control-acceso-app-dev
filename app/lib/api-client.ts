@@ -21,17 +21,14 @@ export interface ApiError {
 
 /**
  * Realiza una petición HTTP con manejo de errores
+ * @param suppress401Log - Si es true, no loguea errores 401 (útil para verificación inicial de auth)
  */
 async function fetchWithErrorHandling<T = any>(
   url: string,
-  options?: RequestInit
+  options?: RequestInit,
+  suppress401Log: boolean = false
 ): Promise<ApiResponse<T>> {
   try {
-    // Solo mostrar logs detallados en desarrollo
-    if (process.env.NODE_ENV === 'development') {
-      console.log('🔄 ApiClient: Iniciando petición a:', url);
-    }
-    
     const response = await fetch(url, {
       ...options,
       headers: {
@@ -39,11 +36,6 @@ async function fetchWithErrorHandling<T = any>(
         ...options?.headers,
       },
     });
-    
-    // Solo mostrar logs detallados en desarrollo
-    if (process.env.NODE_ENV === 'development') {
-      console.log('📝 ApiClient: Respuesta recibida:', response.status, response.statusText);
-    }
 
     // Verificar si la respuesta es JSON válido
     let data;
@@ -52,9 +44,6 @@ async function fetchWithErrorHandling<T = any>(
     if (contentType && contentType.includes('application/json')) {
       try {
         data = await response.json();
-        if (process.env.NODE_ENV === 'development') {
-          console.log('📝 ApiClient: JSON parseado exitosamente');
-        }
       } catch (jsonError) {
         console.error('❌ ApiClient: Error parseando JSON:', jsonError);
         return {
@@ -75,13 +64,9 @@ async function fetchWithErrorHandling<T = any>(
     }
 
     if (!response.ok) {
-      console.error('❌ ApiClient: Respuesta no OK:', response.status, response.statusText);
-      
-      // Solo mostrar datos de error si existen y no están vacíos
-      if (data && Object.keys(data).length > 0) {
-        console.error('❌ ApiClient: Datos de error:', data);
-      } else {
-        console.error('❌ ApiClient: Sin datos de error disponibles');
+      // Solo loguear errores 401 si no están suprimidos
+      if (!(suppress401Log && response.status === 401)) {
+        console.error('Error en petición HTTP:', response.status, response.statusText);
       }
       
       // Manejar diferentes tipos de errores
@@ -94,7 +79,6 @@ async function fetchWithErrorHandling<T = any>(
         
         // Limpiar token del localStorage y cookies
         if (typeof window !== 'undefined') {
-          console.log('🔄 Token expirado, limpiando localStorage y cookies...');
           localStorage.removeItem('token');
           document.cookie = 'token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
         }
@@ -118,19 +102,12 @@ async function fetchWithErrorHandling<T = any>(
       };
     }
 
-    const finalResponse = {
+    return {
       success: data.success !== false, // Si no hay success o es true, considerar exitoso
       data: data.data || data,
       message: data.message,
       error: data.error,
     };
-    
-    // Solo mostrar logs detallados en desarrollo
-    if (process.env.NODE_ENV === 'development') {
-      console.log('📝 ApiClient: Respuesta procesada exitosamente');
-    }
-    
-    return finalResponse;
   } catch (error) {
     console.error('Error en la petición:', error);
     return {
@@ -148,11 +125,11 @@ export const apiClient = {
   /**
    * GET request
    */
-  async get<T = any>(url: string, token?: string): Promise<ApiResponse<T>> {
+  async get<T = any>(url: string, token?: string, suppress401Log?: boolean): Promise<ApiResponse<T>> {
     return fetchWithErrorHandling<T>(url, {
       method: 'GET',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
+    }, suppress401Log);
   },
 
   /**

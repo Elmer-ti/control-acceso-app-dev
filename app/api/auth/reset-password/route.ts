@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     // Buscar token de recuperación válido
     const { data: resetRecord, error: resetError } = await (supabase as any)

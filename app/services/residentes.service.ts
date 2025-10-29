@@ -50,12 +50,10 @@ export const residentesService = {
       ...(search && { search }),
     });
 
-    console.log('🔍 Residentes Service: Obteniendo residentes...', { page, limit, search });
     const response = await apiClient.get<PaginatedResponse<Residente>>(
       `/api/residentes?${params.toString()}`,
       token
     );
-    console.log('📊 Respuesta de residentes:', response);
     return response;
   },
 
@@ -92,7 +90,6 @@ export const residentesService = {
    * Sincronizar residentes desde entradasalida
    */
   async syncFromEntradasalida(token: string) {
-    console.log('🔄 Residentes Service: Sincronizando desde entradasalida...');
     const response = await apiClient.post<{
       success: boolean;
       message: string;
@@ -103,7 +100,6 @@ export const residentesService = {
         residentes: any[];
       };
     }>('/api/residentes/sync', {}, token);
-    console.log('✅ Sincronización completada:', response);
     return response;
   },
 
@@ -111,7 +107,6 @@ export const residentesService = {
    * Obtener estadísticas de sincronización
    */
   async getSyncStats(token: string) {
-    console.log('📊 Residentes Service: Obteniendo estadísticas de sincronización...');
     const response = await apiClient.get<{
       success: boolean;
       data: {
@@ -125,7 +120,6 @@ export const residentesService = {
         residentes_pendientes_edicion: any[];
       };
     }>('/api/residentes/sync', token);
-    console.log('📈 Estadísticas obtenidas:', response);
     return response;
   },
 };

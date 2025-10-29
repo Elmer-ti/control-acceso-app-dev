@@ -70,22 +70,17 @@ function EntregasServiciosPage() {
 
     try {
       setLoading(true);
-      console.log('🔍 Cargando todas las entregas y servicios...', { token: !!token });
       
       // Cargar TODOS los datos sin filtro ni paginación del servidor
       const response = await entregasServiciosService.getAll(token, 1, 1000, '');
       
-      console.log('📊 Respuesta de entregas:', response);
       if (response.success && response.data?.data) {
-        console.log('✅ Datos de entregas recibidos:', response.data.data);
         const data = Array.isArray(response.data.data) ? response.data.data : [];
         setAllEntregas(data); // Todas las entregas para estadísticas
       } else {
-        console.log('❌ Error en respuesta de entregas:', response.error);
         setAllEntregas([]); // 🚀 OPTIMIZACIÓN: Asegurar array vacío si no hay datos
       }
     } catch (error) {
-      console.error('❌ Error al cargar entregas y servicios:', error);
       showToast('Error al cargar entregas y servicios', 'error');
       setAllEntregas([]); // 🚀 OPTIMIZACIÓN: Limpiar datos en caso de error
     } finally {
@@ -111,7 +106,6 @@ function EntregasServiciosPage() {
 
   // 🚀 OPTIMIZACIÓN: Carga automática al montar el componente
   useEffect(() => {
-    console.log('🔄 useEffect inicial - token:', !!token);
     if (token) {
       loadEntregas();
     }
@@ -190,20 +184,6 @@ function EntregasServiciosPage() {
       hora_salida: entrega.hora_salida || '',
     };
     
-    // Debug: verificar campos requeridos
-    console.log('🔍 Debug handleEdit:', {
-      entrega: entrega,
-      formData: newFormData,
-      camposRequeridos: {
-        nombre: newFormData.nombre,
-        apellido: newFormData.apellido,
-        documento: newFormData.documento,
-        empresa: newFormData.empresa,
-        ubicacion_destino: newFormData.ubicacion_destino,
-        motivo_entrega: newFormData.motivo_entrega
-      }
-    });
-    
     setFormData(newFormData);
     setShowForm(true);
   };
@@ -269,30 +249,14 @@ function EntregasServiciosPage() {
         })
       };
 
-      // Debug: mostrar datos que se van a enviar
       const isResettingHoraSalida = selectedEntrega?.id && 
         formData.estado === 'activa' && 
         selectedEntrega.estado === 'completada';
-        
-      console.log('🔍 Debug handleSubmit:', {
-        selectedEntrega: selectedEntrega,
-        entregaData: entregaData,
-        isUpdate: !!selectedEntrega?.id,
-        isResettingHoraSalida: isResettingHoraSalida,
-        estadoAnterior: selectedEntrega?.estado,
-        estadoNuevo: formData.estado
-      });
-      
-      if (isResettingHoraSalida) {
-        console.log('🔄 Reseteando hora de salida: completada → activa');
-      }
 
       let response;
       if (selectedEntrega?.id) {
-        console.log('📝 Actualizando entrega ID:', selectedEntrega.id);
         response = await entregasServiciosService.update(selectedEntrega.id, entregaData as any, token);
       } else {
-        console.log('➕ Creando nueva entrega');
         response = await entregasServiciosService.create(entregaData as any, token);
       }
 
@@ -309,7 +273,6 @@ function EntregasServiciosPage() {
         showToast('Error: ' + response.error, 'error');
       }
     } catch (error) {
-      console.error('Error al guardar entrega/servicio:', error);
       showToast('Error al guardar la entrega/servicio', 'error');
     }
   };
@@ -337,7 +300,6 @@ function EntregasServiciosPage() {
         showToast('Error: ' + response.error, 'error');
       }
     } catch (error) {
-      console.error('Error al registrar salida:', error);
       showToast('Error al registrar la salida', 'error');
     }
   };
@@ -844,14 +806,16 @@ function EntregasServiciosPage() {
                         } else if (estado === 'completada') {
                           return (
                             <Tooltip title="Completada">
-                              <IconButton 
-                                size="small" 
-                                color="default"
-                                disabled
-                                sx={{ minWidth: 32, minHeight: 32 }}
-                              >
-                                <CheckCircleIcon fontSize="small" />
-                              </IconButton>
+                              <span>
+                                <IconButton 
+                                  size="small" 
+                                  color="default"
+                                  disabled
+                                  sx={{ minWidth: 32, minHeight: 32 }}
+                                >
+                                  <CheckCircleIcon fontSize="small" />
+                                </IconButton>
+                              </span>
                             </Tooltip>
                           );
                         } else {
@@ -913,23 +877,27 @@ function EntregasServiciosPage() {
           {/* Controles de paginación */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Tooltip title="Primera página">
-              <IconButton
-                onClick={handleFirstPage}
-                disabled={currentPage === 1 || loading}
-                size="small"
-              >
-                <FirstPageIcon />
-              </IconButton>
+              <span>
+                <IconButton
+                  onClick={handleFirstPage}
+                  disabled={currentPage === 1 || loading}
+                  size="small"
+                >
+                  <FirstPageIcon />
+                </IconButton>
+              </span>
             </Tooltip>
             
             <Tooltip title="Página anterior">
-              <IconButton
-                onClick={handlePreviousPage}
-                disabled={currentPage === 1 || loading}
-                size="small"
-              >
-                <ChevronLeftIcon />
-              </IconButton>
+              <span>
+                <IconButton
+                  onClick={handlePreviousPage}
+                  disabled={currentPage === 1 || loading}
+                  size="small"
+                >
+                  <ChevronLeftIcon />
+                </IconButton>
+              </span>
             </Tooltip>
 
             <Typography variant="body2" sx={{ mx: 2, minWidth: 100, textAlign: 'center' }}>
@@ -937,23 +905,27 @@ function EntregasServiciosPage() {
             </Typography>
 
             <Tooltip title="Página siguiente">
-              <IconButton
-                onClick={handleNextPage}
-                disabled={currentPage === totalPages || loading}
-                size="small"
-              >
-                <ChevronRightIcon />
-              </IconButton>
+              <span>
+                <IconButton
+                  onClick={handleNextPage}
+                  disabled={currentPage === totalPages || loading}
+                  size="small"
+                >
+                  <ChevronRightIcon />
+                </IconButton>
+              </span>
             </Tooltip>
             
             <Tooltip title="Última página">
-              <IconButton
-                onClick={handleLastPage}
-                disabled={currentPage === totalPages || loading}
-                size="small"
-              >
-                <LastPageIcon />
-              </IconButton>
+              <span>
+                <IconButton
+                  onClick={handleLastPage}
+                  disabled={currentPage === totalPages || loading}
+                  size="small"
+                >
+                  <LastPageIcon />
+                </IconButton>
+              </span>
             </Tooltip>
           </Box>
         </Box>
@@ -1131,7 +1103,6 @@ function EntregasServiciosPage() {
                         hora_salida: ''
                       });
                       setShowResetAlert(true);
-                      console.log('🔄 Estado cambiado de completada a activa - reseteando hora de salida');
                     } else {
                       setFormData({ ...formData, estado: nuevoEstado });
                       setShowResetAlert(false);
@@ -1253,20 +1224,6 @@ function EntregasServiciosPage() {
               !formData.empresa?.trim() || 
               !formData.ubicacion_destino?.trim() || 
               !formData.motivo_entrega?.trim();
-            
-            // Debug: mostrar estado del botón
-            console.log('🔍 Debug botón actualizar:', {
-              formData: formData,
-              isDisabled: isDisabled,
-              campos: {
-                nombre: formData.nombre?.trim(),
-                apellido: formData.apellido?.trim(),
-                documento: formData.documento?.trim(),
-                empresa: formData.empresa?.trim(),
-                ubicacion_destino: formData.ubicacion_destino?.trim(),
-                motivo_entrega: formData.motivo_entrega?.trim()
-              }
-            });
             
             return (
               <Button 

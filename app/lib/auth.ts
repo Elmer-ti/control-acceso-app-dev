@@ -6,7 +6,15 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key';
+// 🔒 SEGURIDAD: JWT_SECRET es OBLIGATORIO (no fallback)
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  throw new Error(
+    '🚨 CRITICAL: JWT_SECRET is required. Set it in your environment variables.\n' +
+    'Generate a secure secret with: openssl rand -base64 32'
+  );
+}
+
 // 🔧 Fix: Limpiar JWT_EXPIRES_IN de espacios y validar formato
 const JWT_EXPIRES_IN = (process.env.JWT_EXPIRES_IN || '24h').trim();
 

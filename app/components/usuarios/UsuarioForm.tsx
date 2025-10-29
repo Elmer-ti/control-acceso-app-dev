@@ -95,11 +95,9 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
       }
       
       if (perfilesResponse.success) {
-        console.log('Perfiles cargados:', perfilesResponse.data);
         setPerfiles(perfilesResponse.data || []);
       }
     } catch (error) {
-      console.error('Error cargando datos auxiliares:', error);
       showToast('Error al cargar roles y perfiles', 'error');
     }
   };
@@ -196,22 +194,12 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
     // Buscar el rol seleccionado
     const rolSeleccionado = roles.find(rol => rol.id === rolId);
     if (!rolSeleccionado) {
-      console.log('Rol no encontrado:', rolId, 'Roles disponibles:', roles);
       return [];
     }
     
     // Filtrar perfiles por nivel de seguridad compatible
     // Los perfiles deben tener nivel_seguridad <= nivel_acceso del rol
     const perfilesFiltrados = perfiles.filter(perfil => perfil.nivel_seguridad <= rolSeleccionado.nivel_acceso);
-    
-    console.log('Filtrado de perfiles:', {
-      rolId,
-      rolSeleccionado,
-      nivelAcceso: rolSeleccionado.nivel_acceso,
-      perfilesTotales: perfiles.length,
-      perfilesFiltrados: perfilesFiltrados.length,
-      perfiles: perfilesFiltrados
-    });
     
     return perfilesFiltrados;
   };
@@ -258,7 +246,7 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
       let response;
       
       if (mode === 'create') {
-        const createData: CreateUserData = {
+        const createData = {
           nombre: formData.nombre.trim(),
           apellido: formData.apellido.trim(),
           email: formData.email.trim().toLowerCase(),
@@ -270,9 +258,16 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
           direccion: formData.direccion.trim() || undefined
         };
         
-        response = await supabaseUsersService.createUser(createData, currentUser?.id);
+        response = await fetch('/api/users', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(createData),
+        });
       } else {
-        const updateData: UpdateUserData = {
+        const updateData = {
           nombre: formData.nombre.trim(),
           apellido: formData.apellido.trim(),
           email: formData.email.trim().toLowerCase(),
@@ -286,22 +281,30 @@ function UsuarioForm({ open, onClose, onSave, user, mode }: UsuarioFormProps) {
         
         // Solo incluir password si se proporciona
         if (formData.password) {
-          updateData.password = formData.password;
+          (updateData as any).password = formData.password;
         }
         
-        response = await supabaseUsersService.updateUser(user!.id, updateData, currentUser?.id);
+        response = await fetch(`/api/users/${user!.id}`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(updateData),
+        });
       }
       
-      if (response.success) {
-        showToast(response.message || 'Usuario guardado exitosamente', 'success');
+      const data = await response.json();
+      
+      if (data.success) {
+        showToast(data.message || 'Usuario guardado exitosamente', 'success');
         onSave();
         onClose();
       } else {
-        setErrors({ general: response.error });
-        showToast(response.error || 'Error al guardar usuario', 'error');
+        setErrors({ general: data.error || data.message });
+        showToast(data.error || data.message || 'Error al guardar usuario', 'error');
       }
     } catch (error) {
-      console.error('Error guardando usuario:', error);
       setErrors({ general: 'Error interno del servidor' });
       showToast('Error al guardar usuario', 'error');
     } finally {

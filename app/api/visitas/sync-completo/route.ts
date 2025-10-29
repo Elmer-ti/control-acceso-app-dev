@@ -9,7 +9,7 @@ import { parseEntradasalidaDate } from '@/app/utils/date.utils';
 
 export async function POST(_request: NextRequest) {
   try {
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     console.log('🔄 Iniciando sincronización completa de entradasalida a visitas...');
 
@@ -195,7 +195,7 @@ export async function POST(_request: NextRequest) {
 
 export async function GET(_request: NextRequest) {
   try {
-    const supabase = supabaseAdmin();
+    const supabase = supabaseAdmin;
 
     console.log('📊 Obteniendo estadísticas de sincronización completa...');
 

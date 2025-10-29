@@ -95,7 +95,7 @@ export interface SupabaseResponse<T> {
 }
 
 class SupabaseUsersService {
-  private supabase = supabaseAdmin();
+  private supabase = supabaseAdmin;
 
   /**
    * Obtener usuarios con filtros y paginación
