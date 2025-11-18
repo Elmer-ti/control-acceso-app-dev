@@ -297,14 +297,17 @@ function VisitasPage() {
   }, [debouncedSearch, allVisitas.length, loadVisitas]);
 
   // Lógica de paginación local
-  // ✅ CORRECCIÓN: Usar el total real del servidor, no el length de visitas cargadas
+  // ✅ CORRECCIÓN: Usar el total real del servidor para el texto, pero limitar slice a visitas cargadas
   // Esto es importante porque podemos tener más visitas en BD que las cargadas (límite 1000)
   const totalVisitas = totalVisitasReal > 0 ? totalVisitasReal : visitas.length;
   const totalPages = Math.ceil(totalVisitas / rowsPerPage);
   const indexOfFirstRow = (currentPage - 1) * rowsPerPage;
-  const indexOfLastRow = Math.min(indexOfFirstRow + rowsPerPage, totalVisitas);
+  // Para el texto de paginación, usar el total real
+  const indexOfLastRowForDisplay = Math.min(indexOfFirstRow + rowsPerPage, totalVisitas);
+  // Para el slice, limitar a las visitas realmente cargadas en memoria
+  const indexOfLastRowForSlice = Math.min(indexOfFirstRow + rowsPerPage, visitas.length);
   // Solo mostrar las visitas que están cargadas en memoria
-  const currentVisitas = visitas.slice(indexOfFirstRow, indexOfLastRow);
+  const currentVisitas = visitas.slice(indexOfFirstRow, indexOfLastRowForSlice);
 
   // Funciones para manejar paginación
   const handleChangePage = (_event: unknown, newPage: number) => {
@@ -1156,7 +1159,7 @@ function VisitasPage() {
           {/* Información de paginación */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Typography variant="body2" color="text.secondary">
-              Mostrando {indexOfFirstRow + 1} - {indexOfLastRow} de {totalVisitas} visitas
+              Mostrando {indexOfFirstRow + 1} - {indexOfLastRowForDisplay} de {totalVisitas} visitas
             </Typography>
             <FormControl size="small" sx={{ minWidth: 80 }}>
               <InputLabel>Filas</InputLabel>
