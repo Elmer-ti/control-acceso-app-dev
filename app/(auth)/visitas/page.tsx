@@ -244,9 +244,19 @@ function VisitasPage() {
     pollingInterval: 15000 // 15 segundos - Reducido para evitar sobrecarga
   });
 
-  // 🔧 Sincronización automática OPTIMIZADA
-  // NOTA: Se eliminó el polling cada 2 segundos porque ya hay sincronización con hooks
-  // useSincronizacionVisitas y useSincronizacionEntradasalida que actualizan automáticamente
+  // 🔧 Polling moderado como FALLBACK (si Realtime falla)
+  useEffect(() => {
+    if (!token) return;
+    
+    // Polling cada 30 segundos como fallback confiable
+    const interval = setInterval(() => {
+      loadVisitas(search, true); // Actualización silenciosa
+    }, 30000); // 30 segundos - Moderado
+
+    return () => {
+      clearInterval(interval);
+    };
+  }, [token, search, loadVisitas]);
 
   // 🚀 OPTIMIZACIÓN: Búsqueda con debounce
   useEffect(() => {
