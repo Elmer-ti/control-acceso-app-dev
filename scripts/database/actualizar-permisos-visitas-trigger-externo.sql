@@ -264,3 +264,4 @@ NOTAS IMPORTANTES:
    - Remover SECURITY DEFINER de las funciones del trigger
 */
 
+

@@ -69,6 +69,16 @@ function VisitasPage() {
 
       if (response.success && response.data) {
         const data = Array.isArray(response.data) ? response.data : [];
+        
+        // 🔍 DEBUG: Ver formato de hora_entrada
+        if (data.length > 0 && data[0].hora_entrada) {
+          console.log('🕐 Formato hora_entrada:', {
+            raw: data[0].hora_entrada,
+            type: typeof data[0].hora_entrada,
+            length: data[0].hora_entrada?.length
+          });
+        }
+        
         setVisitas(data);
         
         // Actualizar allVisitas si no hay búsqueda activa (se cargan todas)
@@ -179,7 +189,7 @@ function VisitasPage() {
       // Recargar datos cuando se detecten cambios
       loadVisitas(search, true);
     },
-    pollingInterval: 3000 // 3 segundos - ULTRA AGRESIVO
+    pollingInterval: 10000 // 10 segundos - Reducido para evitar sobrecarga
   });
 
   // Configurar sincronización para entradasalida (para detectar nuevas entradas)
@@ -194,22 +204,12 @@ function VisitasPage() {
   useSincronizacionEntradasalida({
     token,
     onEntradasalidaChange: handleEntradasalidaChange,
-    pollingInterval: 3000 // 3 segundos - ULTRA AGRESIVO
+    pollingInterval: 15000 // 15 segundos - Reducido para evitar sobrecarga
   });
 
-  // 🚀 Sincronización automática ULTRA AGRESIVA
-  useEffect(() => {
-    if (!token) return;
-    
-    // Polling cada 2 segundos para detectar cambios INMEDIATAMENTE
-    const interval = setInterval(() => {
-      loadVisitas(search, true);
-    }, 2000); // 2 segundos - MUY AGRESIVO
-
-    return () => {
-      clearInterval(interval);
-    };
-  }, [token, search, loadVisitas]);
+  // 🔧 Sincronización automática OPTIMIZADA
+  // NOTA: Se eliminó el polling cada 2 segundos porque ya hay sincronización con hooks
+  // useSincronizacionVisitas y useSincronizacionEntradasalida que actualizan automáticamente
 
   // 🚀 OPTIMIZACIÓN: Búsqueda con debounce
   useEffect(() => {
@@ -930,7 +930,13 @@ function VisitasPage() {
                         lineHeight: 1.4
                       }}
                     >
-                      {visita.hora_entrada ? (typeof visita.hora_entrada === 'string' ? visita.hora_entrada.substring(0, 5) : visita.hora_entrada) : 'No registrada'}
+                      {visita.hora_entrada 
+                        ? (typeof visita.hora_entrada === 'string' 
+                          ? (visita.hora_entrada.length > 8 
+                            ? new Date(visita.hora_entrada).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+                            : visita.hora_entrada.substring(0, 5))
+                          : visita.hora_entrada)
+                        : 'No registrada'}
                     </Typography>
                   </TableCell>
                   <TableCell>
