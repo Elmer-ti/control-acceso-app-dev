@@ -44,6 +44,7 @@ function VisitasPage() {
   const { showToast } = useToast();
   const [visitas, setVisitas] = useState<Visita[]>([]);
   const [allVisitas, setAllVisitas] = useState<Visita[]>([]); // Para las estadísticas
+  const [totalVisitasReal, setTotalVisitasReal] = useState<number>(0); // Total real desde el servidor
   const [loading, setLoading] = useState(false); // 🚀 OPTIMIZACIÓN: Iniciar en false
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 500); // 🚀 Optimización: Debounce
@@ -95,12 +96,29 @@ function VisitasPage() {
       const response = await visitasService.getAll(token, 1, 1000, searchTerm);
 
       if (response.success && response.data) {
-        const data = Array.isArray(response.data) ? response.data : [];
+        // El response.data puede ser un array o un objeto con paginación
+        let data: Visita[] = [];
+        let totalCount = 0;
+        
+        if (Array.isArray(response.data)) {
+          // Si es un array directo (formato antiguo)
+          data = response.data;
+          totalCount = data.length;
+        } else if (response.data && typeof response.data === 'object' && 'data' in response.data) {
+          // Si es un objeto con paginación (formato nuevo)
+          const paginatedData = response.data as any;
+          data = Array.isArray(paginatedData.data) ? paginatedData.data : [];
+          totalCount = paginatedData.total || paginatedData.pagination?.total || data.length;
+        } else {
+          data = [];
+          totalCount = 0;
+        }
         
         // 🔍 DEBUG: Ver formato de hora_entrada con más detalle
         if (data.length > 0) {
           console.group('🕐 DEBUG: Formato de datos de visitas');
-          console.log('Total visitas:', data.length);
+          console.log('Visitas cargadas:', data.length);
+          console.log('Total real en BD:', totalCount);
           console.log('Primera visita completa:', data[0]);
           console.log('hora_entrada:', {
             valor: data[0].hora_entrada,
@@ -118,12 +136,17 @@ function VisitasPage() {
         
         setVisitas(data);
         
+        // Guardar el total real para la paginación (usar el conteo del servidor, no el length)
+        setTotalVisitasReal(totalCount);
+        console.log(`📊 Total visitas en BD: ${totalCount}, Visitas cargadas: ${data.length}`);
+        
         // Actualizar allVisitas si no hay búsqueda activa (se cargan todas)
         if (!searchTerm) {
           setAllVisitas(data);
         }
       } else {
         setVisitas([]);
+        setTotalVisitasReal(0);
       }
     } catch (error) {
       // Solo mostrar errores para actualizaciones manuales
@@ -274,10 +297,13 @@ function VisitasPage() {
   }, [debouncedSearch, allVisitas.length, loadVisitas]);
 
   // Lógica de paginación local
-  const totalVisitas = visitas.length;
+  // ✅ CORRECCIÓN: Usar el total real del servidor, no el length de visitas cargadas
+  // Esto es importante porque podemos tener más visitas en BD que las cargadas (límite 1000)
+  const totalVisitas = totalVisitasReal > 0 ? totalVisitasReal : visitas.length;
   const totalPages = Math.ceil(totalVisitas / rowsPerPage);
   const indexOfFirstRow = (currentPage - 1) * rowsPerPage;
   const indexOfLastRow = Math.min(indexOfFirstRow + rowsPerPage, totalVisitas);
+  // Solo mostrar las visitas que están cargadas en memoria
   const currentVisitas = visitas.slice(indexOfFirstRow, indexOfLastRow);
 
   // Funciones para manejar paginación
