@@ -61,11 +61,11 @@ export async function GET(request: NextRequest) {
     }
 
     // Obtener datos con paginación y conteo
-    // 🚀 OPTIMIZACIÓN: Asegurar que hora_entrada se incluya explícitamente
+    // 🚀 OPTIMIZACIÓN: Ordenar por fecha de creación (más recientes primero)
     const { data, error, count } = await query
       .select('id, residente_id, nombre_visitante, apellido_paterno, apellido_materno, documento_visitante, tipo_documento, telefono_visitante, fecha_visita, hora_entrada, hora_salida, estado, observaciones, foto_visitante, vehiculo_placa, vehiculo_modelo, vehiculo_color, departamento_visita, ingreso_vehiculo, created_at, updated_at')
-      .order('fecha_visita', { ascending: false })
-      .order('hora_entrada', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
       .range(offset, offset + limit - 1);
 
     if (error) {
