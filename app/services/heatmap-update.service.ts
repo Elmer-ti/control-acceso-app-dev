@@ -130,6 +130,24 @@ async function obtenerAccesosCombinados(fechaInicio: Date, fechaFin: Date): Prom
   const accesosCombinados: AccesoHeatmap[] = [];
   
   try {
+    // 🚀 OPTIMIZACIÓN: Obtener visitas primero para verificar duplicados
+    const { data: visitasParaVerificacion } = await supabaseAdmin
+      .from('visitas')
+      .select('documento_visitante, fecha_visita')
+      .gte('fecha_visita', fechaInicio.toISOString().split('T')[0])
+      .lte('fecha_visita', fechaFin.toISOString().split('T')[0])
+      .not('documento_visitante', 'is', null)
+      .neq('documento_visitante', '');
+    
+    // Crear un Set de RUTs y fechas que ya están sincronizados en visitas
+    const visitasSincronizadas = new Set<string>();
+    visitasParaVerificacion?.forEach(visita => {
+      if (visita.documento_visitante && visita.fecha_visita) {
+        const clave = `${visita.documento_visitante}_${visita.fecha_visita}`;
+        visitasSincronizadas.add(clave);
+      }
+    });
+    
     // Consultar accesos de entradasalida
     const { data: accesosEntradaSalida, error: errorEntradasalida } = await supabaseAdmin
       .from('entradasalida')
@@ -141,24 +159,33 @@ async function obtenerAccesosCombinados(fechaInicio: Date, fechaFin: Date): Prom
     if (errorEntradasalida) {
       console.error('❌ [HEATMAP] Error obteniendo accesos de entradasalida:', errorEntradasalida);
     } else {
-      // Procesar accesos de entradasalida
+      // Procesar accesos de entradasalida - solo los que NO están sincronizados en visitas
       accesosEntradaSalida?.forEach(acceso => {
-        const fecha = new Date(acceso.fecha);
-        accesosCombinados.push({
-          id: acceso.id,
-          fecha: acceso.fecha,
-          hora: fecha.getHours(),
-          tipo: 'entradasalida',
-          nombre: 'Acceso automático',
-          rut: acceso.rut
-        });
+        if (acceso.rut && acceso.rut.trim() !== '') {
+          const fecha = new Date(acceso.fecha);
+          const fechaStr = fecha.toISOString().split('T')[0]; // YYYY-MM-DD
+          const clave = `${acceso.rut}_${fechaStr}`;
+          
+          // Solo agregar si NO está sincronizado en visitas
+          if (!visitasSincronizadas.has(clave)) {
+            accesosCombinados.push({
+              id: acceso.id,
+              fecha: acceso.fecha,
+              hora: fecha.getHours(),
+              tipo: 'entradasalida',
+              nombre: 'Acceso automático',
+              rut: acceso.rut
+            });
+          }
+        }
       });
     }
     
     // Consultar visitas (solo las que ya han ocurrido)
+    // 🚀 OPTIMIZACIÓN: Incluir todas las visitas (ya incluyen las sincronizadas desde entradasalida)
     const { data: visitas, error: errorVisitas } = await supabaseAdmin
       .from('visitas')
-      .select('id, nombre_visitante, documento_visitante, fecha_visita, hora_entrada, created_at, estado')
+      .select('id, nombre_visitante, documento_visitante, fecha_visita, hora_entrada, created_at, estado, observaciones')
       .gte('fecha_visita', fechaInicio.toISOString().split('T')[0])
       .lte('fecha_visita', fechaFin.toISOString().split('T')[0])
       .in('estado', ['completada', 'activa'])
