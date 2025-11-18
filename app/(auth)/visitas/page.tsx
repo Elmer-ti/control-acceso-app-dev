@@ -930,7 +930,7 @@ function VisitasPage() {
                         lineHeight: 1.4
                       }}
                     >
-                      {(visita as any).hora_entrada || 'No registrada'}
+                      {visita.hora_entrada ? (typeof visita.hora_entrada === 'string' ? visita.hora_entrada.substring(0, 5) : visita.hora_entrada) : 'No registrada'}
                     </Typography>
                   </TableCell>
                   <TableCell>

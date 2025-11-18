@@ -65,13 +65,15 @@ BEGIN
       );
     
     -- Contar total de registros de entradasalida de hoy (para estadísticas)
+    -- 🚀 OPTIMIZACIÓN: Solo contar ENTRADAS para estadísticas
     SELECT COUNT(*) INTO entradasalida_count
     FROM entradasalida
     WHERE fecha >= fecha_hoy_inicio
       AND fecha < fecha_hoy_fin
       AND rut IS NOT NULL
       AND rut != ''
-      AND LENGTH(TRIM(rut)) > 0;
+      AND LENGTH(TRIM(rut)) > 0
+      AND (i_o = 'I' OR i_o = 'ENTRADA');  -- Solo entradas
     
     -- Retornar resultados
     RETURN QUERY SELECT 
@@ -102,11 +104,18 @@ BEGIN
     fecha_hoy_fin := (fecha_hoy + INTERVAL '1 day')::TIMESTAMP;
     
     -- Contar visitas de la tabla visitas con fecha_visita = hoy
+    -- 🚀 OPTIMIZACIÓN: Solo contar ingresos (entradas), no salidas
+    -- Las salidas se identifican por: estado='completada' Y observaciones contienen 'SALIDA'
     SELECT COUNT(*) INTO visitas_count
     FROM visitas
-    WHERE fecha_visita = fecha_hoy;
+    WHERE fecha_visita = fecha_hoy
+      AND NOT (
+        estado = 'completada' 
+        AND (observaciones LIKE '%SALIDA%' OR observaciones LIKE '%i_o = ''O''%' OR observaciones LIKE '%Tipo: O%')
+      );
     
     -- Contar registros de entradasalida de hoy que NO están sincronizados
+    -- 🚀 OPTIMIZACIÓN: Solo contar ENTRADAS (i_o = 'I' o 'ENTRADA'), no salidas
     SELECT COUNT(*) INTO entradasalida_no_sync_count
     FROM entradasalida es
     WHERE es.fecha >= fecha_hoy_inicio
@@ -114,6 +123,7 @@ BEGIN
       AND es.rut IS NOT NULL
       AND es.rut != ''
       AND LENGTH(TRIM(es.rut)) > 0
+      AND (es.i_o = 'I' OR es.i_o = 'ENTRADA')  -- Solo entradas
       AND NOT EXISTS (
           SELECT 1 
           FROM visitas v
@@ -134,14 +144,21 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE VIEW vista_dashboard_visitas AS
 SELECT 
     'Dashboard - Visitas de Hoy' as titulo,
-    (SELECT COUNT(*) FROM visitas WHERE fecha_visita = CURRENT_DATE) as visitas_tabla_visitas,
+    (SELECT COUNT(*) 
+     FROM visitas 
+     WHERE fecha_visita = CURRENT_DATE
+       AND NOT (
+         estado = 'completada' 
+         AND (observaciones LIKE '%SALIDA%' OR observaciones LIKE '%i_o = ''O''%' OR observaciones LIKE '%Tipo: O%')
+       )) as visitas_tabla_visitas,
     (SELECT COUNT(*) 
      FROM entradasalida 
      WHERE fecha >= CURRENT_DATE::TIMESTAMP 
        AND fecha < (CURRENT_DATE + INTERVAL '1 day')::TIMESTAMP
        AND rut IS NOT NULL 
        AND rut != ''
-       AND LENGTH(TRIM(rut)) > 0) as total_entradasalida_hoy,
+       AND LENGTH(TRIM(rut)) > 0
+       AND (i_o = 'I' OR i_o = 'ENTRADA')) as total_entradasalida_hoy,
     (SELECT COUNT(*) 
      FROM entradasalida es
      WHERE es.fecha >= CURRENT_DATE::TIMESTAMP
@@ -149,6 +166,7 @@ SELECT
        AND es.rut IS NOT NULL
        AND es.rut != ''
        AND LENGTH(TRIM(es.rut)) > 0
+       AND (es.i_o = 'I' OR es.i_o = 'ENTRADA')  -- Solo entradas
        AND NOT EXISTS (
            SELECT 1 
            FROM visitas v
