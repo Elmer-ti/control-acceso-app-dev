@@ -34,11 +34,13 @@ BEGIN
             'RUN',
             '', 
             NEW.fecha::DATE,
-            CASE WHEN NEW.i_o = 'ENTRADA' THEN NEW.fecha::TIME ELSE NULL END,
-            CASE WHEN NEW.i_o = 'SALIDA' THEN NEW.fecha::TIME ELSE NULL END,
+            -- ✅ CORREGIDO: Reconoce tanto 'I' como 'ENTRADA'
+            CASE WHEN NEW.i_o = 'I' OR NEW.i_o = 'ENTRADA' THEN NEW.fecha::TIME ELSE NULL END,
+            -- ✅ CORREGIDO: Reconoce tanto 'O' como 'SALIDA'
+            CASE WHEN NEW.i_o = 'O' OR NEW.i_o = 'SALIDA' THEN NEW.fecha::TIME ELSE NULL END,
             CASE 
-                WHEN NEW.i_o = 'ENTRADA' THEN 'activa'
-                WHEN NEW.i_o = 'SALIDA' THEN 'completada'
+                WHEN NEW.i_o = 'I' OR NEW.i_o = 'ENTRADA' THEN 'activa'
+                WHEN NEW.i_o = 'O' OR NEW.i_o = 'SALIDA' THEN 'completada'
                 ELSE 'activa'
             END,
             'Sincronizado automáticamente desde entradasalida - ID: ' || NEW.id || ' - Tipo: ' || NEW.i_o || ' - Fecha original: ' || NEW.fecha,
