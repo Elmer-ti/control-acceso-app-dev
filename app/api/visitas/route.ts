@@ -8,6 +8,8 @@ import { supabaseAdmin } from '@/app/lib/supabase';
 
 export async function GET(request: NextRequest) {
   try {
+    console.log('📥 GET /api/visitas - Iniciando...');
+    
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '10');
@@ -17,7 +19,21 @@ export async function GET(request: NextRequest) {
     const fecha_hoy = searchParams.get('fecha_hoy') === 'true';
 
     const offset = (page - 1) * limit;
+    
+    console.log('🔍 Parámetros:', { page, limit, search, estado, fecha, fecha_hoy });
+    
+    // Verificar conexión a Supabase
+    if (!supabaseAdmin) {
+      console.error('❌ supabaseAdmin no está configurado');
+      return NextResponse.json({ 
+        success: false, 
+        message: 'Error de configuración del servidor',
+        error: 'supabaseAdmin not configured'
+      }, { status: 500 });
+    }
+    
     const supabase = supabaseAdmin;
+    console.log('✅ Conexión a Supabase OK');
 
     // Consulta para mostrar TODAS las visitas (sincronizadas y manuales)
     let query = supabase.from('visitas')
@@ -52,9 +68,17 @@ export async function GET(request: NextRequest) {
       .order('hora_entrada', { ascending: false })
       .range(offset, offset + limit - 1);
 
-    if (error) throw error;
+    if (error) {
+      console.error('❌ Error en query Supabase:', error);
+      return NextResponse.json({ 
+        success: false, 
+        message: 'Error al consultar visitas',
+        error: error.message || 'Error desconocido',
+        details: error
+      }, { status: 500 });
+    }
 
-    console.log(`🔍 API Visitas - Total: ${count}, Página: ${page}, Límite: ${limit}, Datos devueltos: ${data?.length || 0}`);
+    console.log(`✅ API Visitas - Total: ${count}, Página: ${page}, Límite: ${limit}, Datos devueltos: ${data?.length || 0}`);
 
     return NextResponse.json({
       success: true,
@@ -65,9 +89,15 @@ export async function GET(request: NextRequest) {
       totalPages: Math.ceil((count || 0) / limit),
       pagination: { total: count || 0, page, pages: Math.ceil((count || 0) / limit) },
     });
-  } catch (error) {
-    console.error('Error en GET /api/visitas:', error);
-    return NextResponse.json({ success: false, message: 'Error interno del servidor' }, { status: 500 });
+  } catch (error: any) {
+    console.error('❌ Error CRÍTICO en GET /api/visitas:', error);
+    console.error('Stack:', error?.stack);
+    return NextResponse.json({ 
+      success: false, 
+      message: 'Error interno del servidor',
+      error: error?.message || 'Error desconocido',
+      stack: process.env.NODE_ENV === 'development' ? error?.stack : undefined
+    }, { status: 500 });
   }
 }
 
