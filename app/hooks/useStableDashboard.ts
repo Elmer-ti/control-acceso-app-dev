@@ -39,9 +39,9 @@ export function useStableDashboard(token: string | null) {
   const loadStats = useCallback(async (isAutoUpdate = false) => {
     if (!token) return;
 
-    // Evitar actualizaciones muy frecuentes
+    // Evitar actualizaciones muy frecuentes (reducido para actualizaciones más inmediatas)
     const now = Date.now();
-    if (isAutoUpdate && now - lastUpdateTime.current < 30000) {
+    if (isAutoUpdate && now - lastUpdateTime.current < 5000) {
       return;
     }
 
@@ -106,13 +106,13 @@ export function useStableDashboard(token: string | null) {
     }
   }, [token, loadStats]);
 
-  // Actualización automática silenciosa
+  // Actualización automática silenciosa - más frecuente para mostrar cambios inmediatos
   useEffect(() => {
     if (!token) return;
 
     const interval = setInterval(() => {
       loadStats(true); // Actualización automática silenciosa
-    }, 60000); // 60 segundos
+    }, 10000); // 10 segundos para actualizaciones más inmediatas
 
     return () => clearInterval(interval);
   }, [token, loadStats]);

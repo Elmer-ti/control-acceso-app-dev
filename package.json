@@ -29,6 +29,7 @@
     "pino-pretty": "^13.1.2",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "react-qr-code": "^2.0.18",
     "react-window": "^2.2.1",
     "react-window-infinite-loader": "^2.0.0"
   },

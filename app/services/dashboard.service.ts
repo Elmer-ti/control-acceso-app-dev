@@ -31,7 +31,7 @@ export interface ActividadReciente {
 class DashboardService {
   private cache = new Map<string, { data: any; timestamp: number }>();
   private requestCache = new Map<string, Promise<any>>();
-  private readonly CACHE_TIME = 30 * 1000; // 30 segundos para evitar requests excesivas
+  private readonly CACHE_TIME = 5 * 1000; // 5 segundos para actualizaciones más inmediatas
 
   /**
    * Obtener estadísticas generales del dashboard
@@ -80,17 +80,46 @@ class DashboardService {
     try {
       const supabase = supabaseAdmin;
       
-      // Calcular fechas de hoy usando zona horaria local
+      // Calcular fecha de hoy usando zona horaria local
       const hoy = new Date();
       const startDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate(), 0, 0, 0, 0);
-      const endDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1, 0, 0, 0, 0);
       
-      // Usar fechas en formato YYYY-MM-DD para comparaciones de fecha (evita problemas de UTC)
+      // Usar fecha en formato YYYY-MM-DD para comparaciones de fecha (evita problemas de UTC)
       const startDateStr = startDate.toISOString().split('T')[0];
-      const endDateStr = endDate.toISOString().split('T')[0];
+
+      // 🚀 OPTIMIZACIÓN: Usar función SQL para contar visitas sin duplicados
+      // Primero intentar usar la función SQL optimizada
+      let totalVisitasHoy = 0;
+      try {
+        const { data: visitasHoyData, error: visitasHoyError } = await supabase
+          .rpc('get_total_visitas_hoy');
+        
+        if (!visitasHoyError && visitasHoyData !== null) {
+          totalVisitasHoy = Number(visitasHoyData) || 0;
+        } else {
+          // Fallback: si la función no existe, usar consulta manual sin duplicados
+          console.warn('Función get_total_visitas_hoy no disponible, usando fallback');
+          const { count: visitasCount, error: visitasError } = await supabase
+            .from('visitas')
+            .select('*', { count: 'exact', head: true })
+            .eq('fecha_visita', startDateStr);
+          
+          if (!visitasError) {
+            totalVisitasHoy = visitasCount || 0;
+          }
+        }
+      } catch (error) {
+        console.error('Error al obtener visitas de hoy:', error);
+        // Fallback a consulta simple
+        const { count: visitasCount } = await supabase
+          .from('visitas')
+          .select('*', { count: 'exact', head: true })
+          .eq('fecha_visita', startDateStr);
+        totalVisitasHoy = visitasCount || 0;
+      }
 
       // 🚀 OPTIMIZACIÓN: Consultas directas a Supabase para mejor rendimiento
-      const [usuariosResult, residentesResult, visitasHoyResult, visitasActivasResult, visitasExternasHoyResult, visitasExternasActivasResult, accesosEntradasalidaHoyResult] = await Promise.all([
+      const [usuariosResult, residentesResult, visitasActivasResult, visitasExternasHoyResult, visitasExternasActivasResult] = await Promise.all([
         // Usuarios activos
         supabase
           .from('usuarios')
@@ -101,12 +130,6 @@ class DashboardService {
         supabase
           .from('residentes')
           .select('*', { count: 'exact' }),
-        
-        // Visitas de hoy - usando fechas en formato YYYY-MM-DD
-        supabase
-          .from('visitas')
-          .select('*', { count: 'exact' })
-          .eq('fecha_visita', startDateStr),
         
         // Visitas activas
         supabase
@@ -124,32 +147,13 @@ class DashboardService {
         supabase
           .from('entregas_servicios')
           .select('*', { count: 'exact' })
-          .eq('estado', 'activa'),
-        
-        // Accesos de entradasalida de hoy - usando fechas con timestamp
-        supabase
-          .from('entradasalida')
-          .select('*', { count: 'exact' })
-          .gte('fecha', startDateStr + 'T00:00:00')
-          .lt('fecha', endDateStr + 'T00:00:00')
+          .eq('estado', 'activa')
       ]);
-
-      // 🚀 OPTIMIZACIÓN: Usar totales de las consultas directas
-      // Calcular total de visitas incluyendo accesos de entradasalida
-      const totalVisitasHoy = (visitasHoyResult.count || 0) + (accesosEntradasalidaHoyResult.count || 0);
-      
-      // Verificar errores en las consultas
-      if (visitasHoyResult.error) {
-        console.error('Error en consulta de visitas:', visitasHoyResult.error);
-      }
-      if (accesosEntradasalidaHoyResult.error) {
-        console.error('Error en consulta de entradasalida:', accesosEntradasalidaHoyResult.error);
-      }
       
       const stats: DashboardStats = {
         totalUsuarios: usuariosResult.count || 0,
         totalResidentes: residentesResult.count || 0,
-        visitasHoy: totalVisitasHoy, // Incluir accesos de entradasalida
+        visitasHoy: totalVisitasHoy, // Total sin duplicados (visitas + entradasalida no sincronizadas)
         visitasActivas: visitasActivasResult.count || 0,
         visitasExternasHoy: visitasExternasHoyResult.count || 0,
         visitasExternasActivas: visitasExternasActivasResult.count || 0,
