@@ -974,10 +974,7 @@ function VisitasPage() {
                     <Typography 
                       variant="body2"
                       sx={{ 
-                        lineHeight: 1.4,
-                        fontWeight: 500,
-                        color: visita.hora_entrada ? 'text.primary' : 'text.secondary',
-                        fontFamily: 'monospace'
+                        lineHeight: 1.4
                       }}
                     >
                       {formatHora(visita.hora_entrada)}
@@ -987,10 +984,7 @@ function VisitasPage() {
                     <Typography 
                       variant="body2"
                       sx={{ 
-                        lineHeight: 1.4,
-                        fontWeight: 500,
-                        color: visita.hora_salida ? 'text.primary' : 'text.secondary',
-                        fontFamily: 'monospace'
+                        lineHeight: 1.4
                       }}
                     >
                       {formatHora(visita.hora_salida)}
