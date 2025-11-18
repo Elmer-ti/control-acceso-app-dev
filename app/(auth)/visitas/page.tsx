@@ -12,6 +12,33 @@ import TableSkeleton from '@/app/components/common/TableSkeleton';
 import ObservacionesModal from '@/app/components/common/ObservacionesModal';
 import { useSincronizacionVisitas, useSincronizacionEntradasalida } from '@/app/hooks/useSincronizacionVisitas';
 
+// Función helper para formatear hora de manera consistente
+const formatHora = (hora: string | null | undefined): string => {
+  if (!hora) return 'No registrada';
+  
+  try {
+    // Si es un string
+    if (typeof hora === 'string') {
+      // Si es formato ISO (incluye T o Z)
+      if (hora.includes('T') || hora.includes('Z') || hora.length > 8) {
+        const date = new Date(hora);
+        if (!isNaN(date.getTime())) {
+          return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        }
+      }
+      // Si es formato HH:MM:SS o HH:MM
+      if (hora.includes(':')) {
+        const parts = hora.split(':');
+        return `${parts[0]}:${parts[1]}`; // Retorna HH:MM
+      }
+    }
+    return hora;
+  } catch (error) {
+    console.error('Error formateando hora:', error);
+    return 'Error';
+  }
+};
+
 function VisitasPage() {
   const { token } = useAuth();
   const { showToast } = useToast();
@@ -70,13 +97,23 @@ function VisitasPage() {
       if (response.success && response.data) {
         const data = Array.isArray(response.data) ? response.data : [];
         
-        // 🔍 DEBUG: Ver formato de hora_entrada
-        if (data.length > 0 && data[0].hora_entrada) {
-          console.log('🕐 Formato hora_entrada:', {
-            raw: data[0].hora_entrada,
-            type: typeof data[0].hora_entrada,
-            length: data[0].hora_entrada?.length
+        // 🔍 DEBUG: Ver formato de hora_entrada con más detalle
+        if (data.length > 0) {
+          console.group('🕐 DEBUG: Formato de datos de visitas');
+          console.log('Total visitas:', data.length);
+          console.log('Primera visita completa:', data[0]);
+          console.log('hora_entrada:', {
+            valor: data[0].hora_entrada,
+            tipo: typeof data[0].hora_entrada,
+            longitud: data[0].hora_entrada?.length,
+            formateado: formatHora(data[0].hora_entrada)
           });
+          console.log('hora_salida:', {
+            valor: data[0].hora_salida,
+            tipo: typeof data[0].hora_salida,
+            formateado: formatHora(data[0].hora_salida)
+          });
+          console.groupEnd();
         }
         
         setVisitas(data);
@@ -927,26 +964,26 @@ function VisitasPage() {
                     <Typography 
                       variant="body2"
                       sx={{ 
-                        lineHeight: 1.4
+                        lineHeight: 1.4,
+                        fontWeight: 500,
+                        color: visita.hora_entrada ? 'text.primary' : 'text.secondary',
+                        fontFamily: 'monospace'
                       }}
                     >
-                      {visita.hora_entrada 
-                        ? (typeof visita.hora_entrada === 'string' 
-                          ? (visita.hora_entrada.length > 8 
-                            ? new Date(visita.hora_entrada).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-                            : visita.hora_entrada.substring(0, 5))
-                          : visita.hora_entrada)
-                        : 'No registrada'}
+                      {formatHora(visita.hora_entrada)}
                     </Typography>
                   </TableCell>
                   <TableCell>
                     <Typography 
                       variant="body2"
                       sx={{ 
-                        lineHeight: 1.4
+                        lineHeight: 1.4,
+                        fontWeight: 500,
+                        color: visita.hora_salida ? 'text.primary' : 'text.secondary',
+                        fontFamily: 'monospace'
                       }}
                     >
-                      {(visita as any).hora_salida || 'No registrada'}
+                      {formatHora(visita.hora_salida)}
                     </Typography>
                   </TableCell>
                   <TableCell>
