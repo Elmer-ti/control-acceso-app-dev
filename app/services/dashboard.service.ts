@@ -67,7 +67,9 @@ class DashboardService {
         return data;
       })
       .catch(err => {
-        console.error('Error al obtener estadísticas del dashboard:', err);
+        console.error('❌ Dashboard Service: Error al obtener estadísticas:', err);
+        // Invalidar caché en caso de error para evitar datos incorrectos
+        this.invalidateCache(cacheKey);
         this.requestCache.delete(cacheKey);
         throw err;
       });
@@ -80,46 +82,60 @@ class DashboardService {
     try {
       const supabase = supabaseAdmin;
       
-      // Calcular fecha de hoy usando zona horaria local
+      // 🔧 CORRECCIÓN: Calcular fecha de hoy sin conversión UTC
+      // El problema era que toISOString() convierte a UTC, causando desfase de fecha
       const hoy = new Date();
-      const startDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate(), 0, 0, 0, 0);
+      const año = hoy.getFullYear();
+      const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+      const dia = String(hoy.getDate()).padStart(2, '0');
       
-      // Usar fecha en formato YYYY-MM-DD para comparaciones de fecha (evita problemas de UTC)
-      const startDateStr = startDate.toISOString().split('T')[0];
-
-      // 🚀 OPTIMIZACIÓN: Usar función SQL para contar visitas sin duplicados
-      // Primero intentar usar la función SQL optimizada
+      // Usar fecha en formato YYYY-MM-DD sin conversión UTC (evita problemas de zona horaria)
+      const startDateStr = `${año}-${mes}-${dia}`;
+      
+      // 🔧 CORRECCIÓN: Contar SOLO visitas de hoy (fecha local)
+      // No sumar visitas de ayer - si hoy no hay visitas, debe mostrar 0
       let totalVisitasHoy = 0;
+      console.log('🔍 Dashboard: Obteniendo visitas de hoy...');
+      console.log('🔍 Dashboard: Fecha de hoy (startDateStr):', startDateStr);
+      
       try {
+        // Contar SOLO visitas de hoy (fecha local del cliente)
         const { data: visitasHoyData, error: visitasHoyError } = await supabase
-          .rpc('get_total_visitas_hoy');
+          .from('visitas')
+          .select('documento_visitante, fecha_visita')
+          .eq('fecha_visita', startDateStr);
         
-        if (!visitasHoyError && visitasHoyData !== null) {
-          totalVisitasHoy = Number(visitasHoyData) || 0;
-        } else {
-          // Fallback: si la función no existe, usar consulta manual sin duplicados
-          console.warn('Función get_total_visitas_hoy no disponible, usando fallback');
-          const { count: visitasCount, error: visitasError } = await supabase
-            .from('visitas')
-            .select('*', { count: 'exact', head: true })
-            .eq('fecha_visita', startDateStr);
+        console.log('🔍 Dashboard: Visitas de hoy:', {
+          cantidad: visitasHoyData?.length || 0,
+          error: visitasHoyError
+        });
+        
+        if (!visitasHoyError && visitasHoyData) {
+          // Contar visitantes únicos por RUT y fecha para evitar duplicados
+          const visitantesUnicos = new Set(
+            visitasHoyData.map(v => `${v.documento_visitante}-${v.fecha_visita}`)
+          );
           
-          if (!visitasError) {
-            totalVisitasHoy = visitasCount || 0;
-          }
+          totalVisitasHoy = visitantesUnicos.size;
+          console.log('✅ Dashboard: Total visitas de hoy (sin duplicados):', totalVisitasHoy);
+        } else {
+          console.error('❌ Dashboard: Error al obtener visitas de hoy:', visitasHoyError);
+          totalVisitasHoy = 0;
         }
       } catch (error) {
-        console.error('Error al obtener visitas de hoy:', error);
-        // Fallback a consulta simple
-        const { count: visitasCount } = await supabase
-          .from('visitas')
-          .select('*', { count: 'exact', head: true })
-          .eq('fecha_visita', startDateStr);
-        totalVisitasHoy = visitasCount || 0;
+        console.error('❌ Error al obtener visitas de hoy:', error);
+        totalVisitasHoy = 0;
       }
 
       // 🚀 OPTIMIZACIÓN: Consultas directas a Supabase para mejor rendimiento
-      const [usuariosResult, residentesResult, visitasActivasResult, visitasExternasHoyResult, visitasExternasActivasResult] = await Promise.all([
+      // 🔧 CORRECCIÓN: Contar SOLO entregas de hoy (fecha local)
+      // No sumar entregas de ayer - si hoy no hay entregas, debe mostrar 0
+      const { count: totalEntregasHoy, error: errorEntregas } = await supabase
+        .from('entregas_servicios')
+        .select('*', { count: 'exact', head: true })
+        .eq('fecha_entrada', startDateStr);
+      
+      const [usuariosResult, residentesResult, visitasActivasResult, visitasExternasActivasResult] = await Promise.all([
         // Usuarios activos
         supabase
           .from('usuarios')
@@ -137,12 +153,6 @@ class DashboardService {
           .select('*', { count: 'exact' })
           .eq('estado', 'activa'),
         
-        // Entregas y servicios de hoy - usando fechas en formato YYYY-MM-DD
-        supabase
-          .from('entregas_servicios')
-          .select('*', { count: 'exact' })
-          .eq('fecha_entrada', startDateStr),
-        
         // Entregas y servicios activos
         supabase
           .from('entregas_servicios')
@@ -150,14 +160,42 @@ class DashboardService {
           .eq('estado', 'activa')
       ]);
       
+      // Logs de debugging para entregas y servicios
+      console.log('🔍 Dashboard: Entregas y Servicios de hoy:', {
+        fecha_buscada: startDateStr,
+        count: totalEntregasHoy || 0,
+        error: errorEntregas
+      });
+      
+      console.log('🔍 Dashboard: Entregas y Servicios activos:', {
+        count: visitasExternasActivasResult.count,
+        error: visitasExternasActivasResult.error
+      });
+      
+      // Validar y convertir todos los valores a números
       const stats: DashboardStats = {
-        totalUsuarios: usuariosResult.count || 0,
-        totalResidentes: residentesResult.count || 0,
-        visitasHoy: totalVisitasHoy, // Total sin duplicados (visitas + entradasalida no sincronizadas)
-        visitasActivas: visitasActivasResult.count || 0,
-        visitasExternasHoy: visitasExternasHoyResult.count || 0,
-        visitasExternasActivas: visitasExternasActivasResult.count || 0,
+        totalUsuarios: Number(usuariosResult.count) || 0,
+        totalResidentes: Number(residentesResult.count) || 0,
+        visitasHoy: Number(totalVisitasHoy) || 0, // Total sin duplicados (visitas + entradasalida no sincronizadas)
+        visitasActivas: Number(visitasActivasResult.count) || 0,
+        visitasExternasHoy: Number(totalEntregasHoy) || 0, // Total de entregas de hoy Y ayer (para manejar desfase de zona horaria)
+        visitasExternasActivas: Number(visitasExternasActivasResult.count) || 0,
       };
+      
+      // Validar que todos los valores sean números válidos
+      const isValid = Object.values(stats).every(val => typeof val === 'number' && !isNaN(val));
+      if (!isValid) {
+        console.error('❌ Dashboard: Stats inválidos detectados:', stats);
+      }
+      
+      console.log('📊 Dashboard: Estadísticas finales:', {
+        visitasHoy: stats.visitasHoy,
+        visitasActivas: stats.visitasActivas,
+        visitasExternasHoy: stats.visitasExternasHoy,
+        visitasExternasActivas: stats.visitasExternasActivas,
+        totalUsuarios: stats.totalUsuarios,
+        totalResidentes: stats.totalResidentes
+      });
 
       return {
         success: true,

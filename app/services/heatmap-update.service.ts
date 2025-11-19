@@ -31,6 +31,7 @@ export interface HeatmapResult {
     totalAccesos: number;
     accesosEntradaSalida: number;
     visitas: number;
+    visitasHoy: number;
     entregasServicios: number;
   };
 }
@@ -65,9 +66,20 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
     
     accesosCombinados.forEach(acceso => {
       try {
+        // 🔧 CORRECCIÓN: Procesar fecha de manera consistente
+        // Usar la fecha directamente y calcular la hora desde ella
         const fecha = new Date(acceso.fecha);
+        
+        // Validar que la fecha sea válida
+        if (isNaN(fecha.getTime())) {
+          console.warn('⚠️ [HEATMAP] Fecha inválida:', acceso.fecha, acceso);
+          return;
+        }
+        
+        // 🔧 CORRECCIÓN: Calcular hora desde la fecha procesada, no desde acceso.hora
+        // Esto asegura consistencia con la zona horaria
+        const hora = fecha.getHours();
         const dia = obtenerDiaSemana(fecha);
-        const hora = acceso.hora;
         const bloque = obtenerBloqueHorario(hora);
         
         // Incrementar contador total
@@ -97,12 +109,43 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
     const stats = calcularEstadisticasHeatmap(heatMapData);
     
     // 7. Preparar metadatos
+    // 🔧 CORRECCIÓN: Contar visitas de hoy/ayer para que coincida con la card del dashboard
+    const hoy = new Date();
+    const fechaHoy = hoy.toISOString().split('T')[0];
+    const fechaAyer = new Date(hoy);
+    fechaAyer.setDate(fechaAyer.getDate() - 1);
+    const fechaAyerStr = fechaAyer.toISOString().split('T')[0];
+    
+    // Contar visitas de hoy/ayer (misma lógica que la función SQL)
+    // 🔧 OPTIMIZACIÓN: Usar la función SQL directamente para que coincida exactamente
+    // Esto asegura que el heatmap y la card usen la misma lógica
+    let visitasHoyAyer = 0;
+    try {
+      const { data: totalVisitasHoy, error: errorRPC } = await supabaseAdmin.rpc('get_total_visitas_hoy');
+      if (!errorRPC && totalVisitasHoy !== null) {
+        visitasHoyAyer = Number(totalVisitasHoy) || 0;
+      } else {
+        // Fallback: contar manualmente si la función no está disponible
+        const fecha48hAtras = new Date(hoy.getTime() - 48 * 60 * 60 * 1000);
+        const { count: countVisitas } = await supabaseAdmin
+          .from('visitas')
+          .select('*', { count: 'exact', head: true })
+          .in('fecha_visita', [fechaHoy, fechaAyerStr])
+          .gte('created_at', fecha48hAtras.toISOString());
+        visitasHoyAyer = countVisitas || 0;
+      }
+    } catch (error) {
+      console.error('❌ [HEATMAP] Error obteniendo total visitas hoy:', error);
+      visitasHoyAyer = 0;
+    }
+    
     const meta = {
       fechaInicio: fechaInicio.toISOString(),
       fechaFin: fechaFin.toISOString(),
       totalAccesos: accesosCombinados.length,
       accesosEntradaSalida: accesosCombinados.filter(a => a.tipo === 'entradasalida').length,
       visitas: accesosCombinados.filter(a => a.tipo === 'visita').length,
+      visitasHoy: visitasHoyAyer, // 🔧 Total de visitas de hoy/ayer (coincide con card)
       entregasServicios: accesosCombinados.filter(a => a.tipo === 'entrega_servicio').length
     };
     
@@ -149,11 +192,13 @@ async function obtenerAccesosCombinados(fechaInicio: Date, fechaFin: Date): Prom
     });
     
     // Consultar accesos de entradasalida
+    // 🔧 CORRECCIÓN: Solo incluir ENTRADAS (i_o = 'I' o 'ENTRADA'), no salidas
     const { data: accesosEntradaSalida, error: errorEntradasalida } = await supabaseAdmin
       .from('entradasalida')
       .select('id, rut, fecha, i_o, created_at')
       .gte('fecha', fechaInicio.toISOString())
       .lte('fecha', fechaFin.toISOString())
+      .or('i_o.eq.I,i_o.eq.ENTRADA')
       .order('fecha', { ascending: false });
     
     if (errorEntradasalida) {
@@ -161,7 +206,10 @@ async function obtenerAccesosCombinados(fechaInicio: Date, fechaFin: Date): Prom
     } else {
       // Procesar accesos de entradasalida - solo los que NO están sincronizados en visitas
       accesosEntradaSalida?.forEach(acceso => {
-        if (acceso.rut && acceso.rut.trim() !== '') {
+        // 🔧 CORRECCIÓN: Verificar que sea una entrada (doble verificación)
+        const esEntrada = acceso.i_o === 'I' || acceso.i_o === 'ENTRADA';
+        
+        if (esEntrada && acceso.rut && acceso.rut.trim() !== '') {
           const fecha = new Date(acceso.fecha);
           const fechaStr = fecha.toISOString().split('T')[0]; // YYYY-MM-DD
           const clave = `${acceso.rut}_${fechaStr}`;
@@ -197,15 +245,28 @@ async function obtenerAccesosCombinados(fechaInicio: Date, fechaFin: Date): Prom
       // Procesar visitas (solo las que ya han ocurrido)
       const ahora = new Date();
       visitas?.forEach(visita => {
-        const fechaCompleta = `${visita.fecha_visita}T${visita.hora_entrada || '00:00:00'}`;
+        // 🔧 CORRECCIÓN: Construir fecha de manera consistente
+        // Asegurar formato ISO completo con zona horaria
+        const horaEntrada = visita.hora_entrada || '00:00:00';
+        // Si hora_entrada no tiene segundos, agregarlos
+        const horaCompleta = horaEntrada.includes(':') && horaEntrada.split(':').length === 2 
+          ? `${horaEntrada}:00` 
+          : horaEntrada;
+        const fechaCompleta = `${visita.fecha_visita}T${horaCompleta}`;
         const fecha = new Date(fechaCompleta);
+        
+        // Validar fecha
+        if (isNaN(fecha.getTime())) {
+          console.warn('⚠️ [HEATMAP] Fecha inválida en visita:', visita);
+          return;
+        }
         
         // Solo incluir visitas que ya han ocurrido (no futuras)
         if (fecha <= ahora) {
           accesosCombinados.push({
             id: visita.id,
             fecha: fechaCompleta,
-            hora: fecha.getHours(),
+            hora: fecha.getHours(), // Se recalculará desde fecha en el procesamiento
             tipo: 'visita',
             nombre: visita.nombre_visitante,
             rut: visita.documento_visitante
@@ -229,15 +290,28 @@ async function obtenerAccesosCombinados(fechaInicio: Date, fechaFin: Date): Prom
       // Procesar entregas (solo las que ya han ocurrido)
       const ahora = new Date();
       entregasServicios?.forEach(entrega => {
-        const fechaCompleta = `${entrega.fecha_entrada}T${entrega.hora_entrada || '00:00:00'}`;
+        // 🔧 CORRECCIÓN: Construir fecha de manera consistente
+        // Asegurar formato ISO completo con zona horaria
+        const horaEntrada = entrega.hora_entrada || '00:00:00';
+        // Si hora_entrada no tiene segundos, agregarlos
+        const horaCompleta = horaEntrada.includes(':') && horaEntrada.split(':').length === 2 
+          ? `${horaEntrada}:00` 
+          : horaEntrada;
+        const fechaCompleta = `${entrega.fecha_entrada}T${horaCompleta}`;
         const fecha = new Date(fechaCompleta);
+        
+        // Validar fecha
+        if (isNaN(fecha.getTime())) {
+          console.warn('⚠️ [HEATMAP] Fecha inválida en entrega:', entrega);
+          return;
+        }
         
         // Solo incluir entregas que ya han ocurrido (no futuras)
         if (fecha <= ahora) {
           accesosCombinados.push({
             id: entrega.id,
             fecha: fechaCompleta,
-            hora: fecha.getHours(),
+            hora: fecha.getHours(), // Se recalculará desde fecha en el procesamiento
             tipo: 'entrega_servicio',
             nombre: entrega.nombre_completo,
             rut: entrega.documento

@@ -8,6 +8,7 @@ import { useToast } from '@/app/components/common/Toast';
 import { useDebounce } from '@/app/lib/hooks/useDebounce';
 import { residentesService, Residente } from '@/app/services/residentes.service';
 import TableSkeleton from '@/app/components/common/TableSkeleton';
+import ConfirmationModal from '@/app/components/common/ConfirmationModal';
 
 function ResidentesPage() {
   const { token } = useAuth();
@@ -20,6 +21,11 @@ function ResidentesPage() {
   const [showForm, setShowForm] = useState(false);
   const [selectedResidente, setSelectedResidente] = useState<Residente | null>(null);
   const [initialLoad, setInitialLoad] = useState(false); // 🚀 OPTIMIZACIÓN: Control de carga inicial
+  
+  // Estados del modal de confirmación
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [residenteToDelete, setResidenteToDelete] = useState<Residente | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   
   // Estados de paginación
   const [currentPage, setCurrentPage] = useState(1);
@@ -122,57 +128,204 @@ function ResidentesPage() {
     setShowForm(true);
   };
 
-  const handleSubmit = async () => {
-    if (!token || !selectedResidente?.id) return;
+  const handleSubmit = async (e?: React.MouseEvent<HTMLButtonElement>) => {
+    // Prevenir comportamiento por defecto si es un evento
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
 
-    // Validaciones
-    if (!formData.nombre || !formData.apellido_paterno || 
-        !formData.documento || !formData.fecha_nacimiento || !formData.telefono || 
-        !formData.email || !formData.direccion_residencia || !formData.numero_residencia || 
-        !formData.fecha_ingreso || !formData.observaciones) {
-      showToast('Por favor completa todos los campos obligatorios', 'error');
+    console.log('🔄 [handleSubmit] Iniciando actualización de residente...');
+    console.log('   Token disponible:', !!token);
+    console.log('   Residente seleccionado:', selectedResidente);
+    console.log('   FormData:', formData);
+
+    if (!token) {
+      console.error('❌ [handleSubmit] No hay token disponible');
+      showToast('Error: No estás autenticado', 'error');
       return;
     }
 
+    if (!selectedResidente?.id) {
+      console.error('❌ [handleSubmit] No hay residente seleccionado');
+      showToast('Error: No se ha seleccionado un residente para actualizar', 'error');
+      return;
+    }
+
+    // Validaciones: solo campos realmente requeridos en la BD
+    // Según el schema: nombre, apellido_paterno, documento, tipo_documento, estado, tipo_residente son NOT NULL
+    const camposFaltantes: string[] = [];
+    
+    // Campos obligatorios (NOT NULL en la BD)
+    if (!formData.nombre || formData.nombre.trim() === '') camposFaltantes.push('Nombre');
+    if (!formData.apellido_paterno || formData.apellido_paterno.trim() === '') camposFaltantes.push('Apellido Paterno');
+    if (!formData.documento || formData.documento.trim() === '') camposFaltantes.push('Documento');
+    if (!formData.tipo_documento || formData.tipo_documento.trim() === '') camposFaltantes.push('Tipo de Documento');
+    if (!formData.estado || formData.estado.trim() === '') camposFaltantes.push('Estado');
+    if (!formData.tipo_residente || formData.tipo_residente.trim() === '') camposFaltantes.push('Tipo de Residente');
+    
+    // Los demás campos son opcionales (pueden ser NULL en la BD)
+    // No los validamos como obligatorios
+
+    if (camposFaltantes.length > 0) {
+      console.error('❌ [handleSubmit] Campos obligatorios faltantes:', camposFaltantes);
+      showToast(`Por favor completa los siguientes campos obligatorios: ${camposFaltantes.join(', ')}`, 'error');
+      return;
+    }
+    
+    // Validar que al menos se esté actualizando algo
+    const camposConCambios = Object.keys(formData).filter(key => {
+      const valor = formData[key as keyof typeof formData];
+      return valor !== undefined && valor !== null && valor !== '';
+    });
+    
+    if (camposConCambios.length === 0) {
+      console.error('❌ [handleSubmit] No hay cambios para guardar');
+      showToast('No hay cambios para guardar', 'warning');
+      return;
+    }
+    
+    console.log('✅ [handleSubmit] Validación pasada. Campos con valores:', camposConCambios.length);
+
     try {
+      console.log('💾 [handleSubmit] Enviando datos al servidor...');
+      console.log('   ID del residente:', selectedResidente.id);
+      console.log('   Datos originales:', JSON.stringify(formData, null, 2));
+      
+      // Preparar datos para enviar: limpiar campos vacíos y asegurar formato correcto
+      const datosParaEnviar: any = { ...formData };
+      
+      // Convertir strings vacíos a null para campos opcionales
+      const camposOpcionales = [
+        'apellido_materno', 'telefono', 'email', 'fecha_nacimiento',
+        'direccion_residencia', 'numero_residencia', 'tipo_residencia',
+        'fecha_ingreso', 'observaciones'
+      ];
+      
+      for (const campo of camposOpcionales) {
+        if (datosParaEnviar[campo] === '') {
+          datosParaEnviar[campo] = null;
+        }
+      }
+      
+      // Asegurar que las fechas estén en formato correcto (YYYY-MM-DD) o null
+      if (datosParaEnviar.fecha_nacimiento && datosParaEnviar.fecha_nacimiento !== '') {
+        // Ya debería estar en formato YYYY-MM-DD del input type="date"
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(datosParaEnviar.fecha_nacimiento)) {
+          console.warn('⚠️ [handleSubmit] Formato de fecha_nacimiento inválido:', datosParaEnviar.fecha_nacimiento);
+        }
+      }
+      
+      if (datosParaEnviar.fecha_ingreso && datosParaEnviar.fecha_ingreso !== '') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(datosParaEnviar.fecha_ingreso)) {
+          console.warn('⚠️ [handleSubmit] Formato de fecha_ingreso inválido:', datosParaEnviar.fecha_ingreso);
+        }
+      }
+      
+      console.log('   Datos procesados para enviar:', JSON.stringify(datosParaEnviar, null, 2));
+      
       setLoading(true); // Mostrar loading durante la operación
-      const response = await residentesService.update(selectedResidente.id, formData as any, token);
+      
+      const response = await residentesService.update(selectedResidente.id, datosParaEnviar, token);
+      
+      console.log('📥 [handleSubmit] Respuesta del servidor:', response);
+      console.log('   Success:', response.success);
+      console.log('   Error:', response.error);
+      console.log('   Message:', response.message);
+      console.log('   Data:', response.data);
 
       if (response.success) {
+        console.log('✅ [handleSubmit] Actualización exitosa');
         setShowForm(false);
         setSelectedResidente(null);
         showToast('Residente actualizado exitosamente', 'success');
-        await loadResidentes(); // Recargar la lista
+        // Recargar la lista desde el servidor
+        await loadResidentes(debouncedSearch || '');
       } else {
-        showToast('Error: ' + response.error, 'error');
+        const errorMsg = response.error || response.message || 'Error desconocido al actualizar';
+        console.error('❌ [handleSubmit] Error en la respuesta:', errorMsg);
+        console.error('   Respuesta completa:', response);
+        showToast('Error: ' + errorMsg, 'error');
       }
-    } catch (error) {
-      console.error('❌ Error al actualizar residente:', error);
-      showToast('Error al actualizar el residente', 'error');
+    } catch (error: any) {
+      console.error('❌ [handleSubmit] Error al actualizar residente:', error);
+      console.error('   Tipo:', typeof error);
+      console.error('   Mensaje:', error?.message);
+      console.error('   Stack:', error?.stack);
+      console.error('   Error completo:', JSON.stringify(error, null, 2));
+      const errorMsg = error?.error || error?.message || 'Error al actualizar el residente';
+      showToast(errorMsg, 'error');
     } finally {
       setLoading(false);
+      console.log('🏁 [handleSubmit] Finalizando actualización');
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!token) return;
+  const handleDelete = useCallback((residente: Residente) => {
+    if (!token) {
+      showToast('Error: No estás autenticado', 'error');
+      return;
+    }
 
-    if (confirm('¿Estás seguro de que deseas eliminar este residente?')) {
-      try {
-        const response = await residentesService.delete(id, token);
+    setResidenteToDelete(residente);
+    setShowDeleteModal(true);
+  }, [token, showToast]);
 
-        if (response.success) {
-          await loadResidentes();
-          showToast('Residente eliminado exitosamente', 'success');
-        } else {
-          showToast('Error: ' + response.error, 'error');
-        }
-      } catch (error) {
-        console.error('Error al eliminar residente:', error);
-        showToast('Error al eliminar el residente', 'error');
+  const confirmDeleteResidente = useCallback(async () => {
+    if (!token || !residenteToDelete) {
+      return;
+    }
+
+    setIsDeleting(true);
+    
+    try {
+      console.log('🗑️ Iniciando eliminación de residente ID:', residenteToDelete.id);
+      console.log('   Token disponible:', !!token);
+      
+      const response = await residentesService.delete(residenteToDelete.id!, token);
+      
+      console.log('📥 Respuesta del servidor:', response);
+      console.log('   Success:', response.success);
+      console.log('   Error:', response.error);
+      console.log('   Message:', response.message);
+      console.log('   Status:', response.status);
+
+      if (response.success) {
+        console.log('✅ Eliminación exitosa, actualizando lista...');
+        
+        // Actualizar la lista localmente inmediatamente
+        setResidentes(prev => prev.filter(r => r.id !== residenteToDelete.id));
+        setAllResidentes(prev => prev.filter(r => r.id !== residenteToDelete.id));
+        
+        // También recargar desde el servidor para asegurar sincronización
+        await loadResidentes();
+        
+        showToast('Residente eliminado exitosamente', 'success');
+        setShowDeleteModal(false);
+        setResidenteToDelete(null);
+      } else {
+        const errorMsg = response.error || response.message || 'Error desconocido';
+        console.error('❌ Error en la respuesta:', errorMsg);
+        console.error('   Respuesta completa:', response);
+        showToast('Error: ' + errorMsg, 'error');
       }
+    } catch (error: any) {
+      console.error('❌ Error al eliminar residente:', error);
+      console.error('   Tipo:', typeof error);
+      console.error('   Mensaje:', error?.message);
+      console.error('   Stack:', error?.stack);
+      const errorMsg = error?.message || error?.error || 'Error al eliminar el residente';
+      showToast(errorMsg, 'error');
+    } finally {
+      setIsDeleting(false);
     }
-  };
+  }, [token, residenteToDelete, showToast, loadResidentes]);
+
+  const cancelDeleteResidente = useCallback(() => {
+    setShowDeleteModal(false);
+    setResidenteToDelete(null);
+    setIsDeleting(false);
+  }, []);
 
 
   // Lógica de paginación local
@@ -208,11 +361,18 @@ function ResidentesPage() {
   };
 
   const handleStatusChange = async (id: number, estado: 'activo' | 'inactivo') => {
-    if (!token) return;
+    if (!token) {
+      showToast('Error: No estás autenticado', 'error');
+      return;
+    }
 
     try {
-      // Actualización optimista
+      // Actualización optimista en ambos estados
+      const estadoAnterior = residentes.find(r => r.id === id)?.estado || 'inactivo';
       setResidentes(prev => prev.map(residente => 
+        residente.id === id ? { ...residente, estado } : residente
+      ));
+      setAllResidentes(prev => prev.map(residente => 
         residente.id === id ? { ...residente, estado } : residente
       ));
 
@@ -220,20 +380,30 @@ function ResidentesPage() {
       
       if (response.success) {
         showToast(`Residente ${estado} exitosamente`, 'success');
+        // Recargar datos desde el servidor para asegurar sincronización
+        await loadResidentes(debouncedSearch || '');
       } else {
         // Revertir cambio en caso de error
         setResidentes(prev => prev.map(residente => 
-          residente.id === id ? { ...residente, estado: estado === 'activo' ? 'inactivo' : 'activo' } : residente
+          residente.id === id ? { ...residente, estado: estadoAnterior } : residente
+        ));
+        setAllResidentes(prev => prev.map(residente => 
+          residente.id === id ? { ...residente, estado: estadoAnterior } : residente
         ));
         showToast(response.error || 'Error al cambiar estado', 'error');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error cambiando estado:', error);
       // Revertir cambio en caso de error
+      const estadoAnterior = residentes.find(r => r.id === id)?.estado || 'inactivo';
       setResidentes(prev => prev.map(residente => 
-        residente.id === id ? { ...residente, estado: estado === 'activo' ? 'inactivo' : 'activo' } : residente
+        residente.id === id ? { ...residente, estado: estadoAnterior } : residente
       ));
-      showToast('Error al cambiar estado del residente', 'error');
+      setAllResidentes(prev => prev.map(residente => 
+        residente.id === id ? { ...residente, estado: estadoAnterior } : residente
+      ));
+      const errorMsg = error?.error || error?.message || 'Error al cambiar estado del residente';
+      showToast(errorMsg, 'error');
     }
   };
 
@@ -642,7 +812,7 @@ function ResidentesPage() {
                         <IconButton 
                           size="small" 
                           color="error"
-                          onClick={() => handleDelete(residente.id!)}
+                          onClick={() => handleDelete(residente)}
                         >
                           <DeleteIcon fontSize="small" />
                         </IconButton>
@@ -761,7 +931,18 @@ function ResidentesPage() {
       </Paper>
 
       {/* Form Modal */}
-      <Dialog open={showForm} onClose={() => setShowForm(false)} maxWidth="lg" fullWidth>
+      <Dialog 
+        open={showForm} 
+        onClose={() => {
+          if (!loading) {
+            setShowForm(false);
+            setSelectedResidente(null);
+          }
+        }} 
+        maxWidth="lg" 
+        fullWidth
+        disableEscapeKeyDown={loading}
+      >
         <DialogTitle>
           Editar Residente
         </DialogTitle>
@@ -945,15 +1126,40 @@ function ResidentesPage() {
             CANCELAR
           </Button>
           <Button 
-            onClick={handleSubmit} 
+            onClick={(e) => {
+              console.log('🖱️ [Button] Botón ACTUALIZAR clickeado');
+              handleSubmit(e);
+            }}
             variant="contained" 
             disabled={loading}
+            type="button"
             startIcon={loading ? <Box sx={{ width: 16, height: 16, border: '2px solid #fff', borderTop: '2px solid transparent', borderRadius: '50%', animation: 'spin 1s linear infinite' }} /> : null}
           >
             {loading ? 'ACTUALIZANDO...' : 'ACTUALIZAR'}
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Modal de Confirmación de Eliminación */}
+      <ConfirmationModal
+        open={showDeleteModal}
+        onClose={cancelDeleteResidente}
+        onConfirm={confirmDeleteResidente}
+        title="Eliminar Residente"
+        message="¿Estás seguro de que deseas eliminar este residente?"
+        confirmText="Eliminar"
+        cancelText="Cancelar"
+        type="error"
+        loading={isDeleting}
+        details={residenteToDelete ? {
+          title: 'Detalles del residente',
+          items: [
+            { label: 'Nombre', value: `${residenteToDelete.nombre} ${residenteToDelete.apellido_paterno} ${residenteToDelete.apellido_materno || ''}`.trim() },
+            { label: 'Documento', value: `${residenteToDelete.tipo_documento} ${residenteToDelete.documento}` },
+            { label: 'Estado actual', value: residenteToDelete.estado || 'N/A' }
+          ]
+        } : undefined}
+      />
     </Box>
   );
 }
