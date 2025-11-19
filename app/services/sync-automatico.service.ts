@@ -5,6 +5,7 @@
 
 import { supabaseAdmin } from '@/app/lib/supabase';
 import { dashboardService } from '@/app/services/dashboard.service';
+import { getLocalDateString, getLocalTimeString } from '@/app/utils/date.utils';
 
 export interface SyncStats {
   totalSyncs: number;
@@ -158,32 +159,209 @@ class SyncAutomaticoService {
       for (const registro of registrosPendientes) {
         try {
           const fechaRegistro = new Date(registro.fecha);
-          const fechaVisita = fechaRegistro.toISOString().split('T')[0];
-          const horaEntrada = fechaRegistro.toTimeString().split(' ')[0];
+          const fechaVisita = getLocalDateString(fechaRegistro);
+          // Asegurar formato HH:MM:SS (con segundos)
+          const horaEntrada = getLocalTimeString(fechaRegistro);
 
-          // 🚀 NUEVA LÓGICA: Siempre crear una nueva visita para cada registro de entradasalida
-          // Esto asegura que cada entrada/salida tenga su propia visita
-          const { error: errorInsert } = await supabase
-            .from('visitas')
-            .insert({
-              residente_id: 1,
-              nombre_visitante: `Visitante ${registro.rut}`,
-              documento_visitante: registro.rut,
-              tipo_documento: 'RUN',
-              telefono_visitante: '',
-              fecha_visita: fechaVisita,
-              hora_entrada: horaEntrada,
-              estado: registro.i_o === 'ENTRADA' ? 'activa' : 'completada',
-              observaciones: `Sincronizado automáticamente desde entradasalida - ID: ${registro.id} - Tipo: ${registro.i_o} - Fecha original: ${registro.fecha}`,
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString()
-            });
+          // 🚀 NUEVO: Buscar si el RUT pertenece a un residente
+          const { data: residente, error: errorResidente } = await supabase
+            .from('residentes')
+            .select('id, nombre, apellido_paterno, apellido_materno, telefono')
+            .eq('documento', registro.rut.trim())
+            .eq('estado', 'activo')
+            .limit(1)
+            .single();
 
-          if (errorInsert) {
-            console.error(`   ❌ Error creando visita para RUT ${registro.rut}:`, errorInsert);
+          let nombreVisitante: string;
+          let residenteId: number;
+          let telefonoVisitante: string;
+          let observaciones: string;
+
+          if (residente && !errorResidente) {
+            // Es un residente, usar su información
+            nombreVisitante = `${residente.nombre} ${residente.apellido_paterno}${residente.apellido_materno ? ' ' + residente.apellido_materno : ''}`;
+            residenteId = residente.id;
+            telefonoVisitante = residente.telefono || '';
+            observaciones = `Residente - Sincronizado automáticamente desde entradasalida - ID: ${registro.id} - Tipo: ${registro.i_o} - Fecha original: ${registro.fecha}`;
           } else {
-            console.log(`   ✅ Nueva visita creada para RUT ${registro.rut} (${registro.i_o})`);
-            visitasCreadas++;
+            // No es residente, usar valores por defecto
+            nombreVisitante = 'Visitante';
+            residenteId = 1; // ID temporal para visitantes
+            telefonoVisitante = '';
+            observaciones = `Sincronizado automáticamente desde entradasalida - ID: ${registro.id} - Tipo: ${registro.i_o} - Fecha original: ${registro.fecha}`;
+          }
+
+          // 🚀 LÓGICA CORREGIDA: Actualizar visita activa si existe, crear nueva solo si no existe
+          const esEntrada = registro.i_o === 'ENTRADA' || registro.i_o === 'I';
+          const esSalida = registro.i_o === 'SALIDA' || registro.i_o === 'O';
+
+          if (esEntrada) {
+            // CASO 1: Es una ENTRADA
+            // Buscar si ya existe una visita activa para este RUT en la misma fecha
+            const { data: visitaActiva, error: errorBuscar } = await supabase
+              .from('visitas')
+              .select('id')
+              .eq('documento_visitante', registro.rut.trim())
+              .eq('fecha_visita', fechaVisita)
+              .eq('estado', 'activa')
+              .limit(1)
+              .single();
+
+            if (errorBuscar && errorBuscar.code !== 'PGRST116') {
+              // Error real (no es "no encontrado")
+              console.error(`   ❌ Error buscando visita activa para RUT ${registro.rut}:`, errorBuscar);
+              this.stats.errores++;
+              continue;
+            }
+
+            if (visitaActiva) {
+              // Ya existe una visita activa, no crear duplicado
+              console.log(`   ℹ️ Visita activa ya existe para RUT ${registro.rut}, omitiendo creación`);
+              continue;
+            }
+
+            // No existe visita activa, crear una nueva
+            const { error: errorInsert } = await supabase
+              .from('visitas')
+              .insert({
+                residente_id: residenteId,
+                nombre_visitante: nombreVisitante,
+                documento_visitante: registro.rut,
+                tipo_documento: 'RUN',
+                telefono_visitante: telefonoVisitante,
+                fecha_visita: fechaVisita,
+                hora_entrada: horaEntrada,
+                estado: 'activa',
+                observaciones: observaciones,
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString()
+              });
+
+            if (errorInsert) {
+              console.error(`   ❌ Error creando visita para RUT ${registro.rut}:`, errorInsert);
+              this.stats.errores++;
+            } else {
+              const tipoPersona = residente && !errorResidente ? 'Residente' : 'Visitante';
+              console.log(`   ✅ Nueva visita creada para ${tipoPersona} ${nombreVisitante} (RUT: ${registro.rut}, ENTRADA)`);
+              visitasCreadas++;
+            }
+
+          } else if (esSalida) {
+            // CASO 2: Es una SALIDA
+            // Primero verificar si este registro de entradasalida ya fue procesado
+            // Buscar visitas que tengan este ID en las observaciones
+            const { data: visitaExistente } = await supabase
+              .from('visitas')
+              .select('id, hora_salida, estado')
+              .ilike('observaciones', `%ID: ${registro.id}%`)
+              .limit(1)
+              .maybeSingle();
+
+            if (visitaExistente) {
+              // Este registro ya fue procesado, omitir
+              console.log(`   ℹ️ Registro de entradasalida ${registro.id} ya fue procesado (visita ${visitaExistente.id}), omitiendo`);
+              continue;
+            }
+
+            // Buscar si existe una visita completada para este RUT en la misma fecha con hora de salida similar
+            // Esto detecta casos donde la salida se registró desde la interfaz
+            const horaSalidaRegistro = horaEntrada; // La hora del registro es la hora de salida
+            const { data: visitaCompletada } = await supabase
+              .from('visitas')
+              .select('id, hora_entrada, hora_salida, estado')
+              .eq('documento_visitante', registro.rut.trim())
+              .eq('fecha_visita', fechaVisita)
+              .eq('estado', 'completada')
+              .not('hora_salida', 'is', null)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+
+            // Si hay una visita completada con salida, verificar si la hora coincide (margen de 2 minutos)
+            if (visitaCompletada && visitaCompletada.hora_salida) {
+              const horaSalidaExistente = visitaCompletada.hora_salida;
+              // Comparar horas (formato HH:MM:SS)
+              const [h1, m1] = horaSalidaRegistro.split(':').map(Number);
+              const [h2, m2] = horaSalidaExistente.split(':').map(Number);
+              const minutosRegistro = h1 * 60 + m1;
+              const minutosExistente = h2 * 60 + m2;
+              const diferenciaMinutos = Math.abs(minutosRegistro - minutosExistente);
+
+              if (diferenciaMinutos <= 2) {
+                // La salida ya está registrada (probablemente desde la interfaz), omitir
+                console.log(`   ℹ️ Salida ya registrada para RUT ${registro.rut} en visita ${visitaCompletada.id} (diferencia: ${diferenciaMinutos} min), omitiendo`);
+                continue;
+              }
+            }
+
+            // Buscar si existe una visita activa para este RUT en la misma fecha
+            const { data: visitaActiva, error: errorBuscar } = await supabase
+              .from('visitas')
+              .select('id, hora_entrada, hora_salida, estado, observaciones')
+              .eq('documento_visitante', registro.rut.trim())
+              .eq('fecha_visita', fechaVisita)
+              .eq('estado', 'activa')
+              .is('hora_salida', null) // Asegurar que no tenga salida ya registrada
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+
+            if (errorBuscar) {
+              // Error real
+              console.error(`   ❌ Error buscando visita activa para RUT ${registro.rut}:`, errorBuscar);
+              this.stats.errores++;
+              continue;
+            }
+
+            if (visitaActiva && !visitaActiva.hora_salida) {
+              // Existe visita activa sin salida, ACTUALIZARLA en vez de crear nueva
+              const observacionesActualizadas = (visitaActiva.observaciones || '') + ' | ' + observaciones;
+              const { error: errorUpdate } = await supabase
+                .from('visitas')
+                .update({
+                  hora_salida: horaEntrada, // La hora del registro es la hora de salida
+                  estado: 'completada',
+                  observaciones: observacionesActualizadas,
+                  updated_at: new Date().toISOString()
+                })
+                .eq('id', visitaActiva.id);
+
+              if (errorUpdate) {
+                console.error(`   ❌ Error actualizando visita ${visitaActiva.id} para RUT ${registro.rut}:`, errorUpdate);
+                this.stats.errores++;
+              } else {
+                const tipoPersona = residente && !errorResidente ? 'Residente' : 'Visitante';
+                console.log(`   ✅ Visita actualizada (salida registrada) para ${tipoPersona} ${nombreVisitante} (RUT: ${registro.rut}, SALIDA)`);
+                visitasActualizadas++;
+              }
+            } else {
+              // No existe visita activa, crear una visita completada directamente
+              const { error: errorInsert } = await supabase
+                .from('visitas')
+                .insert({
+                  residente_id: residenteId,
+                  nombre_visitante: nombreVisitante,
+                  documento_visitante: registro.rut,
+                  tipo_documento: 'RUN',
+                  telefono_visitante: telefonoVisitante,
+                  fecha_visita: fechaVisita,
+                  hora_entrada: null, // No hay entrada previa
+                  hora_salida: horaEntrada, // La hora del registro es la hora de salida
+                  estado: 'completada',
+                  observaciones: observaciones + ' - Salida registrada sin entrada previa',
+                  created_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString()
+                });
+
+              if (errorInsert) {
+                console.error(`   ❌ Error creando visita completada para RUT ${registro.rut}:`, errorInsert);
+                this.stats.errores++;
+              } else {
+                const tipoPersona = residente && !errorResidente ? 'Residente' : 'Visitante';
+                console.log(`   ✅ Nueva visita completada creada (sin entrada previa) para ${tipoPersona} ${nombreVisitante} (RUT: ${registro.rut}, SALIDA)`);
+                visitasCreadas++;
+              }
+            }
           }
         } catch (error) {
           console.error(`   ❌ Error procesando registro ${registro.id}:`, error);
