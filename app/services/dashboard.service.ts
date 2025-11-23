@@ -6,6 +6,7 @@
 
 import { apiClient } from '@/app/lib/api-client';
 import { supabaseAdmin } from '@/app/lib/supabase';
+import { getLocalDateString } from '@/app/utils/date.utils';
 
 export interface DashboardStats {
   totalUsuarios: number;
@@ -83,14 +84,9 @@ class DashboardService {
       const supabase = supabaseAdmin;
       
       // 🔧 CORRECCIÓN: Calcular fecha de hoy sin conversión UTC
-      // El problema era que toISOString() convierte a UTC, causando desfase de fecha
+      // Usar función helper para asegurar consistencia en el cálculo de fechas
       const hoy = new Date();
-      const año = hoy.getFullYear();
-      const mes = String(hoy.getMonth() + 1).padStart(2, '0');
-      const dia = String(hoy.getDate()).padStart(2, '0');
-      
-      // Usar fecha en formato YYYY-MM-DD sin conversión UTC (evita problemas de zona horaria)
-      const startDateStr = `${año}-${mes}-${dia}`;
+      const startDateStr = getLocalDateString(hoy);
       
       // 🔧 CORRECCIÓN: Contar SOLO visitas de hoy (fecha local)
       // No sumar visitas de ayer - si hoy no hay visitas, debe mostrar 0

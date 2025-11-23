@@ -8,6 +8,7 @@ import { useToast } from '@/app/components/common/Toast';
 import { useDebounce } from '@/app/lib/hooks/useDebounce';
 import { entregasServiciosService, EntregaServicio } from '@/app/services/entregas-servicios.service';
 import { dashboardService } from '@/app/services/dashboard.service';
+import { getLocalDateString, getLocalTimeString } from '@/app/utils/date.utils';
 import ObservacionesModal from '@/app/components/common/ObservacionesModal';
 import TableSkeleton from '@/app/components/common/TableSkeleton';
 
@@ -244,8 +245,8 @@ function EntregasServiciosPage() {
           })
         } : {
           // NUEVA ENTREGA: usar fecha/hora actual en zona horaria local
-          fecha_entrada: new Date().toISOString().split('T')[0], // YYYY-MM-DD en zona horaria local
-          hora_entrada: new Date().toTimeString().split(' ')[0].split('.')[0] // HH:MM:SS en zona horaria local
+          fecha_entrada: getLocalDateString(new Date()), // YYYY-MM-DD en zona horaria local
+          hora_entrada: getLocalTimeString(new Date()) // HH:MM:SS en zona horaria local
         })
       };
 

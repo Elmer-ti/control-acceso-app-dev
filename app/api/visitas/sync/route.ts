@@ -6,7 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabase';
-import { parseEntradasalidaDate } from '@/app/utils/date.utils';
+import { parseEntradasalidaDate, getLocalDateString, getLocalTimeString } from '@/app/utils/date.utils';
 
 export async function POST(_request: NextRequest) {
   try {
@@ -67,7 +67,7 @@ export async function POST(_request: NextRequest) {
         // ← CORREGIDO: Usar utilidades de fechas normalizadas
         const { fecha: fechaVisita, hora: horaEntrada } = entradaOriginal?.fecha 
           ? parseEntradasalidaDate(entradaOriginal.fecha)
-          : { fecha: new Date().toISOString().split('T')[0], hora: new Date().toTimeString().split(' ')[0] };
+          : { fecha: getLocalDateString(new Date()), hora: getLocalTimeString(new Date()) };
         
         return {
           residente_id: 1, // ID temporal, se puede ajustar después

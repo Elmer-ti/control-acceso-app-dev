@@ -98,3 +98,6 @@ FROM (
 ) stats
 ORDER BY estadistica;
 
+
+
+

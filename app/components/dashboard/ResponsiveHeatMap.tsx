@@ -218,16 +218,30 @@ const ResponsiveHeatMap = memo(function ResponsiveHeatMap({ token }: ResponsiveH
       }}>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
           {stats && (
-            <Chip 
-              label={`${stats.totalAccesos} accesos`}
-              size="small" 
-              sx={{ 
-                fontSize: '0.7rem',
-                height: 24,
-                bgcolor: 'success.50',
-                color: 'success.main',
-              }} 
-            />
+            <>
+              <Chip 
+                label={`${stats.totalAccesos} accesos`}
+                size="small" 
+                sx={{ 
+                  fontSize: '0.7rem',
+                  height: 24,
+                  bgcolor: 'success.50',
+                  color: 'success.main',
+                }} 
+              />
+              {stats.visitasHoy !== undefined && (
+                <Chip 
+                  label={`${stats.visitasHoy} visitas hoy`}
+                  size="small" 
+                  sx={{ 
+                    fontSize: '0.7rem',
+                    height: 24,
+                    bgcolor: 'primary.50',
+                    color: 'primary.main',
+                  }} 
+                />
+              )}
+            </>
           )}
           {lastUpdate && (
             <Typography 

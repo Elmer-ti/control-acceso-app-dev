@@ -67,3 +67,6 @@ FROM pg_trigger
 WHERE tgrelid = 'entradasalida'::regclass
   AND tgname LIKE '%sync%';
 
+
+
+

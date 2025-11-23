@@ -49,8 +49,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       }, { status: 400 });
     }
 
-    // Registrar la salida con la hora actual
-    const hora_salida = new Date().toISOString();
+    // Registrar la salida con la hora actual (formato HH:MM:SS)
+    const now = new Date();
+    const hora_salida = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+    const updated_at = now.toISOString();
     console.log('🔄 API: Registrando salida con hora:', hora_salida);
     
     const { data, error } = await supabase
@@ -58,7 +60,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       .update({
         hora_salida,
         estado: 'completada',
-        updated_at: hora_salida
+        updated_at
       })
       .eq('id', parseInt(id))
       .select()

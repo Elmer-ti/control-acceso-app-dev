@@ -6,10 +6,16 @@ export async function GET(_request: NextRequest) {
     const result = await actualizarHeatmapAccesos();
 
     // Preparar respuesta con metadatos
+    // 🔧 CORRECCIÓN: Incluir visitasHoy en stats para que coincida con la card
+    const statsConVisitasHoy = {
+      ...result.stats,
+      visitasHoy: result.meta.visitasHoy || 0
+    };
+    
     const response = {
       success: true,
       data: result.heatMapData,
-      stats: result.stats,
+      stats: statsConVisitasHoy,
       meta: result.meta
     };
 

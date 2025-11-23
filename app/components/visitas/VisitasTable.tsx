@@ -48,6 +48,18 @@ function VisitasTable({
 
   const formatTime = (timeString?: string) => {
     if (!timeString) return 'No registrada';
+    
+    // Asegurar que se muestren los segundos (HH:MM:SS)
+    // Si el formato viene como HH:MM:SS.000000, extraer solo HH:MM:SS
+    if (timeString.includes('.')) {
+      return timeString.split('.')[0];
+    }
+    
+    // Si viene como HH:MM, agregar :00 para los segundos
+    if (timeString.match(/^\d{2}:\d{2}$/)) {
+      return `${timeString}:00`;
+    }
+    
     return timeString;
   };
 

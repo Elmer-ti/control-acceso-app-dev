@@ -76,7 +76,28 @@ export async function POST(_request: NextRequest) {
       });
     }
 
-    // PASO 4: Crear visitas para registros no sincronizados
+    // PASO 4: Obtener información de residentes para los RUTs
+    const rutsUnicos = [...new Set(registrosParaSincronizar.map(r => r.rut).filter(rut => rut))];
+    
+    const { data: residentesData, error: errorResidentes } = await supabase
+      .from('residentes')
+      .select('id, nombre, apellido_paterno, apellido_materno, telefono, documento')
+      .in('documento', rutsUnicos)
+      .eq('estado', 'activo');
+
+    if (errorResidentes) {
+      console.error('Error obteniendo residentes:', errorResidentes);
+    }
+
+    // Crear mapa de RUT -> residente para búsqueda rápida
+    const mapaResidentes = new Map();
+    if (residentesData) {
+      residentesData.forEach(residente => {
+        mapaResidentes.set(residente.documento, residente);
+      });
+    }
+
+    // PASO 5: Crear visitas para registros no sincronizados
     const visitasParaCrear = registrosParaSincronizar.map(registro => {
       // ← CORREGIDO: Usar utilidades de fechas normalizadas
       const { fecha: fechaVisita, hora: horaEntrada } = parseEntradasalidaDate(registro.fecha);
@@ -89,19 +110,47 @@ export async function POST(_request: NextRequest) {
         estado = 'completada';
       }
 
+      // 🚀 NUEVO: Buscar si el RUT pertenece a un residente
+      const residente = registro.rut ? mapaResidentes.get(registro.rut.trim()) : null;
+      
+      let nombreVisitante: string;
+      let apellidoPaterno: string;
+      let apellidoMaterno: string;
+      let residenteId: number;
+      let telefonoVisitante: string;
+      let observaciones: string;
+
+      if (residente) {
+        // Es un residente, usar su información
+        nombreVisitante = residente.nombre;
+        apellidoPaterno = residente.apellido_paterno || '';
+        apellidoMaterno = residente.apellido_materno || '';
+        residenteId = residente.id;
+        telefonoVisitante = residente.telefono || '';
+        observaciones = `Residente - Sincronizado desde entradasalida - ID: ${registro.id} - Tipo: ${registro.i_o} - Fecha original: ${registro.fecha}`;
+      } else {
+        // No es residente, usar valores por defecto
+        nombreVisitante = 'Visitante';
+        apellidoPaterno = '';
+        apellidoMaterno = '';
+        residenteId = 1; // ID temporal para visitantes
+        telefonoVisitante = '';
+        observaciones = `Sincronizado desde entradasalida - ID: ${registro.id} - Tipo: ${registro.i_o} - Fecha original: ${registro.fecha}`;
+      }
+
       return {
-        residente_id: 1, // Por defecto
-        nombre_visitante: `Visitante ${registro.rut}`,
-        apellido_paterno: '',
-        apellido_materno: '',
+        residente_id: residenteId,
+        nombre_visitante: nombreVisitante,
+        apellido_paterno: apellidoPaterno,
+        apellido_materno: apellidoMaterno,
         documento_visitante: registro.rut || '',
         tipo_documento: 'RUN',
-        telefono_visitante: '',
+        telefono_visitante: telefonoVisitante,
         fecha_visita: fechaVisita, // ← Usar fecha normalizada
         hora_entrada: horaEntrada,  // ← Usar hora normalizada
         hora_salida: estado === 'completada' ? horaEntrada : null,
         estado: estado,
-        observaciones: `Sincronizado desde entradasalida - ID: ${registro.id} - Tipo: ${registro.i_o} - Fecha original: ${registro.fecha}`,
+        observaciones: observaciones,
         vehiculo_placa: '',
         vehiculo_modelo: '',
         vehiculo_color: '',
@@ -112,7 +161,7 @@ export async function POST(_request: NextRequest) {
       };
     });
 
-    // PASO 5: Insertar visitas en lotes
+    // PASO 6: Insertar visitas en lotes
     const loteSize = 10;
     const lotes = [];
     for (let i = 0; i < visitasParaCrear.length; i += loteSize) {
@@ -150,7 +199,7 @@ export async function POST(_request: NextRequest) {
       }
     }
 
-    // PASO 6: Obtener estadísticas finales
+    // PASO 7: Obtener estadísticas finales
     const { data: totalVisitas, error: errorTotal } = await supabase
       .from('visitas')
       .select('id', { count: 'exact' });

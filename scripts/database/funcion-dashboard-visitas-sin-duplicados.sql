@@ -138,10 +138,28 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- =====================================================
--- PARTE 3: VISTA PARA MONITOREO Y VERIFICACIÓN
+-- PARTE 3: COMENTARIOS Y DOCUMENTACIÓN
+-- =====================================================
+-- NOTA: No se crean vistas innecesarias. Toda la información
+-- debe venir directamente de la tabla visitas usando las funciones.
+
+COMMENT ON FUNCTION get_visitas_hoy_sin_duplicados() IS 
+'Función que calcula el total de visitas de hoy sin duplicados. Incluye visitas de la tabla visitas + registros de entradasalida no sincronizados.';
+
+COMMENT ON FUNCTION get_total_visitas_hoy() IS 
+'Función optimizada que retorna solo el total de visitas de hoy sin duplicados. Usar esta para el dashboard.';
+
+-- =====================================================
+-- PARTE 5: VERIFICACIÓN Y PRUEBAS
 -- =====================================================
 
-CREATE OR REPLACE VIEW vista_dashboard_visitas AS
+-- Probar la función completa
+SELECT * FROM get_visitas_hoy_sin_duplicados();
+
+-- Probar la función optimizada
+SELECT get_total_visitas_hoy() as total_visitas_hoy;
+
+-- Consulta alternativa para monitoreo (sin vista)
 SELECT 
     'Dashboard - Visitas de Hoy' as titulo,
     (SELECT COUNT(*) 
@@ -159,48 +177,7 @@ SELECT
        AND rut != ''
        AND LENGTH(TRIM(rut)) > 0
        AND (i_o = 'I' OR i_o = 'ENTRADA')) as total_entradasalida_hoy,
-    (SELECT COUNT(*) 
-     FROM entradasalida es
-     WHERE es.fecha >= CURRENT_DATE::TIMESTAMP
-       AND es.fecha < (CURRENT_DATE + INTERVAL '1 day')::TIMESTAMP
-       AND es.rut IS NOT NULL
-       AND es.rut != ''
-       AND LENGTH(TRIM(es.rut)) > 0
-       AND (es.i_o = 'I' OR es.i_o = 'ENTRADA')  -- Solo entradas
-       AND NOT EXISTS (
-           SELECT 1 
-           FROM visitas v
-           WHERE v.documento_visitante = es.rut
-             AND v.fecha_visita = CURRENT_DATE
-             AND (v.observaciones LIKE '%entradasalida%' OR v.observaciones LIKE '%Sincronizado%')
-       )) as entradasalida_no_sincronizadas,
     get_total_visitas_hoy() as total_visitas_hoy_sin_duplicados;
-
--- =====================================================
--- PARTE 4: COMENTARIOS Y DOCUMENTACIÓN
--- =====================================================
-
-COMMENT ON FUNCTION get_visitas_hoy_sin_duplicados() IS 
-'Función que calcula el total de visitas de hoy sin duplicados. Incluye visitas de la tabla visitas + registros de entradasalida no sincronizados.';
-
-COMMENT ON FUNCTION get_total_visitas_hoy() IS 
-'Función optimizada que retorna solo el total de visitas de hoy sin duplicados. Usar esta para el dashboard.';
-
-COMMENT ON VIEW vista_dashboard_visitas IS 
-'Vista para monitorear y verificar el cálculo de visitas del dashboard sin duplicados.';
-
--- =====================================================
--- PARTE 5: VERIFICACIÓN Y PRUEBAS
--- =====================================================
-
--- Probar la función completa
-SELECT * FROM get_visitas_hoy_sin_duplicados();
-
--- Probar la función optimizada
-SELECT get_total_visitas_hoy() as total_visitas_hoy;
-
--- Ver la vista de monitoreo
-SELECT * FROM vista_dashboard_visitas;
 
 -- =====================================================
 -- FIN DEL SCRIPT
@@ -232,6 +209,6 @@ NOTAS IMPORTANTES:
 5. TESTING:
    - Ejecutar las consultas de verificación para validar resultados
    - Comparar con conteos manuales para asegurar precisión
-   - Monitorear vista_dashboard_visitas para detectar problemas
+   - Usar las funciones directamente, no vistas innecesarias
 */
 

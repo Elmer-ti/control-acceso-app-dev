@@ -93,3 +93,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 **Fecha de actualización**: 2025-11-19  
 **Versión**: Sin cambios de versión (mejoras y correcciones)
 
+
+
+
+
+

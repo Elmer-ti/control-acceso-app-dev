@@ -9,9 +9,11 @@ import { DialogContent } from '@mui/material';
 import { DialogTitle } from '@mui/material';
 import { Dialog } from '@mui/material';
 
-import { Save as SaveIcon, Cancel as CancelIcon, Person as PersonIcon, Home as HomeIcon } from '@mui/icons-material';
+import { Save as SaveIcon, Cancel as CancelIcon, Person as PersonIcon, Home as HomeIcon, QrCodeScanner as QrCodeScannerIcon } from '@mui/icons-material';
 import { Visita } from '@/app/services/visitas.service';
 import { Residente } from '@/app/services/residentes.service';
+import { getLocalDateString, getLocalTimeString } from '@/app/utils/date.utils';
+import { parseCarnetQR, validateRUT } from '@/app/utils/qr-scanner.utils';
 interface VisitaFormProps {
   open: boolean;
   visita?: Visita | null;
@@ -28,14 +30,16 @@ function VisitaForm({ open, visita, residentes, onSubmit, onCancel, loading = fa
     documento_visitante: '',
     tipo_documento: 'CC',
     telefono_visitante: '',
-    fecha_visita: new Date().toISOString().split('T')[0],
-    hora_entrada: new Date().toTimeString().split(' ')[0].split('.')[0], // HH:MM:SS
+    fecha_visita: getLocalDateString(new Date()),
+    hora_entrada: getLocalTimeString(new Date()),
     estado: 'activa',
     observaciones: '',
     vehiculo_placa: '',
     vehiculo_modelo: '',
     vehiculo_color: '',
   });
+  const [qrScannerActive, setQrScannerActive] = useState(false);
+  const [qrError, setQrError] = useState<string>('');
 
   useEffect(() => {
     if (visita) {
@@ -47,8 +51,8 @@ function VisitaForm({ open, visita, residentes, onSubmit, onCancel, loading = fa
         documento_visitante: '',
         tipo_documento: 'CC',
         telefono_visitante: '',
-        fecha_visita: new Date().toISOString().split('T')[0],
-        hora_entrada: new Date().toTimeString().split(' ')[0].split('.')[0], // HH:MM:SS
+        fecha_visita: getLocalDateString(new Date()),
+        hora_entrada: getLocalTimeString(new Date()),
         estado: 'activa',
         observaciones: '',
         vehiculo_placa: '',
@@ -62,18 +66,57 @@ function VisitaForm({ open, visita, residentes, onSubmit, onCancel, loading = fa
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  const handleQRScan = (qrData: string) => {
+    setQrError('');
+
+    if (!qrData.trim()) {
+      return;
+    }
+
+    const parsedData = parseCarnetQR(qrData);
+
+    if (!parsedData) {
+      setQrError('No se pudo leer el código QR. Verifique el formato.');
+      return;
+    }
+
+    // Validar RUT
+    if (!validateRUT(parsedData.run)) {
+      setQrError('El RUT escaneado no es válido.');
+      return;
+    }
+
+    // Actualizar campos del formulario
+    setFormData(prev => ({
+      ...prev,
+      documento_visitante: parsedData.documento,
+      tipo_documento: parsedData.tipo_documento,
+    }));
+
+    setQrScannerActive(false);
+    setQrError('');
+  };
+
+  const handleQRInputKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      const input = e.currentTarget;
+      handleQRScan(input.value);
+      input.value = '';
+    }
+  };
+
   const handleSubmit = () => {
     onSubmit(formData);
   };
 
-  const getResidenteLabel = (residente: Residente) => 
+  const getResidenteLabel = (residente: Residente) =>
     `${residente.nombre} ${residente.apellido_paterno}${residente.apellido_materno ? ` ${residente.apellido_materno}` : ''} - ${residente.numero_residencia || residente.direccion_residencia || 'Sin dirección'}`;
 
   return (
-    <Dialog 
-      open={open} 
+    <Dialog
+      open={open}
       onClose={onCancel}
-      maxWidth="md" 
+      maxWidth="md"
       fullWidth
       fullScreen={false}
       disableEscapeKeyDown={loading}
@@ -90,7 +133,7 @@ function VisitaForm({ open, visita, residentes, onSubmit, onCancel, loading = fa
         <PersonIcon />
         {visita ? 'Detalles de Visita' : 'Nueva Visita Programada'}
       </DialogTitle>
-      
+
       <DialogContent dividers data-testid="visita-form">
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pt: 1 }}>
           {/* Selección de Residente */}
@@ -128,6 +171,33 @@ function VisitaForm({ open, visita, residentes, onSubmit, onCancel, loading = fa
               Información del Visitante
             </Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {/* Botón y campo de escaneo QR */}
+              <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Button
+                  variant={qrScannerActive ? 'contained' : 'outlined'}
+                  startIcon={<QrCodeScannerIcon />}
+                  onClick={() => setQrScannerActive(!qrScannerActive)}
+                  disabled={loading}
+                  color={qrScannerActive ? 'primary' : 'inherit'}
+                >
+                  {qrScannerActive ? 'Escaneando...' : 'Escanear Carnet'}
+                </Button>
+                {qrScannerActive && (
+                  <TextField
+                    autoFocus
+                    placeholder="Escanee el código QR del carnet aquí..."
+                    onKeyPress={handleQRInputKeyPress}
+                    disabled={loading}
+                    sx={{ flex: 1, minWidth: 250 }}
+                    helperText="Escanee el carnet y presione Enter"
+                  />
+                )}
+              </Box>
+              {qrError && (
+                <Typography color="error" variant="body2" sx={{ mt: -1 }}>
+                  {qrError}
+                </Typography>
+              )}
               <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                 <TextField
                   label="Nombre Completo"
@@ -161,7 +231,7 @@ function VisitaForm({ open, visita, residentes, onSubmit, onCancel, loading = fa
                   </Select>
                 </FormControl>
               </Box>
-              
+
               <TextField
                 label="Teléfono"
                 value={formData.telefono_visitante}

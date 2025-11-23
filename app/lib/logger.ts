@@ -17,20 +17,16 @@ import pino from 'pino';
 const isProduction = process.env.NODE_ENV === 'production';
 
 // Configuración del logger
+// NOTA: pino-pretty con workers no funciona bien en Next.js/Turbopack
+// Deshabilitamos el transport para evitar errores de MODULE_NOT_FOUND
 const logger = pino({
   // Nivel de log (debug, info, warn, error)
   level: process.env.LOG_LEVEL || (isProduction ? 'info' : 'debug'),
   
-  // En desarrollo, usar formateo bonito
-  transport: !isProduction ? {
-    target: 'pino-pretty',
-    options: {
-      colorize: true,
-      translateTime: 'HH:MM:ss',
-      ignore: 'pid,hostname',
-      singleLine: false,
-    },
-  } : undefined,
+  // NO usar pino-pretty en desarrollo para evitar problemas con workers
+  // Los logs se mostrarán en formato JSON (más simple pero funcional)
+  // En producción, usar formato JSON estándar
+  transport: undefined, // Deshabilitado para evitar errores de thread-stream
   
   // Configuración base
   base: {

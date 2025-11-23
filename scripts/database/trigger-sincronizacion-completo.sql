@@ -6,12 +6,42 @@
 -- Este script crea un trigger que sincroniza AUTOMÁTICAMENTE
 -- cada registro de entradasalida hacia visitas
 
--- PASO 1: Crear función de sincronización simple
+-- PASO 1: Crear función de sincronización simple con detección de residentes
 CREATE OR REPLACE FUNCTION sync_entradasalida_to_visitas_simple()
 RETURNS TRIGGER AS $$
+DECLARE
+    residente_record RECORD;
+    nombre_completo TEXT;
+    residente_id_val INTEGER;
+    telefono_val VARCHAR(20);
 BEGIN
     -- Solo procesar si el RUT no es nulo
     IF NEW.rut IS NOT NULL AND NEW.rut != '' AND LENGTH(TRIM(NEW.rut)) > 0 THEN
+        -- 🚀 NUEVO: Buscar si el RUT pertenece a un residente
+        SELECT id, nombre, apellido_paterno, apellido_materno, telefono
+        INTO residente_record
+        FROM residentes
+        WHERE documento = TRIM(NEW.rut)
+        AND estado = 'activo'
+        LIMIT 1;
+        
+        -- Si es un residente, usar su información
+        IF residente_record IS NOT NULL THEN
+            -- Construir nombre completo del residente
+            nombre_completo := residente_record.nombre || ' ' || residente_record.apellido_paterno;
+            IF residente_record.apellido_materno IS NOT NULL AND residente_record.apellido_materno != '' THEN
+                nombre_completo := nombre_completo || ' ' || residente_record.apellido_materno;
+            END IF;
+            
+            residente_id_val := residente_record.id;
+            telefono_val := COALESCE(residente_record.telefono, '');
+        ELSE
+            -- Si no es residente, usar valores por defecto
+            nombre_completo := 'Visitante';
+            residente_id_val := 1; -- ID temporal para visitantes
+            telefono_val := '';
+        END IF;
+        
         -- Insertar visita para CADA registro de entradasalida
         INSERT INTO visitas (
             residente_id, 
@@ -28,11 +58,11 @@ BEGIN
             updated_at
         )
         VALUES (
-            1, 
-            'Visitante', 
+            residente_id_val, 
+            nombre_completo, 
             NEW.rut, 
             'RUN',
-            '', 
+            telefono_val, 
             NEW.fecha::DATE,
             -- ✅ CORREGIDO: Reconoce tanto 'I' como 'ENTRADA'
             CASE WHEN NEW.i_o = 'I' OR NEW.i_o = 'ENTRADA' THEN NEW.fecha::TIME ELSE NULL END,
@@ -43,7 +73,12 @@ BEGIN
                 WHEN NEW.i_o = 'O' OR NEW.i_o = 'SALIDA' THEN 'completada'
                 ELSE 'activa'
             END,
-            'Sincronizado automáticamente desde entradasalida - ID: ' || NEW.id || ' - Tipo: ' || NEW.i_o || ' - Fecha original: ' || NEW.fecha,
+            CASE 
+                WHEN residente_record IS NOT NULL THEN 
+                    'Residente - Sincronizado automáticamente desde entradasalida - ID: ' || NEW.id || ' - Tipo: ' || NEW.i_o || ' - Fecha original: ' || NEW.fecha
+                ELSE 
+                    'Sincronizado automáticamente desde entradasalida - ID: ' || NEW.id || ' - Tipo: ' || NEW.i_o || ' - Fecha original: ' || NEW.fecha
+            END,
             NOW(), 
             NOW()
         );

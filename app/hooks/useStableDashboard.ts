@@ -54,15 +54,38 @@ export function useStableDashboard(token: string | null) {
 
       const response = await dashboardService.getStats(token);
       
+      console.log('🔍 useStableDashboard: Response recibida:', {
+        success: response.success,
+        hasData: !!response.data,
+        data: response.data,
+        error: response.error
+      });
+      
       if (response.success && response.data) {
         // Actualizar estado de forma estable
         setStats(prevStats => {
-          // Solo actualizar si realmente hay cambios significativos
-          const hasChanged = JSON.stringify(prevStats) !== JSON.stringify(response.data);
+          // Comparar valores individuales en lugar de JSON completo
+          // Esto evita problemas cuando ambos tienen 0 pero son valores válidos
+          const hasChanged = 
+            prevStats.totalUsuarios !== response.data.totalUsuarios ||
+            prevStats.totalResidentes !== response.data.totalResidentes ||
+            prevStats.visitasHoy !== response.data.visitasHoy ||
+            prevStats.visitasActivas !== response.data.visitasActivas ||
+            prevStats.visitasExternasHoy !== response.data.visitasExternasHoy ||
+            prevStats.visitasExternasActivas !== response.data.visitasExternasActivas;
+          
+          console.log('🔍 useStableDashboard: Comparación de cambios:', {
+            hasChanged,
+            prevStats,
+            newStats: response.data
+          });
+          
           if (hasChanged) {
             lastUpdateTime.current = now;
+            console.log('✅ useStableDashboard: Actualizando stats con nuevos valores');
             return response.data;
           }
+          console.log('⚠️ useStableDashboard: No hay cambios, manteniendo stats anteriores');
           return prevStats;
         });
         
@@ -76,6 +99,11 @@ export function useStableDashboard(token: string | null) {
           updateTimeoutRef.current = setTimeout(() => setUpdateStatus('idle'), 1000);
         }
       } else {
+        console.error('❌ useStableDashboard: Error en response:', {
+          success: response.success,
+          error: response.error,
+          hasData: !!response.data
+        });
         if (!isAutoUpdate && isInitialLoad.current) {
           setUpdateStatus('error');
           if (updateTimeoutRef.current) {

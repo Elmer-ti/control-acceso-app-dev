@@ -1,5 +1,5 @@
 'use client';
-import { Search as SearchIcon, Book as BookIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Add as AddIcon, Edit as EditIcon, ExitToApp as ExitToAppIcon, Visibility as VisibilityIcon, FirstPage as FirstPageIcon, LastPage as LastPageIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from '@mui/icons-material';
+import { Search as SearchIcon, Book as BookIcon, CheckCircle as CheckCircleIcon, Login as LoginIcon, Add as AddIcon, Edit as EditIcon, ExitToApp as ExitToAppIcon, Visibility as VisibilityIcon, FirstPage as FirstPageIcon, LastPage as LastPageIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, QrCodeScanner as QrCodeScannerIcon } from '@mui/icons-material';
 import { Box, Button, Card, Chip, IconButton, InputAdornment, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, FormControl, InputLabel, Select, MenuItem, Checkbox, FormControlLabel, Alert, AlertTitle, Pagination, Avatar } from '@mui/material';
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 
@@ -8,14 +8,16 @@ import { useToast } from '@/app/components/common/Toast';
 import { useDebounce } from '@/app/lib/hooks/useDebounce';
 import { visitasService, Visita } from '@/app/services/visitas.service';
 import { dashboardService } from '@/app/services/dashboard.service';
+import { getLocalDateString, getLocalTimeString } from '@/app/utils/date.utils';
 import TableSkeleton from '@/app/components/common/TableSkeleton';
 import ObservacionesModal from '@/app/components/common/ObservacionesModal';
 import { useSincronizacionVisitas, useSincronizacionEntradasalida } from '@/app/hooks/useSincronizacionVisitas';
+import { parseCarnetQR, validateRUT as validateChileanRUT } from '@/app/utils/qr-scanner.utils';
 
 // Función helper para formatear hora de manera consistente
 const formatHora = (hora: string | null | undefined): string => {
   if (!hora) return 'No registrada';
-  
+
   try {
     // Si es un string
     if (typeof hora === 'string') {
@@ -23,13 +25,26 @@ const formatHora = (hora: string | null | undefined): string => {
       if (hora.includes('T') || hora.includes('Z') || hora.length > 8) {
         const date = new Date(hora);
         if (!isNaN(date.getTime())) {
-          return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+          // Mostrar con segundos: HH:MM:SS
+          return date.toLocaleTimeString('es-ES', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+          });
         }
       }
       // Si es formato HH:MM:SS o HH:MM
       if (hora.includes(':')) {
         const parts = hora.split(':');
-        return `${parts[0]}:${parts[1]}`; // Retorna HH:MM
+        // Si tiene 3 partes (HH:MM:SS), retornar completo
+        if (parts.length >= 3) {
+          return `${parts[0]}:${parts[1]}:${parts[2]}`;
+        }
+        // Si solo tiene 2 partes (HH:MM), agregar :00
+        if (parts.length === 2) {
+          return `${parts[0]}:${parts[1]}:00`;
+        }
+        return hora;
       }
     }
     return hora;
@@ -58,11 +73,13 @@ function VisitasPage() {
   const [residentes, setResidentes] = useState<any[]>([]);
   const [rutsResidentes, setRutsResidentes] = useState<string[]>([]);
   const [rutError, setRutError] = useState<string>('');
-  
+  const [qrScannerActive, setQrScannerActive] = useState(false);
+  const [qrError, setQrError] = useState<string>('');
+
   // Estados de paginación
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(5);
-  
+
   // Form data
   const [formData, setFormData] = useState({
     nombre_visitante: '',
@@ -90,7 +107,7 @@ function VisitasPage() {
     if (!isAutoUpdate) {
       setLoading(true);
     }
-    
+
     try {
       // Cargar todos los datos sin paginación del servidor
       const response = await visitasService.getAll(token, 1, 1000, searchTerm);
@@ -99,7 +116,7 @@ function VisitasPage() {
         // El response.data puede ser un array o un objeto con paginación
         let data: Visita[] = [];
         let totalCount = 0;
-        
+
         if (Array.isArray(response.data)) {
           // Si es un array directo (formato antiguo)
           data = response.data;
@@ -113,7 +130,7 @@ function VisitasPage() {
           data = [];
           totalCount = 0;
         }
-        
+
         // 🔍 DEBUG: Ver formato de hora_entrada con más detalle
         if (data.length > 0) {
           console.group('🕐 DEBUG: Formato de datos de visitas');
@@ -133,13 +150,13 @@ function VisitasPage() {
           });
           console.groupEnd();
         }
-        
+
         setVisitas(data);
-        
+
         // Guardar el total real para la paginación (usar el conteo del servidor, no el length)
         setTotalVisitasReal(totalCount);
         console.log(`📊 Total visitas en BD: ${totalCount}, Visitas cargadas: ${data.length}`);
-        
+
         // Actualizar allVisitas si no hay búsqueda activa (se cargan todas)
         if (!searchTerm) {
           setAllVisitas(data);
@@ -172,10 +189,10 @@ function VisitasPage() {
           'Content-Type': 'application/json',
         },
       });
-      
+
       if (response.ok) {
         const result = await response.json();
-        
+
         if (result.success && result.data && result.data.data) {
           setResidentes(result.data.data);
           // Extraer RUTs de residentes para validación
@@ -206,6 +223,47 @@ function VisitasPage() {
     }
   };
 
+  // Función para manejar el escaneo de QR del carnet
+  const handleQRScan = (qrData: string) => {
+    setQrError('');
+
+    // Validar que qrData existe y no está vacío
+    if (!qrData || typeof qrData !== 'string' || !qrData.trim()) {
+      return;
+    }
+
+    console.log('QR escaneado:', qrData);
+    const parsedData = parseCarnetQR(qrData);
+    console.log('Datos parseados:', parsedData);
+
+    if (!parsedData) {
+      setQrError('No se pudo leer el código QR. Verifique el formato.');
+      return;
+    }
+
+    // Validar RUT chileno
+    if (!validateChileanRUT(parsedData.run)) {
+      setQrError('El RUT escaneado no es válido.');
+      return;
+    }
+
+    // Actualizar campos del formulario
+    setFormData(prev => ({
+      ...prev,
+      documento_visitante: parsedData.documento,
+      tipo_documento: parsedData.tipo_documento,
+    }));
+
+    // Validar si es residente
+    validateRut(parsedData.documento);
+
+    setQrScannerActive(false);
+    setQrError('');
+  };
+
+
+
+
   // 🚀 OPTIMIZACIÓN: Carga automática al montar el componente
   useEffect(() => {
     if (token) {
@@ -220,7 +278,7 @@ function VisitasPage() {
       // Evitar duplicados
       const exists = prevVisitas.some(v => v.id === visita.id);
       if (exists) return prevVisitas;
-      
+
       // Agregar al inicio de la lista
       return [visita, ...prevVisitas];
     });
@@ -228,7 +286,7 @@ function VisitasPage() {
   }, [showToast]);
 
   const handleVisitaUpdate = useCallback((visita: Visita) => {
-    setVisitas(prevVisitas => 
+    setVisitas(prevVisitas =>
       prevVisitas.map(v => v.id === visita.id ? visita : v)
     );
     showToast('Visita actualizada automáticamente', 'info');
@@ -270,7 +328,7 @@ function VisitasPage() {
   // 🔧 Polling moderado como FALLBACK (si Realtime falla)
   useEffect(() => {
     if (!token) return;
-    
+
     // Polling cada 30 segundos como fallback confiable
     const interval = setInterval(() => {
       loadVisitas(search, true); // Actualización silenciosa
@@ -389,111 +447,214 @@ function VisitasPage() {
       hora_salida: visita.hora_salida || '',
       residente_id: visita.residente_id || 1, // Agregar residente_id faltante
     });
-    
+
     setShowForm(true);
   };
 
-  const handleSubmit = async () => {
-    if (!token) return;
+  const handleSubmit = async (e?: React.MouseEvent<HTMLButtonElement>) => {
+    // Prevenir comportamiento por defecto si es un evento
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
 
-    // Validaciones
-    if (!formData.nombre_visitante || !formData.documento_visitante) {
-      showToast('Por favor completa todos los campos obligatorios', 'error');
+    console.log('🔄 [handleSubmit] Iniciando actualización de visita...');
+    console.log('   Token disponible:', !!token);
+    console.log('   Visita seleccionada:', selectedVisita);
+    console.log('   FormData:', formData);
+
+    if (!token) {
+      console.error('❌ [handleSubmit] No hay token disponible');
+      showToast('Error: No estás autenticado', 'error');
+      return;
+    }
+
+    if (selectedVisita?.id) {
+      // Validar que hay una visita seleccionada para editar
+      if (!selectedVisita.id) {
+        console.error('❌ [handleSubmit] No hay visita seleccionada para editar');
+        showToast('Error: No se ha seleccionado una visita para actualizar', 'error');
+        return;
+      }
+    }
+
+    // Validaciones: solo campos realmente requeridos en la BD
+    console.log('🔍 [handleSubmit] Validando campos...');
+    const camposFaltantes: string[] = [];
+    if (!formData.nombre_visitante || formData.nombre_visitante.trim() === '') camposFaltantes.push('Nombre');
+    if (!formData.documento_visitante || formData.documento_visitante.trim() === '') camposFaltantes.push('Documento de Identidad');
+    if (!formData.residente_id || formData.residente_id === 0) camposFaltantes.push('Residente');
+
+    console.log('   Campos faltantes:', camposFaltantes);
+    if (camposFaltantes.length > 0) {
+      console.error('❌ [handleSubmit] Campos obligatorios faltantes:', camposFaltantes);
+      showToast(`Por favor completa los siguientes campos obligatorios: ${camposFaltantes.join(', ')}`, 'error');
       return;
     }
 
     // Validación de campos de vehículo si está marcado el checkbox
+    console.log('🔍 [handleSubmit] Validando campos de vehículo...');
     if (formData.ingreso_vehiculo) {
       const camposFaltantes = [];
       if (!formData.vehiculo_placa) camposFaltantes.push('placa del vehículo');
       if (!formData.vehiculo_modelo) camposFaltantes.push('modelo del vehículo');
       if (!formData.vehiculo_color) camposFaltantes.push('color del vehículo');
-      
+
       if (camposFaltantes.length > 0) {
+        console.error('❌ [handleSubmit] Campos de vehículo faltantes:', camposFaltantes);
         showToast(`Por favor completa los campos de vehículo: ${camposFaltantes.join(', ')}`, 'error');
         return;
       }
     }
 
-    // Validación de RUT de residente
-    if (rutsResidentes.includes(formData.documento_visitante)) {
-      showToast('Este RUT pertenece a un residente registrado. Los residentes no pueden registrarse como visitas.', 'error');
-      return;
+    // Validación de RUT de residente - Solo para nuevas visitas, no para ediciones
+    // (Las visitas sincronizadas desde entradasalida pueden tener RUTs de residentes)
+    if (!selectedVisita?.id) {
+      console.log('🔍 [handleSubmit] Validando RUT de residente (solo para nuevas visitas)...');
+      console.log('   RUTs de residentes:', rutsResidentes);
+      console.log('   Documento visitante:', formData.documento_visitante);
+      if (rutsResidentes.includes(formData.documento_visitante)) {
+        console.error('❌ [handleSubmit] El RUT pertenece a un residente');
+        showToast('Este RUT pertenece a un residente registrado. Los residentes no pueden registrarse como visitas.', 'error');
+        return;
+      }
+    } else {
+      console.log('✅ [handleSubmit] Editando visita existente - Validación de RUT omitida');
     }
 
+    console.log('✅ [handleSubmit] Todas las validaciones pasadas, iniciando actualización...');
     try {
-      // Mapear los datos del formulario a la estructura de Visita con lógica de reset
-      const visitaData: any = {
-        residente_id: formData.residente_id,
-        nombre_visitante: formData.nombre_visitante,
-        apellido_paterno: formData.apellido_paterno,
-        apellido_materno: formData.apellido_materno,
-        documento_visitante: formData.documento_visitante,
-        tipo_documento: formData.tipo_documento,
+      console.log('💾 [handleSubmit] Preparando datos para enviar...');
+
+      // Preparar datos para enviar: limpiar campos vacíos y asegurar formato correcto
+      const datosParaEnviar: any = {
+        residente_id: Number(formData.residente_id),
+        nombre_visitante: formData.nombre_visitante.trim(),
+        documento_visitante: formData.documento_visitante.trim(),
+        tipo_documento: formData.tipo_documento || 'RUN',
         estado: formData.estado as "activa" | "completada",
-        observaciones: formData.observaciones,
-        departamento_visita: formData.departamento_visita,
-        ingreso_vehiculo: formData.ingreso_vehiculo,
-        vehiculo_placa: formData.vehiculo_placa,
-        vehiculo_modelo: formData.vehiculo_modelo,
-        vehiculo_color: formData.vehiculo_color,
-        fecha_visita: new Date().toISOString().split('T')[0], // Fecha actual en zona horaria local
-        // Manejar fechas según el tipo de operación
-        ...(selectedVisita?.id ? {
-          // EDICIÓN: Manejar fechas según el estado
-          ...(formData.estado === 'activa' && selectedVisita.estado === 'completada' ? {
-            // Si cambia de completada a activa, resetear hora de salida
-            hora_salida: null
-          } : {
-            // Mantener hora de salida existente o usar la del formulario
-            hora_salida: formData.hora_salida || null
-          }),
-          // Mantener hora de entrada existente
-          hora_entrada: formData.hora_entrada || null
-        } : {
-          // NUEVA VISITA: usar hora actual si se marca como activa
-          ...(formData.estado === 'activa' ? {
-            hora_entrada: new Date().toTimeString().split(' ')[0].split('.')[0] // HH:MM:SS
-          } : {})
-        })
+        ingreso_vehiculo: Boolean(formData.ingreso_vehiculo),
       };
 
-      const isResettingHoraSalida = selectedVisita?.id && 
-        formData.estado === 'activa' && 
+      // Convertir strings vacíos a null para campos opcionales
+      const camposOpcionales = [
+        'apellido_paterno', 'apellido_materno', 'departamento_visita', 'observaciones',
+        'vehiculo_placa', 'vehiculo_modelo', 'vehiculo_color', 'hora_entrada', 'hora_salida'
+      ];
+
+      for (const campo of camposOpcionales) {
+        if (formData[campo as keyof typeof formData] === '') {
+          datosParaEnviar[campo] = null;
+        } else if (formData[campo as keyof typeof formData]) {
+          const valor = formData[campo as keyof typeof formData];
+          datosParaEnviar[campo] = typeof valor === 'string' ? valor.trim() : valor;
+        }
+      }
+
+      // Manejar campos de vehículo específicamente
+      if (!formData.ingreso_vehiculo) {
+        datosParaEnviar.vehiculo_placa = null;
+        datosParaEnviar.vehiculo_modelo = null;
+        datosParaEnviar.vehiculo_color = null;
+      }
+
+      // Manejar fechas según el tipo de operación
+      if (selectedVisita?.id) {
+        // EDICIÓN: Mantener fecha_visita original
+        datosParaEnviar.fecha_visita = selectedVisita.fecha_visita || getLocalDateString(new Date());
+
+        // Manejar horas según el estado
+        if (formData.estado === 'activa' && selectedVisita.estado === 'completada') {
+          // Si cambia de completada a activa, resetear hora de salida
+          datosParaEnviar.hora_salida = null;
+        } else {
+          // Mantener hora de salida existente o usar la del formulario
+          if (formData.hora_salida?.trim()) {
+            datosParaEnviar.hora_salida = formData.hora_salida.trim();
+          } else if (selectedVisita.hora_salida) {
+            datosParaEnviar.hora_salida = selectedVisita.hora_salida;
+          } else {
+            datosParaEnviar.hora_salida = null;
+          }
+        }
+
+        // Mantener hora de entrada existente o usar la del formulario
+        if (formData.hora_entrada?.trim()) {
+          datosParaEnviar.hora_entrada = formData.hora_entrada.trim();
+        } else if (selectedVisita.hora_entrada) {
+          datosParaEnviar.hora_entrada = selectedVisita.hora_entrada;
+        } else {
+          datosParaEnviar.hora_entrada = null;
+        }
+      } else {
+        // NUEVA VISITA: usar fecha y hora actual
+        datosParaEnviar.fecha_visita = getLocalDateString(new Date());
+        if (formData.estado === 'activa') {
+          datosParaEnviar.hora_entrada = getLocalTimeString(new Date());
+        }
+      }
+
+      const isResettingHoraSalida = selectedVisita?.id &&
+        formData.estado === 'activa' &&
         selectedVisita.estado === 'completada';
+
+      console.log('📤 [handleSubmit] Datos procesados para enviar:', JSON.stringify(datosParaEnviar, null, 2));
+      console.log('   Es edición:', !!selectedVisita?.id);
+      console.log('   ID de visita:', selectedVisita?.id);
+
+      setLoading(true); // Mostrar loading durante la operación
 
       let response;
       if (selectedVisita?.id) {
-        response = await visitasService.update(selectedVisita.id, visitaData, token);
+        response = await visitasService.update(selectedVisita.id, datosParaEnviar, token);
       } else {
-        response = await visitasService.create(visitaData, token);
+        response = await visitasService.create(datosParaEnviar, token);
       }
 
+      console.log('📥 [handleSubmit] Respuesta del servidor:', response);
+      console.log('   Success:', response.success);
+      console.log('   Error:', response.error);
+      console.log('   Message:', response.message);
+      console.log('   Data:', response.data);
+
       if (response.success) {
+        console.log('✅ [handleSubmit] Actualización exitosa');
         // Si se reseteó la hora de salida, actualizar el estado local inmediatamente
         if (isResettingHoraSalida && response.data) {
-          setVisitas(prevVisitas => 
-            prevVisitas.map(visita => 
-              visita.id === selectedVisita?.id 
+          setVisitas(prevVisitas =>
+            prevVisitas.map(visita =>
+              visita.id === selectedVisita?.id
                 ? { ...visita, hora_salida: null, estado: 'activa' }
                 : visita
             )
           );
         }
-        
+
         setShowForm(false);
         setSelectedVisita(null);
         setShowResetAlert(false);
-        loadVisitas(debouncedSearch); // Usar el término de búsqueda actual
+        await loadVisitas(debouncedSearch || ''); // Recargar la lista desde el servidor
         showToast(selectedVisita ? 'Visita actualizada exitosamente' : 'Visita creada exitosamente', 'success');
-        
+
         // Invalidar caché del dashboard
         dashboardService.invalidateStatsCache();
       } else {
-        showToast('Error: ' + response.error, 'error');
+        const errorMsg = response.error || response.message || 'Error desconocido al actualizar';
+        console.error('❌ [handleSubmit] Error en la respuesta:', errorMsg);
+        console.error('   Respuesta completa:', response);
+        showToast('Error: ' + errorMsg, 'error');
       }
-    } catch (error) {
-      showToast('Error al guardar la visita', 'error');
+    } catch (error: any) {
+      console.error('❌ [handleSubmit] Error al actualizar visita:', error);
+      console.error('   Tipo:', typeof error);
+      console.error('   Mensaje:', error?.message);
+      console.error('   Stack:', error?.stack);
+      console.error('   Error completo:', JSON.stringify(error, null, 2));
+      const errorMsg = error?.error || error?.message || 'Error al actualizar la visita';
+      showToast(errorMsg, 'error');
+    } finally {
+      setLoading(false);
+      console.log('🏁 [handleSubmit] Finalizando actualización');
     }
   };
 
@@ -521,7 +682,7 @@ function VisitasPage() {
         setVisitaToExit(null);
         loadVisitas(debouncedSearch); // Usar el término de búsqueda actual
         showToast('Salida registrada exitosamente', 'success');
-        
+
         // Invalidar caché del dashboard
         dashboardService.invalidateStatsCache();
       } else {
@@ -538,17 +699,17 @@ function VisitasPage() {
     const activas = allVisitas.filter(v => v.estado === 'activa').length;
     const completadas = allVisitas.filter(v => v.estado === 'completada').length;
     const manuales = allVisitas.filter(v => !v.observaciones?.includes('entradasalida')).length;
-    
+
     // Verificar coherencia: total debe ser igual a la suma de estados
     const sumaEstados = activas + completadas;
     const esCoherente = total === sumaEstados;
     const otrasEstados = total - sumaEstados; // Visitas con estados diferentes
-    
+
     // Detectar visitas con estados desconocidos
     const estadosUnicos = [...new Set(allVisitas.map(v => v.estado))];
     const estadosConocidos = ['activa', 'completada'];
     const estadosDesconocidos = estadosUnicos.filter(e => !estadosConocidos.includes(e));
-    
+
     return {
       total,
       activas,
@@ -564,19 +725,19 @@ function VisitasPage() {
   return (
     <Box sx={{ px: { xs: 0, sm: 1 }, py: { xs: 0.5, sm: 1 } }}>
 
-          {/* Stats Cards */}
-      <Box sx={{ 
-        display: 'grid', 
-        gridTemplateColumns: { 
-          xs: '1fr', 
-          sm: 'repeat(2, 1fr)', 
-          md: 'repeat(3, 1fr)' 
-        }, 
-        gap: { xs: 1, sm: 1.5, md: 2 }, 
+      {/* Stats Cards */}
+      <Box sx={{
+        display: 'grid',
+        gridTemplateColumns: {
+          xs: '1fr',
+          sm: 'repeat(2, 1fr)',
+          md: 'repeat(3, 1fr)'
+        },
+        gap: { xs: 1, sm: 1.5, md: 2 },
         mb: { xs: 1.5, sm: 2 },
         px: { xs: 0.5, sm: 0 },
       }}>
-        <Card sx={{ 
+        <Card sx={{
           p: { xs: 2, sm: 2.5 },
           borderRadius: { xs: 1.5, sm: 2 },
           boxShadow: 2,
@@ -585,36 +746,36 @@ function VisitasPage() {
             boxShadow: 4,
           },
         }}>
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
+          <Box sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
             alignItems: 'center',
             gap: 2
           }}>
             <Box sx={{ flex: 1 }}>
-              <Typography 
-                variant="body2" 
-                color="text.secondary" 
-                sx={{ 
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{
                   mb: 1,
                   fontSize: { xs: '0.75rem', sm: '0.875rem' }
                 }}
               >
                 Total de Visitas
               </Typography>
-              <Typography 
-                variant="h4" 
-                sx={{ 
-                fontWeight: 'bold',
-                fontSize: { xs: '1.5rem', sm: '2rem' }
-              }}
+              <Typography
+                variant="h4"
+                sx={{
+                  fontWeight: 'bold',
+                  fontSize: { xs: '1.5rem', sm: '2rem' }
+                }}
               >
                 {stats.total}
               </Typography>
-              <Typography 
-                variant="caption" 
+              <Typography
+                variant="caption"
                 color="text.secondary"
-                sx={{ 
+                sx={{
                   fontSize: { xs: '0.65rem', sm: '0.75rem' },
                   display: 'block',
                   mt: 0.5
@@ -623,13 +784,13 @@ function VisitasPage() {
                 Activas: {stats.activas} • Completadas: {stats.completadas}
               </Typography>
             </Box>
-            <Box sx={{ 
-              width: 48, 
-              height: 48, 
-              borderRadius: 2, 
-              bgcolor: 'rgba(25, 118, 210, 0.1)', 
-              display: 'flex', 
-              alignItems: 'center', 
+            <Box sx={{
+              width: 48,
+              height: 48,
+              borderRadius: 2,
+              bgcolor: 'rgba(25, 118, 210, 0.1)',
+              display: 'flex',
+              alignItems: 'center',
               justifyContent: 'center'
             }}>
               <BookIcon sx={{ fontSize: 24, color: 'primary.main' }} />
@@ -637,7 +798,7 @@ function VisitasPage() {
           </Box>
         </Card>
 
-        <Card sx={{ 
+        <Card sx={{
           p: { xs: 2, sm: 2.5 },
           borderRadius: { xs: 1.5, sm: 2 },
           boxShadow: 2,
@@ -646,28 +807,28 @@ function VisitasPage() {
             boxShadow: 4,
           },
         }}>
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
+          <Box sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
             alignItems: 'center',
             gap: 2
           }}>
             <Box sx={{ flex: 1 }}>
-              <Typography 
-                variant="body2" 
-                color="text.secondary" 
-                sx={{ 
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{
                   mb: 1,
                   fontSize: { xs: '0.75rem', sm: '0.875rem' }
                 }}
               >
                 Visitas Activas
               </Typography>
-              <Typography 
-                variant="h4" 
-                sx={{ 
-                  fontWeight: 'bold', 
-                  mb: 0.5, 
+              <Typography
+                variant="h4"
+                sx={{
+                  fontWeight: 'bold',
+                  mb: 0.5,
                   color: 'success.main',
                   fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
                 }}
@@ -675,10 +836,10 @@ function VisitasPage() {
                 {stats.activas}
               </Typography>
               {stats.total > 0 && (
-                <Typography 
-                  variant="caption" 
+                <Typography
+                  variant="caption"
                   color="text.secondary"
-                  sx={{ 
+                  sx={{
                     fontSize: { xs: '0.65rem', sm: '0.75rem' },
                     display: 'block'
                   }}
@@ -687,21 +848,21 @@ function VisitasPage() {
                 </Typography>
               )}
             </Box>
-            <Box sx={{ 
-              width: 48, 
-              height: 48, 
-              borderRadius: 2, 
-              bgcolor: 'rgba(76, 175, 80, 0.1)', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center' 
+            <Box sx={{
+              width: 48,
+              height: 48,
+              borderRadius: 2,
+              bgcolor: 'rgba(76, 175, 80, 0.1)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}>
               <CheckCircleIcon sx={{ fontSize: 24, color: 'success.main' }} />
             </Box>
           </Box>
         </Card>
 
-        <Card sx={{ 
+        <Card sx={{
           p: { xs: 2, sm: 2.5 },
           borderRadius: { xs: 1.5, sm: 2 },
           boxShadow: 2,
@@ -710,28 +871,28 @@ function VisitasPage() {
             boxShadow: 4,
           },
         }}>
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
+          <Box sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
             alignItems: 'center',
             gap: 2
           }}>
             <Box sx={{ flex: 1 }}>
-              <Typography 
-                variant="body2" 
-                color="text.secondary" 
-                sx={{ 
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{
                   mb: 1,
                   fontSize: { xs: '0.75rem', sm: '0.875rem' }
                 }}
               >
                 Visitas Completadas
               </Typography>
-              <Typography 
-                variant="h4" 
-                sx={{ 
-                  fontWeight: 'bold', 
-                  mb: 0.5, 
+              <Typography
+                variant="h4"
+                sx={{
+                  fontWeight: 'bold',
+                  mb: 0.5,
                   color: 'warning.main',
                   fontSize: { xs: '1.5rem', sm: '2rem', lg: '2.125rem' }
                 }}
@@ -739,10 +900,10 @@ function VisitasPage() {
                 {stats.completadas}
               </Typography>
               {stats.total > 0 && (
-                <Typography 
-                  variant="caption" 
+                <Typography
+                  variant="caption"
                   color="text.secondary"
-                  sx={{ 
+                  sx={{
                     fontSize: { xs: '0.65rem', sm: '0.75rem' },
                     display: 'block'
                   }}
@@ -751,14 +912,14 @@ function VisitasPage() {
                 </Typography>
               )}
             </Box>
-            <Box sx={{ 
-              width: 48, 
-              height: 48, 
-              borderRadius: 2, 
-              bgcolor: 'rgba(255, 152, 0, 0.1)', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center' 
+            <Box sx={{
+              width: 48,
+              height: 48,
+              borderRadius: 2,
+              bgcolor: 'rgba(255, 152, 0, 0.1)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}>
               <LoginIcon sx={{ fontSize: 24, color: 'warning.main' }} />
             </Box>
@@ -769,10 +930,10 @@ function VisitasPage() {
 
       {/* Alerta de coherencia de datos */}
       {!stats.esCoherente && (
-        <Alert 
-          severity="warning" 
-          sx={{ 
-            mb: 2, 
+        <Alert
+          severity="warning"
+          sx={{
+            mb: 2,
             mx: { xs: 0.5, sm: 0 },
             '& .MuiAlert-icon': {
               fontSize: { xs: '1rem', sm: '1.25rem' }
@@ -798,10 +959,10 @@ function VisitasPage() {
 
       {/* Search and Actions */}
       <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: { xs: 1.5, sm: 2 } }}>
-        <Box sx={{ 
-          display: 'flex', 
-          gap: { xs: 1, sm: 2 }, 
-          flexWrap: 'wrap', 
+        <Box sx={{
+          display: 'flex',
+          gap: { xs: 1, sm: 2 },
+          flexWrap: 'wrap',
           alignItems: 'center',
           flexDirection: { xs: 'column', sm: 'row' }
         }}>
@@ -811,8 +972,8 @@ function VisitasPage() {
             size="small"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            sx={{ 
-              flexGrow: 1, 
+            sx={{
+              flexGrow: 1,
               minWidth: { xs: '100%', sm: 300 },
               width: { xs: '100%', sm: 'auto' }
             }}
@@ -828,7 +989,7 @@ function VisitasPage() {
             variant="contained"
             startIcon={<AddIcon />}
             onClick={handleCreate}
-            sx={{ 
+            sx={{
               whiteSpace: 'nowrap',
               width: { xs: '100%', sm: 'auto' },
               minWidth: { xs: '100%', sm: 'auto' }
@@ -843,315 +1004,315 @@ function VisitasPage() {
       {loading ? (
         <TableSkeleton rows={8} columns={8} showHeader={true} />
       ) : (
-      <TableContainer 
-        component={Paper}
-        data-testid="visitas-table"
-        sx={{ 
-          overflowX: 'auto',
-          // 📱 OPTIMIZACIONES MOBILE
-          touchAction: 'pan-x', // Permitir scroll horizontal en mobile
-          WebkitOverflowScrolling: 'touch', // Scroll suave en iOS
-          '& .MuiTable-root': {
-            minWidth: { xs: 800, sm: 'auto' }
-          },
-          // Mejorar scroll en mobile
-          '&::-webkit-scrollbar': {
-            height: { xs: 6, sm: 8 },
-          },
-          '&::-webkit-scrollbar-track': {
-            backgroundColor: 'rgba(0,0,0,0.1)',
-            borderRadius: 3,
-          },
-          '&::-webkit-scrollbar-thumb': {
-            backgroundColor: 'rgba(0,0,0,0.3)',
-            borderRadius: 3,
-            '&:hover': {
-              backgroundColor: 'rgba(0,0,0,0.5)',
+        <TableContainer
+          component={Paper}
+          data-testid="visitas-table"
+          sx={{
+            overflowX: 'auto',
+            // 📱 OPTIMIZACIONES MOBILE
+            touchAction: 'pan-x', // Permitir scroll horizontal en mobile
+            WebkitOverflowScrolling: 'touch', // Scroll suave en iOS
+            '& .MuiTable-root': {
+              minWidth: { xs: 800, sm: 'auto' }
             },
-          },
-        }}
-      >
-        <Table stickyHeader>
-          <TableHead>
-            <TableRow sx={{ 
-              bgcolor: 'grey.50',
-              '& .MuiTableCell-head': {
+            // Mejorar scroll en mobile
+            '&::-webkit-scrollbar': {
+              height: { xs: 6, sm: 8 },
+            },
+            '&::-webkit-scrollbar-track': {
+              backgroundColor: 'rgba(0,0,0,0.1)',
+              borderRadius: 3,
+            },
+            '&::-webkit-scrollbar-thumb': {
+              backgroundColor: 'rgba(0,0,0,0.3)',
+              borderRadius: 3,
+              '&:hover': {
+                backgroundColor: 'rgba(0,0,0,0.5)',
+              },
+            },
+          }}
+        >
+          <Table stickyHeader>
+            <TableHead>
+              <TableRow sx={{
                 bgcolor: 'grey.50',
-                fontWeight: 'bold',
-                fontSize: { xs: '0.75rem', sm: '0.875rem' },
-                color: 'text.primary',
-                borderBottom: '2px solid',
-                borderBottomColor: 'grey.300',
-                py: { xs: 1, sm: 2 },
-                px: { xs: 1, sm: 2 }
-              }
-            }}>
-              <TableCell>Nombre Completo</TableCell>
-              <TableCell>Tipo y Número de Documento</TableCell>
-              <TableCell>Vehículo</TableCell>
-              <TableCell>Fecha Ingreso</TableCell>
-              <TableCell>Hora Entrada</TableCell>
-              <TableCell>Hora Salida</TableCell>
-              <TableCell>Estado</TableCell>
-              <TableCell>Observaciones</TableCell>
-              <TableCell align="center">Acciones</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {currentVisitas.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={9} align="center" sx={{ py: 8 }}>
-                  <Typography color="text.secondary" sx={{ mb: 1 }}>
-                    No se encontraron visitas
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Intenta ajustar los filtros o crear una nueva visita
-                  </Typography>
-                </TableCell>
+                '& .MuiTableCell-head': {
+                  bgcolor: 'grey.50',
+                  fontWeight: 'bold',
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                  color: 'text.primary',
+                  borderBottom: '2px solid',
+                  borderBottomColor: 'grey.300',
+                  py: { xs: 1, sm: 2 },
+                  px: { xs: 1, sm: 2 }
+                }
+              }}>
+                <TableCell>Nombre Completo</TableCell>
+                <TableCell>Tipo y Número de Documento</TableCell>
+                <TableCell>Vehículo</TableCell>
+                <TableCell>Fecha Ingreso</TableCell>
+                <TableCell>Hora Entrada</TableCell>
+                <TableCell>Hora Salida</TableCell>
+                <TableCell>Estado</TableCell>
+                <TableCell>Observaciones</TableCell>
+                <TableCell align="center">Acciones</TableCell>
               </TableRow>
-            ) : (
-              currentVisitas.map((visita) => (
-                <TableRow 
-                  key={visita.id} 
-                  hover
-                  sx={{
-                    '& .MuiTableCell-root': {
-                      py: 2,
-                      px: 2,
-                      borderBottom: '1px solid',
-                      borderBottomColor: 'grey.200'
-                    }
-                  }}
-                >
-                  <TableCell>
-                    <Box sx={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: 2 
-                    }}>
-                      <Avatar sx={{ 
-                        bgcolor: 'primary.main',
-                        width: 40, 
-                        height: 40 
-                      }}>
-                        {visita.nombre_visitante?.charAt(0) || ''}{visita.apellido_paterno?.charAt(0) || ''}
-                      </Avatar>
-                      <Box sx={{ minWidth: 0, flex: 1 }}>
-                        <Typography 
-                          variant="body2" 
-                          sx={{ 
-                            fontWeight: 'medium',
-                            lineHeight: 1.4
-                          }}
-                        >
-                          {visita.nombre_visitante} {visita.apellido_paterno} {visita.apellido_materno || ''}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                        {visita.tipo_documento || 'RUN'}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {visita.documento_visitante}
-                      </Typography>
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    {visita.vehiculo_placa ? (
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                          {visita.vehiculo_placa}
-                        </Typography>
-                        {visita.vehiculo_modelo && (
-                          <Typography variant="caption" color="text.secondary">
-                            {visita.vehiculo_modelo}
-                          </Typography>
-                        )}
-                        {visita.vehiculo_color && (
-                          <Typography variant="caption" color="text.secondary">
-                            {visita.vehiculo_color}
-                          </Typography>
-                        )}
-                      </Box>
-                    ) : (
-                      <Typography 
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ 
-                          lineHeight: 1.4,
-                          fontStyle: 'italic'
-                        }}
-                      >
-                        Sin vehículo
-                      </Typography>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Typography 
-                      variant="body2"
-                      sx={{ 
-                        lineHeight: 1.4
-                      }}
-                    >
-                      {visita.fecha_visita}
+            </TableHead>
+            <TableBody>
+              {currentVisitas.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={9} align="center" sx={{ py: 8 }}>
+                    <Typography color="text.secondary" sx={{ mb: 1 }}>
+                      No se encontraron visitas
                     </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography 
-                      variant="body2"
-                      sx={{ 
-                        lineHeight: 1.4
-                      }}
-                    >
-                      {formatHora(visita.hora_entrada)}
+                    <Typography variant="caption" color="text.secondary">
+                      Intenta ajustar los filtros o crear una nueva visita
                     </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Typography 
-                      variant="body2"
-                      sx={{ 
-                        lineHeight: 1.4
-                      }}
-                    >
-                      {formatHora(visita.hora_salida)}
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      label={visita.estado}
-                      size="small"
-                      color={
-                        visita.estado === 'activa' ? 'success' :
-                        visita.estado === 'completada' ? 'default' : 'info'
-                      }
-                      sx={{ 
-                        fontSize: { xs: '0.65rem', sm: '0.75rem' },
-                        height: { xs: 20, sm: 24 }
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell align="center" sx={{ px: { xs: 1, sm: 2 }, py: { xs: 1, sm: 2 } }}>
-                    {visita.observaciones ? (
-                      <Tooltip title="Ver observaciones">
-                        <IconButton 
-                          size="small" 
-                          color="primary"
-                          onClick={() => handleVerObservaciones(visita.observaciones)}
-                          sx={{ 
-                            '&:hover': {
-                              backgroundColor: 'primary.light',
-                              color: 'white'
-                            },
-                            minWidth: { xs: 24, sm: 32 },
-                            minHeight: { xs: 24, sm: 32 }
-                          }}
-                        >
-                          <VisibilityIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    ) : (
-                      <Typography 
-                        variant="caption" 
-                        color="text.secondary"
-                        sx={{ fontSize: { xs: '0.65rem', sm: '0.75rem' } }}
-                      >
-                        -
-                      </Typography>
-                    )}
-                  </TableCell>
-                  <TableCell align="center" sx={{ minWidth: 100, maxWidth: 120 }}>
-                    <Box sx={{ 
-                      display: 'flex', 
-                      justifyContent: 'center', 
-                      alignItems: 'center',
-                      gap: 1,
-                      minHeight: 40,
-                      width: '100%'
-                    }}>
-                      <Tooltip title="Editar">
-                        <IconButton 
-                          size="small" 
-                          color="primary" 
-                          onClick={() => handleEdit(visita)}
-                          sx={{ minWidth: 32, minHeight: 32 }}
-                        >
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      
-                      {/* Botón de salida que cambia según el estado */}
-                      {(() => {
-                        const estado = visita.estado?.toLowerCase() || '';
-                        
-                        if (estado === 'activa') {
-                          return (
-                            <Tooltip title="Registrar salida">
-                              <IconButton 
-                                size="small" 
-                                color="success"
-                                onClick={() => handleRegistrarSalida(visita)}
-                                sx={{ minWidth: 32, minHeight: 32 }}
-                              >
-                                <ExitToAppIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          );
-                        } else if (estado === 'completada') {
-                          return (
-                            <Tooltip title="Completada">
-                              <span>
-                                <IconButton 
-                                  size="small" 
-                                  color="default"
-                                  disabled
-                                  sx={{ minWidth: 32, minHeight: 32 }}
-                                >
-                                  <CheckCircleIcon fontSize="small" />
-                                </IconButton>
-                              </span>
-                            </Tooltip>
-                          );
-                        } else {
-                          return (
-                            <Tooltip title="Activa">
-                              <span>
-                                <IconButton 
-                                  size="small" 
-                                  color="info"
-                                  disabled
-                                  sx={{ 
-                                    minWidth: { xs: 24, sm: 32 }, 
-                                    minHeight: { xs: 24, sm: 32 },
-                                    '& .MuiSvgIcon-root': {
-                                      fontSize: { xs: '0.875rem', sm: '1rem' }
-                                    }
-                                  }}
-                                >
-                                  <BookIcon fontSize="small" />
-                                </IconButton>
-                              </span>
-                            </Tooltip>
-                          );
-                        }
-                      })()}
-                    </Box>
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+              ) : (
+                currentVisitas.map((visita) => (
+                  <TableRow
+                    key={visita.id}
+                    hover
+                    sx={{
+                      '& .MuiTableCell-root': {
+                        py: 2,
+                        px: 2,
+                        borderBottom: '1px solid',
+                        borderBottomColor: 'grey.200'
+                      }
+                    }}
+                  >
+                    <TableCell>
+                      <Box sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 2
+                      }}>
+                        <Avatar sx={{
+                          bgcolor: 'primary.main',
+                          width: 40,
+                          height: 40
+                        }}>
+                          {visita.nombre_visitante?.charAt(0) || ''}{visita.apellido_paterno?.charAt(0) || ''}
+                        </Avatar>
+                        <Box sx={{ minWidth: 0, flex: 1 }}>
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              fontWeight: 'medium',
+                              lineHeight: 1.4
+                            }}
+                          >
+                            {visita.nombre_visitante} {visita.apellido_paterno} {visita.apellido_materno || ''}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </TableCell>
+                    <TableCell>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
+                          {visita.tipo_documento || 'RUN'}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {visita.documento_visitante}
+                        </Typography>
+                      </Box>
+                    </TableCell>
+                    <TableCell>
+                      {visita.vehiculo_placa ? (
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
+                            {visita.vehiculo_placa}
+                          </Typography>
+                          {visita.vehiculo_modelo && (
+                            <Typography variant="caption" color="text.secondary">
+                              {visita.vehiculo_modelo}
+                            </Typography>
+                          )}
+                          {visita.vehiculo_color && (
+                            <Typography variant="caption" color="text.secondary">
+                              {visita.vehiculo_color}
+                            </Typography>
+                          )}
+                        </Box>
+                      ) : (
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{
+                            lineHeight: 1.4,
+                            fontStyle: 'italic'
+                          }}
+                        >
+                          Sin vehículo
+                        </Typography>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          lineHeight: 1.4
+                        }}
+                      >
+                        {visita.fecha_visita}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          lineHeight: 1.4
+                        }}
+                      >
+                        {formatHora(visita.hora_entrada)}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          lineHeight: 1.4
+                        }}
+                      >
+                        {formatHora(visita.hora_salida)}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={visita.estado}
+                        size="small"
+                        color={
+                          visita.estado === 'activa' ? 'success' :
+                            visita.estado === 'completada' ? 'default' : 'info'
+                        }
+                        sx={{
+                          fontSize: { xs: '0.65rem', sm: '0.75rem' },
+                          height: { xs: 20, sm: 24 }
+                        }}
+                      />
+                    </TableCell>
+                    <TableCell align="center" sx={{ px: { xs: 1, sm: 2 }, py: { xs: 1, sm: 2 } }}>
+                      {visita.observaciones ? (
+                        <Tooltip title="Ver observaciones">
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            onClick={() => handleVerObservaciones(visita.observaciones)}
+                            sx={{
+                              '&:hover': {
+                                backgroundColor: 'primary.light',
+                                color: 'white'
+                              },
+                              minWidth: { xs: 24, sm: 32 },
+                              minHeight: { xs: 24, sm: 32 }
+                            }}
+                          >
+                            <VisibilityIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      ) : (
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ fontSize: { xs: '0.65rem', sm: '0.75rem' } }}
+                        >
+                          -
+                        </Typography>
+                      )}
+                    </TableCell>
+                    <TableCell align="center" sx={{ minWidth: 100, maxWidth: 120 }}>
+                      <Box sx={{
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        gap: 1,
+                        minHeight: 40,
+                        width: '100%'
+                      }}>
+                        <Tooltip title="Editar">
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            onClick={() => handleEdit(visita)}
+                            sx={{ minWidth: 32, minHeight: 32 }}
+                          >
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+
+                        {/* Botón de salida que cambia según el estado */}
+                        {(() => {
+                          const estado = visita.estado?.toLowerCase() || '';
+
+                          if (estado === 'activa') {
+                            return (
+                              <Tooltip title="Registrar salida">
+                                <IconButton
+                                  size="small"
+                                  color="success"
+                                  onClick={() => handleRegistrarSalida(visita)}
+                                  sx={{ minWidth: 32, minHeight: 32 }}
+                                >
+                                  <ExitToAppIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            );
+                          } else if (estado === 'completada') {
+                            return (
+                              <Tooltip title="Completada">
+                                <span>
+                                  <IconButton
+                                    size="small"
+                                    color="default"
+                                    disabled
+                                    sx={{ minWidth: 32, minHeight: 32 }}
+                                  >
+                                    <CheckCircleIcon fontSize="small" />
+                                  </IconButton>
+                                </span>
+                              </Tooltip>
+                            );
+                          } else {
+                            return (
+                              <Tooltip title="Activa">
+                                <span>
+                                  <IconButton
+                                    size="small"
+                                    color="info"
+                                    disabled
+                                    sx={{
+                                      minWidth: { xs: 24, sm: 32 },
+                                      minHeight: { xs: 24, sm: 32 },
+                                      '& .MuiSvgIcon-root': {
+                                        fontSize: { xs: '0.875rem', sm: '1rem' }
+                                      }
+                                    }}
+                                  >
+                                    <BookIcon fontSize="small" />
+                                  </IconButton>
+                                </span>
+                              </Tooltip>
+                            );
+                          }
+                        })()}
+                      </Box>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
       )}
 
       {/* Paginación */}
       <Paper sx={{ mt: 2, p: 2 }}>
-        <Box sx={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
+        <Box sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: 2
@@ -1190,7 +1351,7 @@ function VisitasPage() {
                 </IconButton>
               </span>
             </Tooltip>
-            
+
             <Tooltip title="Página anterior">
               <span>
                 <IconButton
@@ -1218,7 +1379,7 @@ function VisitasPage() {
                 </IconButton>
               </span>
             </Tooltip>
-            
+
             <Tooltip title="Última página">
               <span>
                 <IconButton
@@ -1252,9 +1413,9 @@ function VisitasPage() {
 
       {/* Form Modal */}
       <Dialog open={showForm} onClose={() => setShowForm(false)} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ 
-          bgcolor: 'primary.main', 
-          color: 'white', 
+        <DialogTitle sx={{
+          bgcolor: 'primary.main',
+          color: 'white',
           fontWeight: 'bold',
           fontSize: { xs: '1rem', sm: '1.2rem' },
           p: { xs: 2, sm: 3 }
@@ -1274,12 +1435,71 @@ function VisitasPage() {
               Al cambiar el estado de "Completada" a "Activa", la hora de salida se ha reseteado automáticamente.
             </Alert>
           )}
-          
-          <Box sx={{ 
-            display: 'grid', 
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, 
-            gap: { xs: 1.5, sm: 2 }, 
-            pt: 2 
+
+          {/* Botón de Escaneo QR */}
+          <Box sx={{ mb: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Button
+                variant={qrScannerActive ? 'contained' : 'outlined'}
+                startIcon={<QrCodeScannerIcon />}
+                onClick={() => setQrScannerActive(!qrScannerActive)}
+                color={qrScannerActive ? 'primary' : 'inherit'}
+                sx={{ minWidth: { xs: '100%', sm: 200 } }}
+              >
+                {qrScannerActive ? 'Cancelar Escaneo' : 'Escanear Carnet'}
+              </Button>
+
+              {qrScannerActive && (
+                <Box sx={{ display: 'flex', gap: 1, flex: 1, width: { xs: '100%', sm: 'auto' } }}>
+                  <TextField
+                    autoFocus
+                    placeholder="Escanee o escriba el código..."
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault(); // Prevenir submit del formulario
+                        const input = e.currentTarget as HTMLInputElement;
+                        handleQRScan(input.value);
+                        // No limpiamos el valor aquí por si hay error, para que el usuario vea qué pasó
+                      }
+                    }}
+                    sx={{ flex: 1 }}
+                    helperText="Presione Enter o el botón ✅ al terminar"
+                    size="small"
+                    id="qr-input-field"
+                  />
+                  <Tooltip title="Procesar código escaneado">
+                    <IconButton
+                      color="primary"
+                      onClick={() => {
+                        const input = document.getElementById('qr-input-field') as HTMLInputElement;
+                        if (input) handleQRScan(input.value);
+                      }}
+                      sx={{
+                        bgcolor: 'primary.main',
+                        color: 'white',
+                        '&:hover': { bgcolor: 'primary.dark' },
+                        height: 40,
+                        width: 40
+                      }}
+                    >
+                      <CheckCircleIcon />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
+              )}
+            </Box>
+            {qrError && (
+              <Alert severity="error" onClose={() => setQrError('')} sx={{ py: 0.5 }}>
+                {qrError}
+              </Alert>
+            )}
+          </Box>
+
+          <Box sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
+            gap: { xs: 1.5, sm: 2 },
+            pt: 2
           }}>
             {/* Fila 1: Información de identificación */}
             <FormControl fullWidth>
@@ -1308,7 +1528,7 @@ function VisitasPage() {
               error={!!rutError}
               helperText={rutError || ''}
             />
-            
+
             {/* Fila 2: Nombre completo */}
             <TextField
               fullWidth
@@ -1325,7 +1545,7 @@ function VisitasPage() {
               value={formData.apellido_paterno || ''}
               onChange={(e) => setFormData({ ...formData, apellido_paterno: e.target.value })}
             />
-            
+
             {/* Fila 3: Información de la visita */}
             <TextField
               fullWidth
@@ -1354,11 +1574,11 @@ function VisitasPage() {
                 )}
               </Select>
             </FormControl>
-            
+
             {/* Fila 4: Departamento */}
             <TextField
               fullWidth
-              label="Departamento que visita *"
+              label="Departamento que visita"
               value={formData.departamento_visita || ''}
               onChange={(e) => setFormData({ ...formData, departamento_visita: e.target.value })}
               required
@@ -1366,9 +1586,9 @@ function VisitasPage() {
           </Box>
 
           {/* Checkbox para vehículo */}
-          <Box sx={{ 
-            mt: { xs: 1.5, sm: 2 }, 
-            mb: { xs: 1.5, sm: 2 } 
+          <Box sx={{
+            mt: { xs: 1.5, sm: 2 },
+            mb: { xs: 1.5, sm: 2 }
           }}>
             <FormControlLabel
               control={
@@ -1383,10 +1603,10 @@ function VisitasPage() {
 
           {/* Campos de vehículo - Solo se muestran si ingreso_vehiculo es true */}
           {formData.ingreso_vehiculo && (
-            <Box sx={{ 
-              display: 'grid', 
-              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, 
-              gap: { xs: 1.5, sm: 2 }, 
+            <Box sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+              gap: { xs: 1.5, sm: 2 },
               mt: { xs: 1, sm: 1.5 },
               mb: { xs: 1.5, sm: 2 },
               p: { xs: 1.5, sm: 2 },
@@ -1436,11 +1656,11 @@ function VisitasPage() {
               onChange={(e) => {
                 const nuevoEstado = e.target.value;
                 const estadoAnterior = selectedVisita?.estado;
-                
+
                 // Si cambia de completada a activa, resetear hora de salida
                 if (nuevoEstado === 'activa' && estadoAnterior === 'completada') {
-                  setFormData({ 
-                    ...formData, 
+                  setFormData({
+                    ...formData,
                     estado: nuevoEstado,
                     hora_salida: ''
                   });
@@ -1468,36 +1688,36 @@ function VisitasPage() {
             sx={{ mt: { xs: 1.5, sm: 2 } }}
           />
         </DialogContent>
-        <DialogActions sx={{ 
-          p: { xs: 2, sm: 3 }, 
+        <DialogActions sx={{
+          p: { xs: 2, sm: 3 },
           gap: { xs: 1, sm: 2 },
           flexDirection: { xs: 'column', sm: 'row' }
         }}>
-          <Button 
+          <Button
             onClick={() => {
               setShowForm(false);
               setShowResetAlert(false);
-            }} 
+            }}
             variant="outlined"
-            sx={{ 
+            sx={{
               minWidth: { xs: '100%', sm: 120 },
               order: { xs: 2, sm: 1 }
             }}
           >
             Cancelar
           </Button>
-          <Button 
-            onClick={handleSubmit} 
+          <Button
+            onClick={handleSubmit}
             variant="contained"
             disabled={
-              !formData.nombre_visitante || 
-              !formData.documento_visitante ||
+              !formData.nombre_visitante?.trim() ||
+              !formData.documento_visitante?.trim() ||
               !!rutError ||
-              (formData.ingreso_vehiculo && (!formData.vehiculo_placa || !formData.vehiculo_modelo || !formData.vehiculo_color))
+              (formData.ingreso_vehiculo && (!formData.vehiculo_placa?.trim() || !formData.vehiculo_modelo?.trim() || !formData.vehiculo_color?.trim()))
             }
-            sx={{ 
-              minWidth: { xs: '100%', sm: 200 }, 
-              bgcolor: 'grey.600', 
+            sx={{
+              minWidth: { xs: '100%', sm: 200 },
+              bgcolor: 'grey.600',
               '&:hover': { bgcolor: 'grey.700' },
               order: { xs: 1, sm: 2 }
             }}
@@ -1516,8 +1736,8 @@ function VisitasPage() {
       />
 
       {/* Modal de Confirmación para Registrar Salida */}
-      <Dialog 
-        open={showConfirmDialog} 
+      <Dialog
+        open={showConfirmDialog}
         onClose={cancelRegistrarSalida}
         maxWidth="sm"
         fullWidth
@@ -1528,10 +1748,10 @@ function VisitasPage() {
           }
         }}
       >
-        <DialogTitle sx={{ 
-          bgcolor: 'warning.main', 
-          color: 'white', 
-          textAlign: 'center', 
+        <DialogTitle sx={{
+          bgcolor: 'warning.main',
+          color: 'white',
+          textAlign: 'center',
           py: 2,
           fontSize: '1.25rem',
           fontWeight: 'bold'
@@ -1541,17 +1761,17 @@ function VisitasPage() {
             Confirmar Registro de Salida
           </Box>
         </DialogTitle>
-        
+
         <DialogContent sx={{ p: 3 }}>
           <Alert severity="warning" sx={{ mb: 2 }}>
             <AlertTitle>¿Está seguro de registrar la salida?</AlertTitle>
             Esta acción marcará la visita como completada y registrará la hora de salida actual.
           </Alert>
-          
+
           {visitaToExit && (
-            <Box sx={{ 
-              bgcolor: 'grey.50', 
-              p: 2, 
+            <Box sx={{
+              bgcolor: 'grey.50',
+              p: 2,
               borderRadius: 1,
               border: '1px solid',
               borderColor: 'grey.200'
@@ -1570,17 +1790,17 @@ function VisitasPage() {
             </Box>
           )}
         </DialogContent>
-        
-        <DialogActions sx={{ 
-          p: 3, 
+
+        <DialogActions sx={{
+          p: 3,
           gap: 2,
           justifyContent: 'center'
         }}>
-          <Button 
+          <Button
             onClick={cancelRegistrarSalida}
             variant="outlined"
             color="inherit"
-            sx={{ 
+            sx={{
               minWidth: 120,
               borderColor: 'grey.400',
               color: 'text.secondary'
@@ -1588,11 +1808,11 @@ function VisitasPage() {
           >
             Cancelar
           </Button>
-          <Button 
+          <Button
             onClick={confirmRegistrarSalida}
             variant="contained"
             color="success"
-            sx={{ 
+            sx={{
               minWidth: 120,
               bgcolor: 'success.main',
               '&:hover': {

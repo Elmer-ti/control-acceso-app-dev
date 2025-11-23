@@ -25,6 +25,7 @@ export interface HeatMapData {
 
 export interface HeatMapStats {
   totalAccesos: number;
+  visitasHoy?: number; // 🔧 Total de visitas de hoy/ayer (coincide con card del dashboard)
   picoActividad: {
     dia: string;
     hora: string;

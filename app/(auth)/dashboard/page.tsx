@@ -104,16 +104,16 @@ export default function DashboardPage() {
     },
     {
       title: "Visitas Hoy",
-      value: stats.visitasHoy,
-      subtitle: `${stats.visitasActivas} activas`,
+      value: stats.visitasHoy ?? 0,
+      subtitle: `${stats.visitasActivas ?? 0} activas`,
       icon: <BookIcon sx={{ fontSize: { xs: 24, sm: 32 } }} />,
       color: "#4caf50",
       bgColor: "rgba(76, 175, 80, 0.1)"
     },
     {
       title: "Entregas y Servicios",
-      value: stats.visitasExternasHoy,
-      subtitle: `${stats.visitasExternasActivas} activas`,
+      value: stats.visitasExternasHoy ?? 0,
+      subtitle: `${stats.visitasExternasActivas ?? 0} activas`,
       icon: <MeetingRoomIcon sx={{ fontSize: { xs: 24, sm: 32 } }} />,
       color: "#ff9800",
       bgColor: "rgba(255, 152, 0, 0.1)"

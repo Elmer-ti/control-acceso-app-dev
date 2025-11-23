@@ -64,6 +64,11 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
       });
     });
     
+    // 🔧 CORRECCIÓN: Deduplicar accesos por persona, día y bloque horario
+    // Esto evita contar múltiples entradas de la misma persona en el mismo bloque horario
+    const accesosUnicos = new Set<string>();
+    const accesosDeduplicados: AccesoHeatmap[] = [];
+    
     accesosCombinados.forEach(acceso => {
       try {
         // 🔧 CORRECCIÓN: Procesar fecha de manera consistente
@@ -81,26 +86,42 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
         const hora = fecha.getHours();
         const dia = obtenerDiaSemana(fecha);
         const bloque = obtenerBloqueHorario(hora);
+        const fechaStr = fecha.toISOString().split('T')[0]; // YYYY-MM-DD
         
-        // Incrementar contador total
-        if (datosHeatmap[dia] && datosHeatmap[dia][bloque] !== undefined) {
-          datosHeatmap[dia][bloque]++;
-        }
+        // 🔧 DEDUPLICACIÓN: Crear clave única por persona, día y bloque horario
+        // Esto evita contar múltiples entradas de la misma persona en el mismo bloque
+        const claveUnica = `${acceso.rut}_${fechaStr}_${bloque}`;
         
-        // Incrementar contador por tipo
-        if (detallesPorCelda[dia] && detallesPorCelda[dia][bloque]) {
-          if (acceso.tipo === 'entradasalida') {
-            detallesPorCelda[dia][bloque].entradasalida++;
-          } else if (acceso.tipo === 'visita') {
-            detallesPorCelda[dia][bloque].visita++;
-          } else if (acceso.tipo === 'entrega_servicio') {
-            detallesPorCelda[dia][bloque].entrega_servicio++;
+        // Solo agregar si no se ha contado antes en este bloque horario
+        if (!accesosUnicos.has(claveUnica)) {
+          accesosUnicos.add(claveUnica);
+          accesosDeduplicados.push(acceso);
+          
+          // Incrementar contador total
+          if (datosHeatmap[dia] && datosHeatmap[dia][bloque] !== undefined) {
+            datosHeatmap[dia][bloque]++;
+          }
+          
+          // Incrementar contador por tipo
+          if (detallesPorCelda[dia] && detallesPorCelda[dia][bloque]) {
+            if (acceso.tipo === 'entradasalida') {
+              detallesPorCelda[dia][bloque].entradasalida++;
+            } else if (acceso.tipo === 'visita') {
+              detallesPorCelda[dia][bloque].visita++;
+            } else if (acceso.tipo === 'entrega_servicio') {
+              detallesPorCelda[dia][bloque].entrega_servicio++;
+            }
           }
         }
       } catch (error) {
         console.error('❌ [HEATMAP] Error procesando acceso:', error, acceso);
       }
     });
+    
+    // Log de deduplicación para debugging
+    if (accesosCombinados.length !== accesosDeduplicados.length) {
+      console.log(`🔧 [HEATMAP] Deduplicación: ${accesosCombinados.length} accesos → ${accesosDeduplicados.length} únicos (eliminados: ${accesosCombinados.length - accesosDeduplicados.length})`);
+    }
     
     // 5. Convertir matriz a formato de array para el componente
     const heatMapData = convertirMatrizAArray(datosHeatmap, lunesEstaSemana, detallesPorCelda);
@@ -142,11 +163,11 @@ export const actualizarHeatmapAccesos = async (): Promise<HeatmapResult> => {
     const meta = {
       fechaInicio: fechaInicio.toISOString(),
       fechaFin: fechaFin.toISOString(),
-      totalAccesos: accesosCombinados.length,
-      accesosEntradaSalida: accesosCombinados.filter(a => a.tipo === 'entradasalida').length,
-      visitas: accesosCombinados.filter(a => a.tipo === 'visita').length,
+      totalAccesos: accesosDeduplicados.length, // 🔧 Usar accesos deduplicados
+      accesosEntradaSalida: accesosDeduplicados.filter(a => a.tipo === 'entradasalida').length,
+      visitas: accesosDeduplicados.filter(a => a.tipo === 'visita').length,
       visitasHoy: visitasHoyAyer, // 🔧 Total de visitas de hoy/ayer (coincide con card)
-      entregasServicios: accesosCombinados.filter(a => a.tipo === 'entrega_servicio').length
+      entregasServicios: accesosDeduplicados.filter(a => a.tipo === 'entrega_servicio').length
     };
     
     return {

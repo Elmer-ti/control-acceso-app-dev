@@ -82,29 +82,14 @@ BEGIN
     RAISE NOTICE '🎉 Corrección completada exitosamente!';
 END $$;
 
--- PASO 5: Vista para verificar visitas problemáticas
-CREATE OR REPLACE VIEW vista_visitas_sin_hora_entrada AS
-SELECT 
-    id,
-    nombre_visitante,
-    documento_visitante,
-    fecha_visita,
-    hora_entrada,
-    hora_salida,
-    estado,
-    observaciones,
-    created_at
-FROM visitas
-WHERE hora_entrada IS NULL
-ORDER BY created_at DESC;
-
-COMMENT ON VIEW vista_visitas_sin_hora_entrada IS 'Vista para monitorear visitas que no tienen hora_entrada registrada';
+-- PASO 5: Consulta para verificar visitas problemáticas (sin vista innecesaria)
+-- NOTA: No se crea vista. Consultar directamente la tabla visitas cuando sea necesario.
 
 -- Mensaje final
 DO $$
 BEGIN
     RAISE NOTICE '';
-    RAISE NOTICE '📝 Puedes verificar visitas sin hora_entrada con:';
-    RAISE NOTICE '   SELECT * FROM vista_visitas_sin_hora_entrada;';
+    RAISE NOTICE '📝 Para verificar visitas sin hora_entrada, usar directamente:';
+    RAISE NOTICE '   SELECT * FROM visitas WHERE hora_entrada IS NULL ORDER BY created_at DESC;';
 END $$;
 
